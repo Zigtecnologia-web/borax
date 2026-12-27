@@ -17,7 +17,7 @@
 .welcome .bori {
   width: 76px;
   height: 86px;
-  margin-bottom: 12px;
+  margin: 0 auto 12px;
 }
 .runState:has(.bori) {
   display: flex;

@@ -28,6 +28,13 @@ export function useProjects(enabled: boolean, onOpen: () => void) {
   const [busy, work] = useState(false);
   const [activation, activated] = useState(0);
   const [revision, refresh] = useState(0);
+  // Liga no Atualizar e desliga quando a tela recarregada avisa (ADR 103).
+  const [refreshing, setRefreshing] = useState(false);
+  useEffect(() => {
+    if (!refreshing) return;
+    const timer = setTimeout(() => setRefreshing(false), 8000);
+    return () => clearTimeout(timer);
+  }, [refreshing]);
   const [fileRevision, invalidateFiles] = useState(0);
   useEffect(() => {
     if (selected === undefined) return;
@@ -212,7 +219,12 @@ export function useProjects(enabled: boolean, onOpen: () => void) {
     activation,
     revision,
     fileRevision,
-    refresh: () => refresh((n) => n + 1),
+    refresh: () => {
+      setRefreshing(true);
+      refresh((n) => n + 1);
+    },
+    refreshing,
+    settle: () => setRefreshing(false),
     dismiss: () => fail(""),
     show: (path = "") => leave(() => show(path)),
     open: (id: number, after?: () => void) => leave(() => void open(id, after)),

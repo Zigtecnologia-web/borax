@@ -12,6 +12,7 @@ import {
 } from "@testing-library/react";
 import { invoke } from "@tauri-apps/api/core";
 import { Chat, approvedPlanPrompt, planText } from "./Chat";
+import { Tooltips } from "./Tooltips";
 import { resetAgents } from "./agentStatus";
 configure({ asyncUtilTimeout: 4000 });
 vi.mock("@tauri-apps/api/core", () => ({
@@ -434,7 +435,14 @@ it("limpa o contexto local, preserva o histórico e mantém as permissões", asy
   fireEvent.keyDown(field, { key: "Enter" });
   await screen.findByText("Converse sobre Exemplo");
   expect(screen.queryByText("Olá")).toBeNull();
-  expect(screen.getByText("Conversa · OpenAI Codex")).toBeTruthy();
+  fireEvent.click(screen.getByLabelText("Histórico de conversas"));
+  const saved = within(
+    screen.getByRole("listbox", { name: "Conversas" }),
+  ).getByText("Conversa", { selector: "strong" });
+  expect(saved.nextElementSibling?.textContent).toMatch(/^OpenAI Codex/);
+  fireEvent.keyDown(screen.getByLabelText("Pesquisar conversas"), {
+    key: "Escape",
+  });
   expect(screen.getByLabelText("Permissões")).toHaveProperty(
     "value",
     "workspaceWrite",
@@ -544,9 +552,12 @@ it("encerra a captura ao mudar de conversa do Codex", async () => {
   await screen.findByText("Olá");
   fireEvent.click(screen.getByLabelText("Ditar mensagem"));
   act(() => voiceUpdate("prévia"));
-  fireEvent.change(screen.getByLabelText("Histórico de conversas"), {
-    target: { value: "" },
-  });
+  fireEvent.click(screen.getByLabelText("Histórico de conversas"));
+  fireEvent.click(
+    within(screen.getByRole("listbox", { name: "Conversas" })).getByText(
+      "Nova conversa",
+    ),
+  );
   await screen.findByText("Converse sobre Exemplo");
   expect(invoke).toHaveBeenCalledWith(
     "stop_dictation",
@@ -1000,7 +1011,9 @@ it("usa conversa no histórico, no título e nas ações de gerenciamento", asyn
   render(<Chat project={project} />);
   await screen.findByText("Início");
   const history = screen.getByLabelText("Histórico de conversas");
-  within(history.parentElement!).getByRole("button", { name: "Nova conversa" });
+  within(history.closest(".sessionBar") as HTMLElement).getByRole("button", {
+    name: "Nova conversa",
+  });
   fireEvent.click(screen.getByLabelText("Gerenciar conversa"));
   screen.getByLabelText("Título da conversa");
   screen.getByRole("button", { name: "Encerrar conversa" });
@@ -1161,7 +1174,12 @@ it("mantém um modelo ausente do catálogo sem enviar pelo padrão", async () =>
 });
 
 it("mostra só ícones nos seletores e o nome no tooltip", async () => {
-  render(<Chat project={{ ...project, id: 32 }} />);
+  render(
+    <>
+      <Chat project={{ ...project, id: 32 }} />
+      <Tooltips />
+    </>,
+  );
   await screen.findByText("Converse sobre Exemplo");
   const agent = screen.getByLabelText("Agente");
   const label = agent.closest("label")!;
@@ -1177,7 +1195,7 @@ it("mostra só ícones nos seletores e o nome no tooltip", async () => {
   expect(screen.queryByRole("tooltip")).toBeNull();
   fireEvent.mouseOver(screen.getByLabelText("Planejar antes de executar"));
   expect(screen.getByRole("tooltip").textContent).toMatch(/^Planejar · /);
-  fireEvent.mouseLeave(agent.closest(".composerBar")!);
+  fireEvent.mouseOut(screen.getByLabelText("Planejar antes de executar"));
   expect(screen.queryByRole("tooltip")).toBeNull();
 });
 
@@ -1280,7 +1298,7 @@ it("recupera o login do Codex sem repetir a pergunta ou apagar o rascunho", asyn
   fireEvent.click(await screen.findByText("Falhar login"));
   await screen.findByText("Cancelado pelo CLI");
   expect(screen.queryByText("Reenviar mensagem")).toBeNull();
-  fireEvent.click(screen.getByText("Fechar"));
+  fireEvent.click(screen.getByLabelText("Fechar"));
   const field = screen.getByLabelText("Mensagem") as HTMLTextAreaElement;
   fireEvent.change(field, { target: { value: "Depois" } });
   fireEvent.click(screen.getByText("Entrar novamente"));

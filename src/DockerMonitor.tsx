@@ -1,6 +1,8 @@
+import { RefreshIcon } from "./RefreshIcon";
+import { CloseButton } from "./CloseButton";
 import { memo, useState } from "react";
 import { createPortal } from "react-dom";
-import { RefreshCw, Copy, Play, Square } from "lucide-react";
+import { Copy, Play, Square } from "lucide-react";
 import { duration, useDocker, type Container } from "./docker";
 import "./docker.css";
 
@@ -258,7 +260,7 @@ export function DockerMonitor({
             refresh();
           }}
         >
-          <RefreshCw size={15} />
+          <RefreshIcon size={15} spinning={busy} />
           {busy ? "Atualizando…" : error ? "Tentar novamente" : "Atualizar"}
         </button>
       </div>
@@ -277,7 +279,7 @@ export function DockerMonitor({
       {failure && (
         <div className="dmBar" role="alert">
           {failure}
-          <button onClick={dismiss}>Fechar</button>
+          <CloseButton label="Fechar aviso" onClick={dismiss} />
         </div>
       )}
       {error && !progress && !failure && (

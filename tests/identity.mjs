@@ -42,7 +42,7 @@ try {
           theme === "dark" ? "rgb(23, 23, 29)" : "rgb(242, 233, 218)",
         );
         await page.evaluate(() => window.finishLoading());
-        await page.getByText("Boas-vindas ao BÓRAX").waitFor();
+        await page.getByText("Seja bem-vindo ao BÓRAX").waitFor();
         await page.evaluate(() => document.fonts.ready);
         assert.equal(await page.title(), "BÓRAX");
         assert.equal(

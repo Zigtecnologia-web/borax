@@ -1,3 +1,4 @@
+import { CloseButton } from "./CloseButton";
 import { invoke } from "@tauri-apps/api/core";
 import {
   createContext,
@@ -15,7 +16,6 @@ import {
   Maximize2,
   Minus,
   Plus,
-  X,
 } from "lucide-react";
 import "./chatImages.css";
 
@@ -148,13 +148,12 @@ function Viewer({ image, label, dismiss }: Preview & { dismiss: () => void }) {
         </button>
         {zoom && <small>{Math.round(zoom * 100)}%</small>}
         <SaveImage image={image} />
-        <button
-          type="button"
-          aria-label="Fechar imagem"
+        <CloseButton
+          className=""
+          label="Fechar imagem"
+          hint="Fechar imagem (Esc)"
           onClick={() => dialog.current?.close()}
-        >
-          <X />
-        </button>
+        />
       </div>
       <div className="imageCanvas">
         <img

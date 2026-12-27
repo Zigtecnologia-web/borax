@@ -1,12 +1,7 @@
+import { RefreshIcon } from "./RefreshIcon";
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import {
-  FolderOpen,
-  GitBranch,
-  ArrowLeft,
-  FileText,
-  RefreshCw,
-} from "lucide-react";
+import { FolderOpen, GitBranch, ArrowLeft, FileText } from "lucide-react";
 import type { Workspace } from "./workspace";
 
 export type Diff = { repo: string; path: string; status: string };
@@ -91,6 +86,10 @@ function Changes({ ws, repo }: { ws: Workspace; repo: string }) {
     ws.current!.id,
     repo,
   );
+  const loaded = data !== undefined || !!error;
+  useEffect(() => {
+    if (loaded) ws.settle();
+  }, [loaded]);
   const [count, more] = useState(60);
   if (error) return <GitError text={error} />;
   if (!data) return <small>Consultando o Git…</small>;
@@ -191,7 +190,7 @@ export function Repositories({ ws, repos }: { ws: Workspace; repos: Repo[] }) {
               aria-label="Atualizar"
               onClick={ws.refresh}
             >
-              <RefreshCw />
+              <RefreshIcon spinning={ws.refreshing} />
             </button>
           </div>
         </div>
@@ -215,7 +214,11 @@ export function Repositories({ ws, repos }: { ws: Workspace; repos: Repo[] }) {
       )}
       {error && <small role="alert">{error}</small>}
       {selected !== undefined && (
-        <Changes key={selected + ":" + ws.revision + ":" + ws.fileRevision} ws={ws} repo={selected} />
+        <Changes
+          key={selected + ":" + ws.revision + ":" + ws.fileRevision}
+          ws={ws}
+          repo={selected}
+        />
       )}
     </>
   );
@@ -227,6 +230,10 @@ export function DiffView({ ws, diff }: { ws: Workspace; diff: Diff }) {
     diff.repo,
     diff.path,
   );
+  const loaded = data !== undefined || !!error;
+  useEffect(() => {
+    if (loaded) ws.settle();
+  }, [loaded]);
   const all = data?.split("\n") ?? [];
   const [count, more] = useState(600);
   return (
@@ -252,7 +259,7 @@ export function DiffView({ ws, diff }: { ws: Workspace; diff: Diff }) {
           onClick={ws.refresh}
           title="Atualizar diferenças"
         >
-          <RefreshCw />
+          <RefreshIcon spinning={ws.refreshing} />
         </button>
       </div>
       <div className="filePath">

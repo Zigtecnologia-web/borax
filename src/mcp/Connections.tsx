@@ -1,7 +1,8 @@
+import { RefreshIcon } from "../RefreshIcon";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { useEffect, useRef, useState } from "react";
-import { ExternalLink, LogIn, RefreshCw } from "lucide-react";
+import { ExternalLink, LogIn } from "lucide-react";
 import { Logo } from "./Logo";
 import { chatAccess, type Link } from "./Access";
 import type { Server } from "./McpManager";
@@ -230,11 +231,7 @@ function Authorize({
           disabled={checking}
           onClick={() => void c.refresh([agent]).then(() => setStep("idle"))}
         >
-          <RefreshCw
-            size={14}
-            aria-hidden="true"
-            className={checking ? "spin" : undefined}
-          />
+          <RefreshIcon size={14} spinning={checking} />
           {checking ? "Verificando…" : "Verificar"}
         </button>
       ) : (

@@ -11,6 +11,84 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+/* Barras de rolagem finas e discretas, tingidas com a cor primária do tema. */
+:root,
+.studio,
+.opening {
+  --scrollbar-thumb: color-mix(in srgb, var(--color-primary) 32%, transparent);
+  --scrollbar-thumb-hover: color-mix(
+    in srgb,
+    var(--color-primary) 60%,
+    transparent
+  );
+}
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: var(--scrollbar-thumb) padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover) padding-box;
+}
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) transparent;
+  }
+}
+/* Dica padrão de todos os controles (ADR 104). */
+.appTip {
+  position: fixed;
+  z-index: 1000;
+  top: 0;
+  left: 0;
+  width: max-content;
+  max-width: min(280px, calc(100vw - 16px));
+  padding: 6px 9px;
+  border-radius: 6px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-elevated);
+  color: var(--color-text-primary);
+  font: 500 12px/1.4 var(--sans);
+  text-align: center;
+  overflow-wrap: anywhere;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.28);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .appTip {
+    animation: appTipIn 120ms ease-out 250ms backwards;
+  }
+}
+@keyframes appTipIn {
+  from {
+    opacity: 0;
+  }
+}
+/* Ícone de atualizar girando até a atualização terminar (ADR 103). */
+@keyframes refreshSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .refreshSpin {
+    animation: refreshSpin 0.9s linear infinite;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .refreshSpin {
+    opacity: 0.55;
+  }
+}
 body {
   font: 14px var(--sans);
   font-feature-settings:
@@ -311,6 +389,25 @@ h2 {
 }
 .row:last-child {
   border: none;
+}
+/* Linhas clicáveis: o destaque do hover fica arredondado e com respiro. */
+button.row {
+  position: relative;
+  padding: var(--gap) 12px;
+  border-radius: 10px;
+  border-bottom-color: transparent;
+}
+button.row:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: -1px;
+  border-bottom: 1px solid var(--color-border);
+}
+button.row:where(:enabled):hover::after,
+button.row:has(+ button.row:where(:enabled):hover)::after {
+  border-color: transparent;
 }
 .row[role="switch"] {
   padding: calc(var(--gap) + 2px) 14px;

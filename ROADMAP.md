@@ -253,6 +253,14 @@ Primeira entrega do item 1 conforme a [ADR 044](docs/adr/044-atividade-bori.md).
 
 Implementado o [acompanhamento de subagentes](docs/PLANO-SUBAGENTES.md) da [ADR 045](docs/adr/045-subagentes.md). Aceite com duas execuções, confirmação tardia, falha individual, contagem sem duplicação, aprovação e término sem resultado. As prévias exercitam a expansão pelo teclado com os dois temas.
 
+## Abas de conversa
+
+Conforme a [ADR 098](docs/adr/098-abas-de-conversa.md). Aceite com duas conversas abertas e o estado de cada uma na aba, rascunho preservado ao trocar de aba, aviso de resposta nova numa aba oculta, ida para a aba que já mostra a conversa escolhida, fechamento sem encerrar a conversa e restauração das abas ao voltar à página. Testes com IPC simulado em ChatTabs.test.tsx. Falta conferir na janela nativa com agentes reais.
+
+## Seletor de conversas
+
+Conforme a [ADR 099](docs/adr/099-seletor-de-conversas.md). Aceite com grupos por situação, pesquisa sem acentos por título, agente e pasta, escolha pelo teclado, Esc e clique fora sem trocar a conversa. Testes em SessionPicker.test.tsx e no roteiro composer.mjs.
+
 ## Central de Alterações
 
 Primeira entrega do item 2 do [plano de produto](docs/PLANO-PRODUTO.md) conforme a [ADR 046](docs/adr/046-central-alteracoes.md). Aceite com texto anterior preservado, arquivos novos e excluídos, bloqueio por concorrência e conflito, comparação no chat, retorno ao rascunho e prévia de sugestão de commit. Ainda pendente o ensaio com serviços reais.

@@ -1,4 +1,4 @@
-# BÓRAX · 1.4.3
+# BÓRAX · 1.4.4
 
 Aplicativo para conversar com Claude Code e OpenAI Codex em projetos locais.
 
@@ -22,7 +22,7 @@ Abra **Workspace → Tarefas**, escolha uma pasta e clique em **Nova tarefa**. E
 
 Se você usa a variante **BÓRAX Local**, abra sempre a cópia de `~/Applications`. Ela usa o mesmo histórico da prévia BÓRAX Fila. Encerre a prévia antes de abrir a instalação local. O macOS pode pedir acesso a Documentos na primeira utilização de um projeto dessa pasta.
 
-A versão 1.4.3 identifica o código deste projeto, incluindo mudanças em desenvolvimento. Não há pacote universal gerado em `releases/`. Use `scripts/package-macos.sh` para criar um. Para experimentar o código atual, siga as [instruções de desenvolvimento](#executar-em-desenvolvimento).
+Para compilar a versão 1.4.4 localmente, siga as [instruções de desenvolvimento](#executar-em-desenvolvimento). No macOS, use `scripts/package-macos.sh` para gerar o pacote universal em `releases/`.
 
 Conclua as tarefas e encerre o app com ⌘Q antes de trocar de versão. Evite abrir uma versão antiga no perfil já migrado. O BÓRAX não se atualiza automaticamente. Os botões de atualização em **Agentes** atualizam os CLIs.
 
@@ -43,7 +43,9 @@ Um agente conectado basta. Se o CLI já estiver instalado e autenticado, confira
 2. Abra uma pasta confiável e selecione **Conversas** no menu principal. Você também pode escolher o projeto nessa página.
 3. Selecione o agente e o modelo nos dois menus abaixo da mensagem. **Enter** envia e **Shift + Enter** insere uma nova linha. O primeiro envio inicia a conversa.
 4. Consulte as atividades expansíveis. Revise pedidos antes de usar **Permitir uma vez** ou **Recusar**. **Parar** interrompe a execução atual sem desfazer operações concluídas.
-5. Use **Nova conversa** para começar com outro agente ou contexto. Troque de conversa no seletor superior. A engrenagem permite renomear e encerrar. Conversas encerradas continuam no histórico e podem ser reabertas.
+5. Use **Nova conversa** para começar com outro agente ou contexto. Troque de conversa no seletor superior: ele mostra as conversas em andamento, recentes e encerradas, e o campo de pesquisa procura pelo título, pelo agente ou pela pasta. A engrenagem permite renomear e encerrar. Conversas encerradas continuam no histórico e podem ser reabertas.
+
+Para acompanhar várias conversas ao mesmo tempo, use o **+** na barra de abas acima do chat. Cada aba guarda o rascunho e mostra o estado da conversa: processando, aguardando decisão, com erro ou com resposta nova. Fechar uma aba não encerra a conversa, que continua no seletor. São até seis abas por projeto, mantidas enquanto o BÓRAX estiver aberto.
 
 Enquanto o agente responde, use **Enter** ou a seta de envio para adicionar mensagens à fila da conversa. Elas seguem em ordem e aguardam as aprovações do turno atual. Use o **×** para remover uma pendência. Se você parar a execução ou ocorrer um erro, use **Retomar fila** quando quiser continuar. A fila continua ao trocar de página e expira ao fechar o BÓRAX. São até 20 mensagens por conversa e 64 MiB de conteúdo pendente no aplicativo.
 

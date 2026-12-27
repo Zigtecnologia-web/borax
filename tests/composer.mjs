@@ -237,7 +237,9 @@ try {
       };
     }, theme);
     await page.goto(server.resolvedUrls.local[0]);
-    await page.getByRole("button", { name: /Ver informações do projeto/ }).click();
+    await page
+      .getByRole("button", { name: /Ver informações do projeto/ })
+      .click();
     const header = page.locator("main > header");
     assert.equal(
       await header
@@ -575,7 +577,11 @@ try {
     await page.getByText("Converse sobre Exemplo").waitFor();
     assert.equal(await agent.inputValue(), "codex");
     assert.equal(await model.inputValue(), "gpt");
-    await history.selectOption("12");
+    await history.click();
+    await page
+      .getByRole("listbox", { name: "Conversas" })
+      .getByRole("option", { name: /Projeto/ })
+      .click();
     await page.getByText("Exemplo", { exact: true }).first().waitFor();
     await page.waitForFunction(
       () =>
@@ -631,7 +637,11 @@ try {
       window.offlineModels = false;
     });
     await nav.getByText("Conversas", { exact: true }).click();
-    await history.selectOption("12");
+    await history.click();
+    await page
+      .getByRole("listbox", { name: "Conversas" })
+      .getByRole("option", { name: /Projeto/ })
+      .click();
     await page.setViewportSize({ width: 850, height: 600 });
     await page.getByText("Entrar novamente", { exact: true }).click();
     const login = page.getByRole("dialog", { name: /Entrar novamente/ });
@@ -665,7 +675,7 @@ try {
       if (result === "failed") {
         await login.getByText(/O comando não foi concluído/).waitFor();
         assert.equal(await page.getByText("Reenviar mensagem").count(), 0);
-        await login.getByText("Fechar").click();
+        await login.getByRole("button", { name: "Fechar", exact: true }).click();
       } else {
         await page.getByText("Reenviar mensagem", { exact: true }).waitFor();
         await page.getByText("Agora não", { exact: true }).click();

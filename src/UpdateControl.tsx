@@ -1,11 +1,7 @@
+import { RefreshIcon } from "./RefreshIcon";
+import { CloseButton } from "./CloseButton";
 import { Channel, invoke } from "@tauri-apps/api/core";
-import {
-  CircleArrowDown,
-  CircleCheck,
-  Download,
-  RefreshCw,
-  X,
-} from "lucide-react";
+import { CircleArrowDown, CircleCheck, Download } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { version } from "../package.json";
 import "./updates.css";
@@ -178,9 +174,11 @@ export function UpdateControl() {
             </div>
           </div>
           {!progress && (
-            <button aria-label="Fechar atualização" onClick={close}>
-              <X />
-            </button>
+            <CloseButton
+              className=""
+              label="Fechar atualização"
+              onClick={close}
+            />
           )}
         </div>
         {release && (
@@ -219,13 +217,15 @@ export function UpdateControl() {
               </>
             ) : error ? (
               <button className="primary" onClick={() => void check()}>
-                <RefreshCw />
+                <RefreshIcon spinning={checking} />
                 Tentar novamente
               </button>
             ) : (
-              <button className="primary" onClick={close}>
-                {done ? "Continuar" : "Fechar"}
-              </button>
+              done && (
+                <button className="primary" onClick={close}>
+                  Continuar
+                </button>
+              )
             )}
           </div>
         )}

@@ -24,6 +24,12 @@ assert.match(readme, /^https:\/\/github\.com\/user-attachments\/assets\/[a-f0-9-
 assert.ok(read(".gitignore").split("\n").includes("/video/"));
 const spec = read("docs/SPEC.md");
 const { version } = JSON.parse(read("package.json"));
+const lock = JSON.parse(read("package-lock.json"));
+assert.equal(lock.version, version, "Versão no lockfile npm");
+assert.equal(lock.packages[""].version, version, "Versão do pacote raiz");
+assert.equal(JSON.parse(read("src-tauri/tauri.conf.json")).version, version, "Versão no Tauri");
+assert.equal(read("src-tauri/Cargo.toml").match(/^version = "([^"]+)"/m)?.[1], version, "Versão no Cargo");
+assert.equal(read("src-tauri/Cargo.lock").match(/^name = "dev-studio"\r?\nversion = "([^"]+)"/m)?.[1], version, "Versão no lockfile Rust");
 assert.ok(guide.startsWith(`# BÓRAX · ${version}\n`), "Versão no guia");
 assert.ok(spec.includes(`código ${version} `), "Versão na especificação");
 

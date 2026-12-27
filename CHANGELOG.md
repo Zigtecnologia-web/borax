@@ -1,6 +1,22 @@
 # Histórico
 
-## Em desenvolvimento
+## 1.4.4 · 27/12/2026
+
+- [Dica padrão](docs/adr/104-dicas-padrao.md): todo botão só com ícone mostra o nome ao passar o mouse, com o mesmo visual em toda a interface, nas cores do tema.
+
+- [Ícone de atualizar](docs/adr/103-icone-de-atualizar.md): em toda a interface, o ícone gira até a atualização terminar.
+
+- A tela de nova conversa centraliza o Bori e os textos e deixa de mostrar as sugestões de pergunta.
+
+- [Logos dos agentes](docs/adr/102-logos-dos-agentes.md): o Claude Code e o OpenAI Codex aparecem com o símbolo das suas marcas nas respostas, no seletor de agente e na configuração.
+
+- [Barras de rolagem](docs/adr/101-barras-de-rolagem.md) finas, discretas e no tom da cor primária do tema.
+
+- [Botão de fechar padronizado](docs/adr/100-botao-fechar.md): todo botão de fechar mostra só o ícone X, com o nome no passar do mouse. As listas clicáveis (Início, Projetos) ganham cantos arredondados e respiro ao passar o mouse. O Início passa a dizer "Seja bem-vindo ao BÓRAX".
+
+- [Seletor de conversas com pesquisa](docs/adr/099-seletor-de-conversas.md): o histórico deixa de ser uma lista simples. Cada conversa mostra o título e, abaixo, o agente, a situação e a data. A lista é separada em em andamento, recentes e encerradas, tem busca sem acentos e pode ser usada pelo teclado.
+
+- [Abas de conversa](docs/adr/098-abas-de-conversa.md): em Conversas, abra até seis conversas do projeto em abas e acompanhe o estado de cada uma (processando, aguardando decisão, com erro ou resposta nova). Trocar de aba mantém o rascunho. Fechar a aba não encerra a conversa.
 
 - O README exibe a logo com o Bori nos temas claro e escuro e oferece o download do vídeo junto ao player do GitHub.
 

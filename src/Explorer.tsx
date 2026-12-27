@@ -1,3 +1,5 @@
+import { RefreshIcon } from "./RefreshIcon";
+import { CloseButton } from "./CloseButton";
 import { Repositories } from "./Git";
 import { invoke } from "@tauri-apps/api/core";
 import {
@@ -14,9 +16,7 @@ import {
   FileCode2,
   Folder,
   FolderOpen,
-  RefreshCw,
   Search,
-  X,
   Pencil,
   Save,
 } from "lucide-react";
@@ -76,6 +76,10 @@ function Tree(props: TreeProps) {
     query,
     ignored,
   );
+  const loaded = data !== undefined || !!error;
+  useEffect(() => {
+    if (loaded && path === "") ws.settle();
+  }, [loaded, path]);
   const [expanded, expand] = useState<string[]>([]);
   const [count, more] = useState(100);
   if (error) return <small role="alert">{error}</small>;
@@ -190,13 +194,17 @@ function ProjectHeading({ ws }: { ws: Workspace }) {
         aria-label="Atualizar"
         onClick={ws.refresh}
       >
-        <RefreshCw />
+        <RefreshIcon spinning={ws.refreshing} />
       </button>
     </div>
   );
 }
 function GitList({ ws }: { ws: Workspace }) {
   const { data, error } = useResource<Repo[]>("detect_git", ws.current!.id, "");
+  const settled = !!error || (!!data && !data.length);
+  useEffect(() => {
+    if (settled) ws.settle();
+  }, [settled]);
   return (
     <>
       {(!data || error || data.some((repo) => repo.path === "")) && (
@@ -412,10 +420,11 @@ export function Preview({ ws }: { ws: Workspace }) {
             </button>
           )
         )}
-        <button className="action" disabled={saving} onClick={ws.closeFile}>
-          <X aria-hidden="true" />
-          Fechar arquivo
-        </button>
+        <CloseButton
+          label="Fechar arquivo"
+          disabled={saving}
+          onClick={ws.closeFile}
+        />
       </div>
       <div className="filePath">
         {ws.current!.name} / {ws.file}

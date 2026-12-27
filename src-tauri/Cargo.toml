@@ -2,7 +2,7 @@
 name = "dev-studio"
 description = "BÓRAX desktop workspace for Claude Code and Codex"
 authors = ["Zigtecnologia-web"]
-version = "1.4.3"
+version = "1.4.4"
 edition = "2021"
 
 [build-dependencies]

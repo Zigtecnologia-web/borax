@@ -172,7 +172,7 @@ it("inicia só o escolhido e retira ações dos dados antigos após falha", asyn
     context: "colima",
     action: { kind: "start", id: first.id },
   });
-  fireEvent.click(screen.getByText("Fechar"));
+  fireEvent.click(screen.getByLabelText("Fechar aviso"));
   await screen.findByText(/Dados anteriores/);
   expect(screen.queryByRole("button", { name: /Iniciar|Parar/ })).toBeNull();
 });

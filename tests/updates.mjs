@@ -100,7 +100,7 @@ try {
           .click();
         await modal.getByText("BÓRAX atualizado").waitFor();
         await modal
-          .getByRole("button", { name: "Fechar", exact: true })
+          .getByRole("button", { name: "Fechar atualização", exact: true })
           .click();
         await page.evaluate(() => {
           window.offline = true;

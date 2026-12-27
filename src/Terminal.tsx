@@ -1,9 +1,10 @@
+import { CloseButton } from "./CloseButton";
 import { useState, useRef, useEffect } from "react";
 import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
 import "@xterm/xterm/css/xterm.css";
 import { Channel, invoke } from "@tauri-apps/api/core";
-import { Plus, FolderOpen, SquareTerminal, X } from "lucide-react";
+import { Plus, FolderOpen, SquareTerminal } from "lucide-react";
 import type { Project } from "./workspace";
 
 type Tab = {
@@ -250,13 +251,12 @@ export default function TerminalPanel({
               >
                 <span className="truncate">{tab.label}</span>
               </button>
-              <button
-                title="Fechar terminal"
-                aria-label={"Fechar " + tab.label}
+              <CloseButton
+                className=""
+                label={"Fechar " + tab.label}
+                hint="Fechar terminal"
                 onClick={() => ask(tab.key)}
-              >
-                <X />
-              </button>
+              />
             </div>
           ))}
         </div>

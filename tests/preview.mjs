@@ -173,7 +173,9 @@ try {
     await page.getByRole("button", { name: "novo.ts", exact: true }).waitFor();
     await page.locator(".preview pre").filter({ hasText: "Revisão do agente" }).waitFor();
     const previewPane = page.locator(".preview");
-    assert.deepEqual(await previewPane.locator(".actions button").allTextContents(), [
+    assert.deepEqual(await previewPane.locator(".actions button").evaluateAll((buttons) =>
+      buttons.map((b) => b.getAttribute("aria-label") ?? b.textContent.trim()),
+    ), [
       "Editar", "Fechar arquivo",
     ]);
     await previewPane.getByRole("button", { name: "Fechar arquivo" }).click();

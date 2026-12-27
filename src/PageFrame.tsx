@@ -1,8 +1,9 @@
+import { CloseButton } from "./CloseButton";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { listen } from "@tauri-apps/api/event";
 import { invoke } from "@tauri-apps/api/core";
-import { Maximize2, PanelsTopLeft, X } from "lucide-react";
+import { Maximize2, PanelsTopLeft } from "lucide-react";
 import { filePath, useReadingActions } from "./readingActions";
 
 /** Where show_page pages are served from (pages.rs): their own scheme, sandboxed, without network. */
@@ -187,14 +188,11 @@ export function PageFrame({ id, title }: { id: number; title: string }) {
           >
             <div className="diagramViewerBar">
               <span>{title}</span>
-              <button
-                type="button"
-                aria-label="Fechar"
-                title="Fechar (Esc)"
+              <CloseButton
+                className=""
+                hint="Fechar (Esc)"
                 onClick={() => setFull(false)}
-              >
-                <X />
-              </button>
+              />
             </div>
             <div className="pageStage">
               <Frame id={id} title={title} className="pageFull" />

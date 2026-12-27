@@ -1,5 +1,6 @@
+import { RefreshIcon } from "../RefreshIcon";
 import { useState } from "react";
-import { RefreshCw, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { chatAccess, type Link } from "./Access";
 import {
   agentIds,
@@ -249,11 +250,7 @@ export function ServiceList({
               title="Atualizar agentes"
               onClick={() => void c.refresh()}
             >
-              <RefreshCw
-                size={14}
-                aria-hidden="true"
-                className={checking ? "spin" : undefined}
-              />
+              <RefreshIcon size={14} spinning={checking} />
               {checking && "Consultando agentes…"}
             </button>
           )}

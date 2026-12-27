@@ -1,6 +1,7 @@
+import { CloseButton } from "./CloseButton";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Maximize, Minus, Plus, X } from "lucide-react";
+import { Maximize, Minus, Plus } from "lucide-react";
 import { viewBoxOf } from "./diagramTools";
 
 const MIN_ZOOM = 0.25;
@@ -131,15 +132,12 @@ export default function DiagramViewer({
         >
           <Maximize />
         </button>
-        <button
+        <CloseButton
           ref={closeButton}
-          type="button"
-          aria-label="Fechar"
-          title="Fechar (Esc)"
+          className=""
+          hint="Fechar (Esc)"
           onClick={onClose}
-        >
-          <X />
-        </button>
+        />
       </div>
       <div
         ref={stage}

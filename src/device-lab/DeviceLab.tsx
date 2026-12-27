@@ -1,3 +1,5 @@
+import { RefreshIcon } from "../RefreshIcon";
+import { CloseButton } from "../CloseButton";
 import { MediaDialog } from "./MediaDialog";
 import { framedPng } from "./media";
 import { LabDialog } from "./LabDialog";
@@ -13,7 +15,6 @@ import {
   PictureInPicture2,
   Play,
   QrCode,
-  RefreshCw,
   RotateCcw,
   Square,
   Smartphone,
@@ -524,7 +525,7 @@ export function DeviceLab({
             void send({ type: "reload" });
           }}
         >
-          <RefreshCw />
+          <RefreshIcon spinning={status === "loading"} />
         </LabButton>
         <LabButton
           type="button"
@@ -636,11 +637,12 @@ export function DeviceLab({
               disabled={servers.busy}
               onClick={() => void servers.reload()}
             >
-              <RefreshCw />
+              <RefreshIcon spinning={servers.busy} />
             </button>
-            <button className="action" onClick={() => show(false)}>
-              Fechar
-            </button>
+            <CloseButton
+              label="Fechar servidores"
+              onClick={() => show(false)}
+            />
           </header>
           <ServerList
             manager={servers}
@@ -705,12 +707,10 @@ export function DeviceLab({
               >
                 Parar
               </button>
-              <button
-                type="button"
+              <CloseButton
+                label="Fechar compartilhamento"
                 onClick={() => shareDialog.current?.close()}
-              >
-                Fechar
-              </button>
+              />
             </>
           }
         >

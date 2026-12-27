@@ -1,6 +1,7 @@
+import { RefreshIcon } from "../RefreshIcon";
 import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useState } from "react";
-import { Square, RefreshCw, Radio } from "lucide-react";
+import { Square, Radio } from "lucide-react";
 import { Environment } from "./Environment";
 import type { Instance, Manager } from "./useEnvironment";
 
@@ -41,6 +42,7 @@ export function ServerList({
 }) {
   const { data, error, instances, listeners, busy, run, pending } = manager;
   const [logs, show] = useState<number>();
+  const [restarting, restart] = useState<number>();
   async function stop(job: Instance) {
     const urls = listeners.filter((l) => l.owner === job.pid).map((l) => l.url);
     if (await run(job, { stop: job.pid })) onStop(urls);
@@ -93,9 +95,14 @@ export function ServerList({
                       <button
                         className="action"
                         disabled={busy || !!pending}
-                        onClick={() => void run(job, { restart: pid })}
+                        onClick={() => {
+                          restart(pid);
+                          void run(job, { restart: pid }).finally(() =>
+                            restart(undefined),
+                          );
+                        }}
                       >
-                        <RefreshCw />
+                        <RefreshIcon spinning={restarting === pid} />
                         Reiniciar
                       </button>
                       <button

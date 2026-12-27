@@ -92,7 +92,7 @@ try {
           };
         });
         await page.goto(server.resolvedUrls.local[0]);
-        await page.getByText("Boas-vindas ao BÓRAX").waitFor();
+        await page.getByText("Seja bem-vindo ao BÓRAX").waitFor();
         const header = page.locator("main > header");
         const control = header.getByRole("button", { name: "Voz desativada" });
         await control.waitFor();

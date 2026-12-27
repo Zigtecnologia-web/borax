@@ -1,3 +1,4 @@
+import { CloseButton } from "./CloseButton";
 import { version } from "../package.json";
 import { UpdateControl } from "./UpdateControl";
 import { syncJira } from "./TaskJira";
@@ -15,10 +16,10 @@ import { SquareTerminal } from "lucide-react";
 import {
   Agents,
   ChooseProject,
-  Chat,
   type ChatPosition,
   SessionActivity,
 } from "./Chat";
+import { ChatTabs, type ChatTabsState } from "./ChatTabs";
 import { AgentSetup } from "./AgentSetup";
 import { isReady, refreshAgents, stateOf, useAgents } from "./agentStatus";
 import { useEffect } from "react";
@@ -278,6 +279,7 @@ export function App() {
   const voice = useVoice(!!prefs);
   const [taskPanel, setTaskPanel] = useState<HTMLDivElement | null>(null);
   const [chatPositions] = useState(() => new Map<number, ChatPosition>());
+  const [chatTabs] = useState(() => new Map<number, ChatTabsState>());
   const [page, setPage] = useState<Page>("Início");
   // Abrir um projeto mostra a página dele (ADR 095); o menu mostra a lista.
   const [overview, setOverview] = useState(false);
@@ -474,7 +476,7 @@ export function App() {
           {ws.error && (
             <div role="alert" className="actions">
               {ws.error}
-              <button onClick={ws.dismiss}>Fechar</button>
+              <CloseButton label="Fechar aviso" onClick={ws.dismiss} />
             </div>
           )}
           {opened && (
@@ -552,7 +554,8 @@ export function App() {
                             }
                       }
                     >
-                      <Chat
+                      <ChatTabs
+                        store={chatTabs}
                         positions={chatPositions}
                         prefs={prefs}
                         update={update}
@@ -587,7 +590,7 @@ export function App() {
                           {!prefs.hideBori && <Bori pose="welcome" />}
                         </div>
                         {startupWarning && <p role="alert">{startupWarning}</p>}
-                        <h1>Boas-vindas ao BÓRAX</h1>
+                        <h1>Seja bem-vindo ao BÓRAX</h1>
                         <p>
                           Seu espaço para organizar projetos e conversas com
                           agentes de programação.

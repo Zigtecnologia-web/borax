@@ -1,3 +1,5 @@
+import { RefreshIcon } from "./RefreshIcon";
+import { CloseButton } from "./CloseButton";
 import { JiraOwner } from "./JiraOwner";
 
 const Reading = lazy(() =>
@@ -21,8 +23,6 @@ import {
   CalendarDays,
   ListChecks,
   Pencil,
-  X,
-  RefreshCw,
   Download,
   MessageSquareText,
   ArrowRight,
@@ -30,12 +30,7 @@ import {
 import type { Project } from "./workspace";
 import type { ChatPosition } from "./Chat";
 import { JiraPanel, type Jira, type JiraBinding, syncJira } from "./TaskJira";
-import {
-  TaskTime,
-  related,
-  opinionPrompt,
-  workPrompt,
-} from "./TaskWork";
+import { TaskTime, related, opinionPrompt, workPrompt } from "./TaskWork";
 import {
   EpicFilter,
   StatusFilter,
@@ -141,15 +136,33 @@ const viewDefault: View = {
 };
 export function savedView(project: number): View {
   try {
-    const raw: unknown = JSON.parse(localStorage.getItem(viewKey(project)) ?? "{}");
-    const v = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
-    const pick = (value: unknown, ok: (s: string) => boolean, fallback: string) =>
-      typeof value === "string" && ok(value) ? value : fallback;
+    const raw: unknown = JSON.parse(
+      localStorage.getItem(viewKey(project)) ?? "{}",
+    );
+    const v =
+      raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+    const pick = (
+      value: unknown,
+      ok: (s: string) => boolean,
+      fallback: string,
+    ) => (typeof value === "string" && ok(value) ? value : fallback);
     return {
       who: pick(v.who, (s) => /^[a-zA-Z0-9:_-]{1,128}$/.test(s), "me"),
-      filter: pick(v.filter, (s) => ["Ativas", "Concluídas", "Todas"].includes(s), "Ativas"),
-      source: pick(v.source, (s) => ["Todas", "Local", "Jira"].includes(s), "Todas"),
-      owner: pick(v.owner, (s) => ["Agentes", "Claude", "Codex"].includes(s), "Agentes"),
+      filter: pick(
+        v.filter,
+        (s) => ["Ativas", "Concluídas", "Todas"].includes(s),
+        "Ativas",
+      ),
+      source: pick(
+        v.source,
+        (s) => ["Todas", "Local", "Jira"].includes(s),
+        "Todas",
+      ),
+      owner: pick(
+        v.owner,
+        (s) => ["Agentes", "Claude", "Codex"].includes(s),
+        "Agentes",
+      ),
       kind: pick(v.kind, (s) => ["", "story", "task"].includes(s), "") as Kind,
       epic: pick(v.epic, (s) => /^[A-Z][A-Z0-9_]*-\d+$/.test(s), ""),
     };
@@ -159,7 +172,9 @@ export function savedView(project: number): View {
 }
 function saveView(project: number, view: View) {
   try {
-    if (Object.entries(view).every(([k, v]) => viewDefault[k as keyof View] === v))
+    if (
+      Object.entries(view).every(([k, v]) => viewDefault[k as keyof View] === v)
+    )
       localStorage.removeItem(viewKey(project));
     else localStorage.setItem(viewKey(project), JSON.stringify(view));
   } catch {
@@ -204,9 +219,7 @@ function Modal({
   }, []);
   return (
     <dialog className="taskModal" ref={ref} onCancel={close}>
-      <button className="taskClose" aria-label="Fechar" onClick={close}>
-        <X />
-      </button>
+      <CloseButton className="taskClose" onClick={close} />
       {children}
     </dialog>
   );
@@ -489,7 +502,11 @@ export function Tasks({
   for (const t of tasks) {
     const j = t.body.jira;
     if (j?.epic && !epicOptions.some((e) => e.key === j.epic))
-      epicOptions.push({ key: j.epic, name: j.epicName || j.epic, done: false });
+      epicOptions.push({
+        key: j.epic,
+        name: j.epicName || j.epic,
+        done: false,
+      });
   }
   const remoteMode = who !== "me" && !!binding;
   let jql = "";
@@ -926,7 +943,7 @@ export function Tasks({
             if (binding && team !== "loading") void findTeam(false, true);
           }}
         >
-          <RefreshCw />
+          <RefreshIcon spinning={syncing} />
         </button>
       </div>
       {error && !modal && <p role="alert">{error}</p>}

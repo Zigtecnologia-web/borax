@@ -262,16 +262,6 @@
   color: var(--color-accent);
   opacity: 1;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .refreshCapabilities[aria-busy="true"] svg {
-    animation: mcpSpin 1s linear infinite;
-  }
-  @keyframes mcpSpin {
-    to {
-      transform: rotate(360deg);
-    }
-  }
-}
 
 .mcpToolAccess {
   display: flex;
@@ -366,9 +356,6 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-}
-.mcpIconButton .spin {
-  animation: mcpSpin 1s linear infinite;
 }
 .mcpSummary {
   list-style: none;

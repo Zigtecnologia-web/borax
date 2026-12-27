@@ -1,6 +1,6 @@
 # BÓRAX · Especificação funcional
 
-Referência do código 1.4.3 em 21/12/2026, para macOS. A versão identifica a árvore de desenvolvimento. Consulte o [guia de uso](GUIA.md) para instalação e operação, a [arquitetura](../ARCHITECTURE.md) para os contratos internos e o [roteiro de testes](../DEVELOPMENT.md) para reproduzir as verificações.
+Referência do código 1.4.4 em 27/12/2026, para macOS. A versão identifica a árvore de desenvolvimento. Consulte o [guia de uso](GUIA.md) para instalação e operação, a [arquitetura](../ARCHITECTURE.md) para os contratos internos e o [roteiro de testes](../DEVELOPMENT.md) para reproduzir as verificações.
 
 A [especificação original do Dev Studio](SPEC-v1.md) registra a intenção inicial. O [histórico de entregas](../ROADMAP.md) e os [planos de produto](PLANO-PRODUTO.md) incluem propostas e resultados de versões anteriores.
 
@@ -42,7 +42,7 @@ Se o último envio falhar por autenticação, a conversa permite [entrar novamen
 Um projeto corresponde a uma pasta local. É possível cadastrar uma pasta existente ou criar uma pasta vazia pelo seletor do macOS. **Toda conversa exige um projeto ativo**, inclusive para perguntas sem edição de arquivos. Não há conversa avulsa nem histórico geral entre projetos.
 
 1. Antes do primeiro envio, a pessoa pode escolher uma subpasta, o agente, o modelo e as permissões. O primeiro envio cria a sessão. A pasta e o agente pertencem à sessão.
-2. Cada mensagem iniciada gera um turno. Uma sessão executa um turno por vez. Outras sessões podem trabalhar simultaneamente. A fila guarda até 20 mensagens por conversa, com limite agregado de 64 MiB em memória. Trocar de página preserva a fila. Fechar o app descarta as pendências.
+2. Cada mensagem iniciada gera um turno. Uma sessão executa um turno por vez. Outras sessões podem trabalhar simultaneamente. A fila guarda até 20 mensagens por conversa, com limite agregado de 64 MiB em memória. Trocar de página preserva a fila. Fechar o app descarta as pendências. Várias conversas do projeto podem ficar abertas em [abas](adr/098-abas-de-conversa.md), até seis, cada uma com o próprio rascunho e o estado indicado na aba. Fechar uma aba não encerra a conversa.
 3. O chat mostra texto progressivo, atividades, tempo, uso de contexto e os subagentes que o CLI informar. Uma pergunta estruturada abre um formulário. Um pedido de autorização permite aprovar uma vez ou recusar. Parar interrompe a execução e preserva o trabalho já realizado.
 4. Trocar o modelo vale para o próximo envio. Trocar o agente e enviar cria outra sessão na mesma pasta, sem transferir a conversa anterior. Cada agente tem suas próprias preferências de modelo e permissão, compartilhadas entre projetos.
 5. A pessoa pode renomear, encerrar e reabrir conversas. A retomada depende do identificador e do histórico mantidos pelo CLI. Após reinício, turnos incompletos ficam interrompidos e exigem nova ação da pessoa.

@@ -1,6 +1,7 @@
+import { AgentLogo } from "./AgentLogo";
+import { CloseButton } from "./CloseButton";
 import { ChangeBar, type Summary } from "./Changes";
 import { ChatTools } from "./mcp/ChatTools";
-import { useHoverTip } from "./HoverTip";
 import { TurnProgress, type Block } from "./TurnProgress";
 import { Bori } from "./Bori";
 import { ChatImages, ChatSurface, Thumbnail } from "./ChatImages";
@@ -8,6 +9,7 @@ import { ReplyForm, type Field } from "./ReplyForm";
 import { useDictation } from "./useDictation";
 import { useCommands } from "./useCommands";
 import { ConversationMeter, type Measurement } from "./ConversationMeter";
+import { SessionPicker } from "./SessionPicker";
 import {
   useEffect,
   useState,
@@ -37,7 +39,6 @@ import {
   Settings2,
   MessagesSquare,
   FolderOpen,
-  Bot,
   ShieldQuestion,
   Activity,
   Check,
@@ -696,7 +697,7 @@ const Message = memo(function Message({
         />
       </div>
       <div className="byline">
-        <Bot />
+        <AgentLogo agent={agent} />
         {agents[agent]}
         {entry.model && <span>{entry.model}</span>}
         {entry.plan && <span>Plano</span>}
@@ -787,7 +788,7 @@ function Picker({
   tip,
   children,
 }: {
-  icon: LucideIcon;
+  icon: LucideIcon | (() => React.ReactNode);
   tip: string;
   children: React.ReactNode;
 }) {
@@ -807,21 +808,33 @@ const modeLabels: Record<Mode | "plan", string> = {
 };
 export function Chat({
   positions,
+  position,
+  onPosition,
+  claim,
+  visible = true,
   project,
   prefs,
   update,
   openConnections,
 }: {
   positions?: Map<number, ChatPosition>;
+  /** Posição inicial de uma aba; tem precedência sobre positions (ADR 098). */
+  position?: ChatPosition;
+  /** Informa a conversa mostrada, para a aba acompanhar o título. */
+  onPosition?: (position: ChatPosition) => void;
+  /** Pede para mostrar a conversa em outra aba que já a tenha aberta. */
+  claim?: (session: number) => boolean;
+  visible?: boolean;
   project: Project;
   prefs?: Preferences;
   update?: (v: Partial<Preferences>) => void;
   openConnections?: () => void;
 }) {
-  const [initial] = useState(() => positions?.get(project.id));
+  const [initial] = useState(() => position ?? positions?.get(project.id));
+  const reportPosition = useRef(onPosition);
+  reportPosition.current = onPosition;
   const history = useHistory(project.id, initial);
   const parentActions = useReadingActions();
-  const tips = useHoverTip();
   const { session, sessions, selected, entries, fail, switchTo } = history;
   const [choice, choose] = useState<Agent>(
     initial?.agent ?? prefs?.models?.agent ?? "claude",
@@ -839,8 +852,10 @@ export function Chat({
   );
   const agent = override ?? session?.agent ?? choice;
   useLayoutEffect(() => {
-    if (selected !== undefined && (selected === null || session))
+    if (selected !== undefined && (selected === null || session)) {
       positions?.set(project.id, { session: selected, agent });
+      reportPosition.current?.({ session: selected, agent });
+    }
   }, [positions, project.id, selected, session, agent]);
   const switching = !!session && agent !== session.agent;
   const { catalog, reload: reloadModels } = useModels(agent);
@@ -958,8 +973,9 @@ export function Chat({
   useLayoutEffect(() => {
     const node = scroller.current;
     if (node && follow.current) node.scrollTop = node.scrollHeight;
-  }, [entries, permission]);
+  }, [entries, permission, visible]);
   function change(id: number | null) {
+    if (id !== null && id !== selected && claim?.(id)) return;
     follow.current = true;
     edit(false);
     if (id === null) {
@@ -1147,25 +1163,14 @@ export function Chat({
     <ReadingActionsContext.Provider value={{ ...parentActions, ask }}>
       <ChatSurface>
         <div className="sessionBar">
-          <select
+          <SessionPicker
             disabled={busy}
-            aria-label="Histórico de conversas"
-            value={selected ?? ""}
-            onChange={(e) => change(Number(e.target.value) || null)}
-          >
-            <option value="">Nova conversa</option>
-            {sessions.map((s) => (
-              <option value={s.id} key={s.id}>
-                {s.archived
-                  ? "Encerrada · "
-                  : running(s.status)
-                    ? labels[s.status] + " · "
-                    : ""}
-                {s.queued?.length ? s.queued.length + " na fila · " : ""}
-                {s.title} · {agents[s.agent]}
-              </option>
-            ))}
-          </select>
+            sessions={sessions}
+            selected={selected}
+            agents={agents}
+            labels={labels}
+            onPick={change}
+          />
           {session && (
             <button
               className="icon"
@@ -1252,22 +1257,6 @@ export function Chat({
                   Use projetos de confiança. O agente pode ler arquivos e enviar
                   contexto ao serviço escolhido.
                 </small>
-                {[
-                  "Explique a estrutura deste projeto.",
-                  "Como posso executar os testes?",
-                ].map((text) => (
-                  <button
-                    key={text}
-                    className="suggestion"
-                    disabled={dictating}
-                    onClick={() => {
-                      setPrompt(text);
-                      input.current?.focus();
-                    }}
-                  >
-                    {text}
-                  </button>
-                ))}
               </div>
             )}
             {entries.map((entry) => (
@@ -1568,26 +1557,19 @@ export function Chat({
                         <div key={i}>{warning}</div>
                       ))}
                     </div>
-                    <button
-                      type="button"
-                      className="icon"
-                      aria-label="Fechar aviso de anexos"
+                    <CloseButton
+                      label="Fechar aviso de anexos"
                       onClick={() => warnAttachment(undefined)}
-                    >
-                      <X />
-                    </button>
+                    />
                   </div>
                 )}
                 {voice.error && (
                   <div role="alert" className="voiceNotice">
                     {voice.error}
-                    <button
-                      className="icon"
-                      aria-label="Fechar aviso de ditado"
+                    <CloseButton
+                      label="Fechar aviso de ditado"
                       onClick={voice.dismiss}
-                    >
-                      <X />
-                    </button>
+                    />
                   </div>
                 )}
                 {skill.card}
@@ -1646,8 +1628,7 @@ export function Chat({
                     }
                   }}
                 />
-                <div className="composerBar" {...tips.handlers}>
-                  {tips.node}
+                <div className="composerBar">
                   <button
                     className="icon voiceButton"
                     aria-pressed={dictating}
@@ -1760,7 +1741,10 @@ export function Chat({
                     </button>
                   )}
                   <div className="pickerGroup">
-                    <Picker icon={Bot} tip={"Agente · " + agents[agent]}>
+                    <Picker
+                      icon={() => <AgentLogo agent={agent} />}
+                      tip={"Agente · " + agents[agent]}
+                    >
                       <select
                         aria-label="Agente"
                         disabled={locked}

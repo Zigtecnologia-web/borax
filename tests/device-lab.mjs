@@ -132,7 +132,7 @@ try {
     assert.equal(await servers.getByRole("button",{name:"Iniciar",exact:true}).count(),count);
   };
   await checkActions(1);
-  await servers.getByRole("button",{name:"Fechar"}).click();
+  await servers.getByRole("button",{name:"Fechar servidores"}).click();
   await address.fill("http://localhost:6102");
   await page.getByLabel("Abrir aplicação",{exact:true}).click();
   await page.waitForFunction(()=>window.labAddress==="http://localhost:6102");
@@ -187,7 +187,7 @@ try {
   assert.ok(await servers.evaluate(dialog=>dialog.scrollTop>0));
   assert.equal((await header.boundingBox()).y,top);
   if(process.env.ENV_SHOT)await page.screenshot({path:process.env.ENV_SHOT});
-  await servers.getByText("Fechar").click();
+  await servers.getByLabel("Fechar servidores").click();
   await page.getByText("Iniciar ambiente",{exact:true}).waitFor();
   await page.evaluate(()=>{window.stopped=false;});
   await address.fill("http://localhost:6222/test");
@@ -233,7 +233,7 @@ try {
   assert.equal(await page.locator('aside[aria-label="Abrir no celular"]').count(), 0);
   const reopen = page.getByRole("button", { name: "Ver QR Code" });
   await reopen.click();
-  await share.getByText("Fechar").click();
+  await share.getByLabel("Fechar compartilhamento").click();
   await reopen.click();
   assert.equal(await page.evaluate(() => window.shareCount), 1);
   await share.getByRole("button", { name: "Parar compartilhamento" }).click();

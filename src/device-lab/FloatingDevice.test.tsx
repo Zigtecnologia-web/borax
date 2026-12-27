@@ -11,6 +11,7 @@ import {
 } from "@testing-library/react";
 import { invoke } from "@tauri-apps/api/core";
 import { FloatingDevice, step, type Shown } from "./FloatingDevice";
+import { Tooltips } from "../Tooltips";
 import { devices } from "./registry";
 
 const listeners: Record<string, (event: { payload: unknown }) => void> = {};
@@ -77,13 +78,18 @@ afterEach(() => {
 });
 
 it("mostra a dica do aparelho flutuante e fecha ao retirar o ponteiro", async () => {
-  const { container } = render(<FloatingDevice />);
+  const { container } = render(
+    <>
+      <FloatingDevice />
+      <Tooltips />
+    </>,
+  );
   await act(async () => {});
   expect(container.querySelector("button[title]")).toBeNull();
   const pin = screen.getByLabelText("Soltar do topo");
-  fireEvent.pointerEnter(pin);
+  fireEvent.mouseOver(pin);
   expect(screen.getByRole("tooltip").textContent).toBe("Soltar do topo");
-  fireEvent.pointerLeave(pin);
+  fireEvent.mouseOut(pin);
   expect(screen.queryByRole("tooltip")).toBeNull();
 });
 

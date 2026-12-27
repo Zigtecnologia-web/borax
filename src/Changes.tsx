@@ -1,3 +1,4 @@
+import { CloseButton } from "./CloseButton";
 import {
   createContext,
   lazy,
@@ -20,7 +21,6 @@ import {
   FileMinus2,
   FilePenLine,
   Sparkles,
-  X,
 } from "lucide-react";
 import "./changes.css";
 
@@ -143,14 +143,7 @@ function Dialog({
     >
       <div className="reviewHead">
         <strong>{title}</strong>
-        <button
-          className="icon"
-          disabled={busy}
-          aria-label="Fechar e voltar"
-          onClick={close}
-        >
-          <X />
-        </button>
+        <CloseButton label="Fechar e voltar" disabled={busy} onClick={close} />
       </div>
       {children}
     </dialog>

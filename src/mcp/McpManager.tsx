@@ -1,3 +1,4 @@
+import { RefreshIcon } from "../RefreshIcon";
 import {
   Access,
   chatAccess,
@@ -21,13 +22,7 @@ import type { Project } from "../workspace";
 import { listen } from "@tauri-apps/api/event";
 import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import {
-  Plus,
-  Unplug,
-  RefreshCw,
-  CircleCheck,
-  CircleAlert,
-} from "lucide-react";
+import { Plus, Unplug, CircleCheck, CircleAlert } from "lucide-react";
 import "./mcp.css";
 import { NodeNotice } from "../NodeNotice";
 import { Logo } from "./Logo";
@@ -486,7 +481,7 @@ function Details({
                   aria-busy={refreshing}
                   onClick={() => action("refresh")}
                 >
-                  <RefreshCw size={15} aria-hidden="true" />
+                  <RefreshIcon size={15} spinning={refreshing} />
                   {refreshing ? "Atualizando…" : "Atualizar capacidades"}
                 </button>
               </>

@@ -232,7 +232,7 @@ it("com projetos o Início retoma a última conversa e mostra tarefas em aberto"
   screen.getByText("Publicar versão");
   screen.getByText("Atrasada");
   expect(
-    screen.getByRole("heading", { name: "Boas-vindas ao BÓRAX" }),
+    screen.getByRole("heading", { name: "Seja bem-vindo ao BÓRAX" }),
   ).toBeTruthy();
   fireEvent.click(screen.getByText("Ajustar login"));
   await waitFor(() =>

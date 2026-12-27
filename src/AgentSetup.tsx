@@ -1,6 +1,9 @@
+import { RefreshIcon } from "./RefreshIcon";
+import { CloseButton } from "./CloseButton";
+import { AgentLogo } from "./AgentLogo";
 import { lazy, Suspense, useRef, useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import { Bot, Check, RefreshCw, TriangleAlert, X } from "lucide-react";
+import { Check, TriangleAlert } from "lucide-react";
 import {
   actionLabels,
   agentNames,
@@ -125,16 +128,7 @@ export function AgentSetup({
                 : "Um agente basta. Você pode conectar o outro depois."}
             </p>
           </span>
-          {onClose && (
-            <button
-              className="icon"
-              aria-label="Fechar"
-              title="Fechar"
-              onClick={onClose}
-            >
-              <X />
-            </button>
-          )}
+          {onClose && <CloseButton onClick={onClose} />}
         </div>
       )}
       {error && <div role="alert">{error}</div>}
@@ -154,7 +148,7 @@ export function AgentSetup({
             {!reconnect && (
               <div className="row">
                 <span className="tile">
-                  {state === "ready" ? <Check /> : <Bot />}
+                  <AgentLogo agent={agent} />
                 </span>
                 <span>
                   <strong>{agentNames[agent]}</strong>
@@ -181,7 +175,7 @@ export function AgentSetup({
                     disabled={checking}
                     onClick={recheck}
                   >
-                    <RefreshCw />
+                    <RefreshIcon spinning={checking} />
                     Tentar de novo
                   </button>
                 )}
@@ -297,10 +291,7 @@ export function AgentSetup({
                         acima.
                       </>
                     )}
-                    <button className="action" onClick={close}>
-                      <X />
-                      Fechar
-                    </button>
+                    <CloseButton onClick={close} />
                   </div>
                 )}
               </div>
@@ -310,7 +301,7 @@ export function AgentSetup({
       })}
       {!compact && !reconnect && (
         <button className="action" disabled={checking} onClick={recheck}>
-          <RefreshCw />
+          <RefreshIcon spinning={checking} />
           {checking ? "Verificando…" : "Verificar novamente"}
         </button>
       )}
