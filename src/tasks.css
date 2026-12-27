@@ -1,0 +1,914 @@
+.taskPage,
+.taskDetail,
+.taskModal {
+  --line: var(--color-border);
+  --muted: var(--color-text-secondary);
+  --ink: var(--color-text-primary);
+  --violet: var(--color-accent);
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.taskPage {
+  margin: auto;
+  max-width: 1060px;
+  padding: clamp(16px, 3vw, 44px);
+  container-type: inline-size;
+}
+:is(.taskPage, .taskDetail, .taskModal) button,
+.taskFlex,
+.taskTools,
+.taskDates,
+.taskRow,
+.taskTools > label,
+.taskPage small,
+.taskDetail label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+:is(.taskPage, .taskDetail, .taskModal) button {
+  padding: 8px;
+  justify-content: center;
+  font-weight: 500;
+}
+:is(.taskPage, .taskDetail, .taskModal) button:disabled {
+  opacity: 0.5;
+}
+:is(.taskPage, .taskDetail, .taskModal) svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.taskFlex {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.taskTop > div {
+  margin-right: auto;
+}
+.taskTop h1 {
+  font-size: 27px;
+  letter-spacing: -0.8px;
+  margin: 0 0 2px;
+  line-height: 1.2;
+}
+.taskTop span,
+.taskPage small,
+.taskDetail small,
+.taskEmpty,
+.taskDetail p,
+.taskDates,
+.taskModal p {
+  color: var(--muted);
+}
+:is(.taskPage, .taskDetail, .taskModal) .taskPrimary,
+.taskPage .taskTop button {
+  padding: 10px 15px;
+}
+:is(.taskPage, .taskDetail, .taskModal) .taskPrimary {
+  background: var(--button-fill);
+  color: white;
+  font-weight: 600;
+}
+:is(.taskPage, .taskDetail, .taskModal) .taskPrimary:enabled:hover {
+  background: var(--button-hover);
+}
+.taskWide,
+.taskTools > label,
+:is(.taskPage, .taskDetail, .taskModal) select,
+.taskModal :is(input:not([type="checkbox"]), textarea) {
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--color-surface);
+  color: inherit;
+  padding: 8px 10px;
+  font: inherit;
+  min-width: 0;
+}
+.taskTabs,
+.taskTools {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.taskTabs {
+  border-bottom: 1px solid var(--line);
+  margin: 23px 0 18px;
+  gap: 18px;
+}
+.taskTabs button {
+  padding: 9px 1px 12px;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  color: var(--muted);
+  margin-bottom: -1px;
+}
+.taskTabs button[aria-pressed="true"] {
+  color: var(--violet);
+  border-color: currentColor;
+}
+.taskTabs b {
+  font: 500 11px var(--sans);
+  padding: 2px 6px;
+  background: var(--color-surface-elevated);
+  border-radius: 5px;
+}
+.taskTabs button[aria-pressed="true"] b {
+  background: var(--color-primary-soft);
+}
+.studio .taskPage .taskTools > :is(label, select, button) {
+  height: 36px;
+  border-radius: 8px;
+  padding-block: 0;
+  margin: 0;
+}
+.studio .taskPage .taskTools > select {
+  min-width: 100px;
+  font: 500 13px var(--sans);
+}
+.taskTools > button {
+  width: 36px;
+}
+.taskEpic > summary {
+  max-width: 220px;
+}
+.taskEpic > summary > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.taskEpic .taskStatusMenu {
+  width: 320px;
+}
+.taskEpic .taskStatusMenu label span {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.taskEpic .taskStatusMenu label small {
+  color: var(--muted);
+  font-size: 11px;
+}
+.taskStatusMenu .taskMenuSearch {
+  position: sticky;
+  top: -6px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: -6px -6px 6px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: var(--color-surface);
+  color: var(--muted);
+  cursor: text;
+}
+.taskStatusMenu .taskMenuSearch:hover {
+  background: var(--color-surface);
+}
+.taskMenuSearch svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+.taskPage .taskStatusMenu .taskMenuSearch input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  background: none;
+  outline: none;
+  box-shadow: none;
+  color: inherit;
+  font: 13px var(--sans);
+}
+.taskTools > label {
+  cursor: text;
+  flex: 1;
+  min-width: 140px;
+  color: var(--muted);
+}
+.taskTools > label input {
+  min-width: 0;
+  flex: 1;
+  height: 100%;
+  margin: 0;
+  appearance: none;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  border: 0;
+  padding: 0;
+}
+.taskTools > label input:focus,
+.studio .taskPage .taskTools select:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+.taskTools > label:focus-within,
+.studio .taskPage .taskTools select:focus-visible {
+  border-color: var(--focus-ring);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--violet) 20%, transparent);
+}
+.taskGroup h2 {
+  font: 600 13px var(--sans);
+  letter-spacing: 0;
+  text-transform: none;
+  margin: 26px 0 10px;
+  color: var(--ink);
+}
+.taskGroup h2 span {
+  margin-left: 5px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.taskRow {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--color-surface);
+  margin: 7px 0;
+  padding: 0 14px;
+  gap: 11px;
+}
+.taskRow[data-active="true"] {
+  background: color-mix(
+    in srgb,
+    var(--color-primary-soft) 70%,
+    var(--color-surface)
+  );
+  border-color: var(--color-primary);
+}
+.taskRow:hover {
+  border-color: var(--violet);
+}
+.taskRow .taskCheck {
+  width: 17px;
+  height: 17px;
+  padding: 0;
+  border: 1.5px solid var(--muted);
+  border-radius: 50%;
+  flex: none;
+  color: var(--color-success);
+}
+.taskRow .taskSelect {
+  flex: 1;
+  min-width: 0;
+  justify-content: space-between;
+  padding: 13px 0;
+  flex-wrap: wrap;
+  background: none;
+}
+.taskSelect strong {
+  display: block;
+  font: 550 14px/1.42 var(--sans);
+  margin-bottom: 4px;
+}
+.taskPage small {
+  font: 450 12px var(--sans);
+  white-space: pre-wrap;
+  gap: 5px;
+}
+.taskPage small svg {
+  margin-left: 6px;
+  width: 14px;
+}
+.taskSelect em {
+  font: 550 11px var(--sans);
+  padding: 5px 9px;
+  border-radius: 7px;
+  color: var(--violet);
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+.taskSelect em:before {
+  content: "";
+  display: inline-block;
+  border-radius: 50%;
+  background: currentColor;
+  width: 6px;
+  height: 6px;
+  margin-right: 6px;
+  vertical-align: 2px;
+}
+.taskAgent,
+.taskAgent em {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.taskSelect .taskAgent em {
+  background: none;
+  padding: 0;
+  font: 500 12px var(--sans);
+  color: var(--muted);
+}
+.taskAgent em::before {
+  margin: 0;
+  width: 5px;
+  height: 5px;
+}
+.taskAgent em[data-state="done"]::before {
+  content: none;
+}
+.taskMeta .taskAgent svg {
+  margin: 0;
+  width: 13px;
+  height: 13px;
+}
+.taskSelect em[data-state="permission"] {
+  color: var(--color-warning);
+}
+.taskSelect em[data-state="running"] {
+  color: var(--color-info);
+}
+.taskSelect em[data-state="failed"] {
+  color: var(--color-danger);
+}
+.taskEmpty {
+  text-align: center;
+  margin: 80px 0;
+}
+.taskEmpty svg {
+  width: 36px;
+  height: 36px;
+  color: var(--violet);
+}
+.taskDetail {
+  padding: 16px 18px 24px;
+}
+.taskDetail .taskFlex {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 20px;
+}
+.taskDetail h3 {
+  font-size: 17px;
+  letter-spacing: -0.3px;
+  line-height: 1.35;
+  margin: 7px 0;
+}
+.taskDetail p {
+  white-space: pre-wrap;
+  line-height: 1.6;
+  margin: 10px 0 18px;
+}
+.taskDetail h4 {
+  margin: 22px 0 12px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+.taskDates,
+.taskDetail label {
+  margin: 10px 0;
+  font-size: 12px;
+}
+.taskDates b {
+  margin-left: auto;
+  color: var(--ink);
+  font-weight: 500;
+}
+.taskDetail input[type="checkbox"] {
+  margin: 0;
+  accent-color: var(--color-primary);
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+.taskDetail label:has(:checked) {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+.taskDetail :is(.taskWide, .taskPrimary, select),
+.taskModal
+  :is(.taskWide, .taskPrimary, select, input:not([type="checkbox"]), textarea) {
+  width: 100%;
+  margin-top: 8px;
+}
+.taskModal {
+  width: min(500px, 94vw);
+  padding: 24px;
+  background: var(--color-background);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  max-height: 90vh;
+}
+.taskModal::backdrop {
+  background: #10101999;
+}
+.taskModal .taskClose {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+}
+.taskModal h2 {
+  margin: 0 30px 20px 0;
+  font-size: 19px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.taskModal fieldset {
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: none;
+}
+.taskModal :is(form, fieldset) label {
+  display: block;
+  margin-bottom: 14px;
+  flex: 1;
+}
+.taskModal textarea {
+  resize: vertical;
+}
+.taskLink {
+  color: var(--color-accent);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@container (max-width:490px) {
+  .taskTop > div,
+  .taskTools > label {
+    flex-basis: 100%;
+  }
+  .studio .taskPage .taskTools > select,
+  .taskTools > .taskStatus {
+    flex: 1 1 40%;
+    min-width: 0;
+  }
+  .taskTools > .taskStatus > summary {
+    min-width: 0;
+  }
+  .taskTabs {
+    gap: 10px;
+  }
+  .taskRow {
+    padding: 0 9px;
+  }
+  .taskSelect > span {
+    width: 100%;
+  }
+  .taskTop {
+    justify-content: flex-start;
+  }
+}
+.taskModal .jiraProjects {
+  margin: 16px 0 10px;
+}
+.taskModal .jiraProjects label {
+  margin-bottom: 8px;
+}
+.jiraProjects [role="group"] {
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  max-height: min(26vh, 190px);
+  overflow: auto;
+  padding: 4px;
+  background: var(--color-surface);
+}
+.taskModal .jiraProjects [role="group"] button {
+  width: 100%;
+  justify-content: space-between;
+  padding: 9px 10px;
+  text-align: left;
+}
+.jiraProjects [aria-pressed="true"] {
+  color: var(--violet);
+  background: var(--color-primary-soft);
+}
+.jiraProjects b {
+  font: 500 11px var(--mono);
+  background: var(--color-surface-elevated);
+  padding: 3px 6px;
+  border-radius: 5px;
+}
+.jiraProjects p {
+  padding: 0 8px;
+}
+.jiraBinding {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin-top: 16px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.jiraBinding b {
+  color: var(--ink);
+}
+.jiraBinding span[role="status"] {
+  margin-right: auto;
+}
+.jiraBinding button {
+  padding: 4px;
+  color: var(--violet);
+}
+.jiraSign {
+  color: var(--violet);
+  width: 17px;
+  text-align: center;
+  font-size: 12px;
+}
+.taskSelect .jiraState {
+  margin-left: auto;
+  max-width: 100%;
+  font-size: 11px;
+  color: var(--violet);
+  font-weight: 600;
+}
+.jiraOwner {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 6px 0 12px;
+}
+.jiraTree progress {
+  width: 100%;
+  display: block;
+  height: 5px;
+  border: 0;
+  border-radius: 4px;
+  overflow: hidden;
+  appearance: none;
+  background: var(--line);
+  accent-color: var(--violet);
+}
+.jiraTree progress::-webkit-progress-bar {
+  background: var(--line);
+}
+.jiraTree progress::-webkit-progress-value {
+  background: var(--violet);
+}
+.taskDetail .jiraTree button {
+  margin: 5px 0;
+  text-align: left;
+  display: block;
+  border: 1px solid var(--line);
+  width: 100%;
+  font-size: 12px;
+}
+.jiraTree small {
+  display: block;
+  margin-top: 4px;
+}
+.taskHours,
+.subtaskForm {
+  margin-top: 16px;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+.taskHours summary,
+.subtaskForm summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--violet);
+}
+.taskDetail .taskHours label {
+  display: block;
+}
+.taskHours input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 32px;
+  margin-top: 5px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--color-background);
+  padding: 6px;
+}
+.subtaskForm summary {
+  margin-bottom: 12px;
+}
+
+.taskSelect > span {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.taskPage .taskMeta {
+  flex-wrap: wrap;
+}
+.jiraPerson {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  vertical-align: middle;
+  max-width: 100%;
+  min-width: 0;
+}
+.jiraPeople {
+  display: flex;
+  gap: 8px 22px;
+  flex-wrap: wrap;
+  width: 100%;
+  margin-top: 8px;
+  font: 450 12px var(--sans);
+}
+.jiraPersonText {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+  text-align: left;
+}
+.jiraPersonText > span:first-child {
+  color: var(--muted);
+  font-size: 10.5px;
+}
+.jiraPersonText > span:last-child {
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+}
+.taskSelect .jiraPersonText > span:last-child {
+  max-width: 155px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.jiraOwner .jiraPeople,
+.jiraTree .jiraPeople {
+  margin-top: 0;
+  display: grid;
+  gap: 9px;
+}
+.jiraPortrait {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--color-primary-soft);
+  color: var(--violet);
+  font: 600 10px var(--sans);
+}
+.jiraPortrait img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.jiraOwner .jiraPortrait {
+  width: 29px;
+  height: 29px;
+  font-size: 12px;
+}
+.jiraPerson .jiraPortrait svg {
+  width: 13px;
+  height: 13px;
+  margin: 0;
+}
+.jiraTree button small {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+/* Descrição da tarefa renderizada como Markdown */
+.taskDetail .taskNotes {
+  max-width: none;
+  margin: 14px 0 20px;
+  padding: 14px 16px;
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: var(--color-text-secondary);
+  background: color-mix(in srgb, var(--color-text-primary) 3%, transparent);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow-wrap: break-word;
+}
+.taskDetail .taskNotes p {
+  white-space: normal;
+  line-height: inherit;
+  margin: 0 0 0.85em;
+}
+.taskDetail .taskNotes > :last-child {
+  margin-bottom: 0;
+}
+.taskDetail .taskNotes strong {
+  color: var(--color-text-primary);
+  font-weight: 620;
+}
+.taskDetail .taskNotes :is(h1, h2, h3, h4, h5, h6) {
+  font-size: 13.5px;
+  font-weight: 650;
+  color: var(--color-text-primary);
+  letter-spacing: 0;
+  margin: 1.2em 0 0.45em;
+  padding: 0;
+  border: 0;
+}
+.taskDetail .taskNotes > :is(h1, h2, h3, h4, h5, h6):first-child {
+  margin-top: 0;
+}
+.taskDetail .taskNotes :is(ul, ol) {
+  padding-left: 1.2em;
+  margin: 0 0 0.85em;
+}
+.taskDetail .taskNotes li {
+  margin: 0.35em 0;
+  padding-left: 0.15em;
+}
+.taskDetail .taskNotes li::marker {
+  color: var(--violet);
+}
+.taskDetail .taskNotes .linkText {
+  display: inline;
+  padding: 0;
+  font-weight: inherit;
+}
+.taskDetail .taskNotes hr {
+  margin: 1.1em 0;
+}
+.taskDetail .taskNotes blockquote {
+  margin: 0.9em 0;
+}
+
+/* Pedido de parecer direto do cartão */
+.taskRow .taskAsk {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 8px;
+  color: var(--muted);
+  background: transparent;
+  opacity: 0.55;
+  transition:
+    opacity 0.15s,
+    color 0.15s,
+    background 0.15s;
+}
+.taskRow:hover .taskAsk,
+.taskRow[data-active="true"] .taskAsk,
+.taskRow .taskAsk:focus-visible {
+  opacity: 1;
+}
+.taskRow .taskAsk:hover {
+  color: var(--violet);
+  background: color-mix(in srgb, var(--violet) 12%, transparent);
+}
+.taskRow .taskAsk svg {
+  width: 15px;
+  height: 15px;
+}
+.jiraTeam {
+  display: flex;
+  gap: 4px;
+  align-items: flex-start;
+  margin-top: 16px;
+  padding-bottom: 4px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.taskPage .jiraTeam > button {
+  flex-direction: column;
+  gap: 5px;
+  flex: none;
+  width: 68px;
+  padding: 6px 4px;
+  border-radius: 10px;
+  color: var(--muted);
+  font: 500 11.5px var(--sans);
+}
+.taskPage .jiraTeam > button:hover {
+  background: var(--color-surface-elevated);
+}
+.jiraTeam > button > span:last-child {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.jiraTeam .jiraPortrait {
+  width: 36px;
+  height: 36px;
+  font-size: 12px;
+}
+.jiraTeam .jiraPortrait svg {
+  width: 18px;
+  height: 18px;
+}
+.taskPage .jiraTeam > button[aria-pressed="true"] {
+  color: var(--violet);
+}
+.jiraTeam > button[aria-pressed="true"] .jiraPortrait {
+  box-shadow:
+    0 0 0 2px var(--color-surface),
+    0 0 0 4px var(--violet);
+}
+.jiraTeam > small {
+  align-self: center;
+  padding: 0 8px;
+  white-space: nowrap;
+}
+.taskPage .jiraTeam > .jiraTeamRetry {
+  flex-direction: row;
+  align-self: center;
+  width: auto;
+  color: var(--violet);
+}
+.taskStatus {
+  position: relative;
+}
+.taskStatus > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  height: 36px;
+  min-width: 100px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--color-surface);
+  font: 500 13px var(--sans);
+  cursor: pointer;
+  list-style: none;
+  white-space: nowrap;
+}
+.taskStatus > summary::-webkit-details-marker {
+  display: none;
+}
+.taskStatus > summary:focus-visible,
+.taskStatus[open] > summary {
+  outline: none;
+  border-color: var(--focus-ring);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--violet) 20%, transparent);
+}
+.taskStatusMenu {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 6px);
+  right: 0;
+  width: 250px;
+  max-height: min(60vh, 420px);
+  overflow: auto;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--color-surface);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 14%);
+}
+.taskStatusMenu fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0 0 6px;
+}
+.taskStatusMenu legend {
+  padding: 6px 8px 4px;
+  color: var(--muted);
+  font: 600 11px var(--sans);
+}
+.taskStatusMenu label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.taskStatusMenu label:hover {
+  background: var(--color-surface-elevated);
+}
+.taskStatusMenu label span {
+  flex: 1;
+}
+.taskStatusMenu b {
+  font: 500 11px var(--sans);
+  color: var(--muted);
+}
+.taskStatusMenu > small {
+  display: block;
+  padding: 8px;
+}
+.taskPage .taskStatusMenu > button {
+  width: 100%;
+  margin-top: 2px;
+  color: var(--violet);
+}
+.taskMore {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 16px 0 8px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.taskPage .taskMore button {
+  color: var(--violet);
+}
+@container (max-width:490px) {
+  .taskStatus {
+    flex: 1;
+  }
+}

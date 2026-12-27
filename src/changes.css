@@ -1,0 +1,325 @@
+.context .tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+@container (min-width:340px) {
+  .context .tabs {
+    grid-template-columns: auto auto auto auto;
+  }
+}
+.context .tabs:has(> button:nth-child(3):last-child) {
+  grid-template-columns: auto auto auto;
+}
+.context:has(> .reviewPanel),
+.reviewDialog,
+.reviewDialog .diffCode,
+.reviewDialog .reviewSource,
+.reviewDialog .reviewMeta {
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+.reviewPanel {
+  min-width: 0;
+  padding: 0 13px 24px;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.reviewPanel p,
+.reviewPanel small,
+.reviewPanel details,
+.reviewDialog p {
+  color: var(--color-text-secondary);
+}
+.reviewPanel small {
+  font-size: 12px;
+}
+
+.reviewDialog select,
+.reviewDialog textarea {
+  border: 1px solid var(--color-border);
+  border-radius: 7px;
+  padding: 8px;
+  background: var(--color-background);
+  color: var(--color-text-primary);
+  font: inherit;
+  max-width: 100%;
+}
+
+.reviewDialog textarea {
+  width: 100%;
+  margin: 8px 0 13px;
+}
+.reviewTitle {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+}
+.reviewHead,
+.reviewControls,
+.changeBar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.reviewHead {
+  flex-wrap: nowrap;
+  font-size: 15px;
+}
+.reviewHead strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.reviewPanel .warning,
+.reviewPanel [role="alert"],
+.reviewDialog [role="alert"] {
+  color: var(--color-danger);
+}
+
+.reviewHistory {
+  max-width: 100%;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-text-secondary);
+  width: fit-content;
+  margin: 4px 0 6px;
+  font-size: 12px;
+}
+.reviewHistory select {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  cursor: pointer;
+}
+.reviewHistory:focus-within {
+  outline: 2px solid var(--focus-ring);
+  border-radius: 4px;
+}
+.reviewHistory:hover,
+.reviewItem:hover .reviewName {
+  color: var(--color-info);
+}
+.reviewList {
+  margin: 16px 0 8px;
+  border-top: 1px solid var(--color-border);
+}
+.reviewItem {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  padding: 12px 4px;
+  width: 100%;
+  text-align: left;
+  border-bottom: 1px solid var(--color-border);
+  overflow-wrap: anywhere;
+  font: inherit;
+}
+.reviewName {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  font-weight: 550;
+}
+.reviewName svg:first-child {
+  color: var(--color-info);
+}
+.reviewName svg:last-child {
+  color: var(--color-text-secondary);
+}
+.reviewLink {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  padding: 7px 4px;
+  color: var(--color-text-secondary);
+  align-self: flex-start;
+}
+.reviewLink:hover {
+  color: var(--color-text-primary);
+}
+.reviewMeta {
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  max-height: 14vh;
+  overflow-y: auto;
+  flex-shrink: 0;
+}
+.reviewHead {
+  justify-content: space-between;
+}
+.reviewDialog .reviewControls .icon:last-child {
+  margin-left: 0;
+}
+.reviewDialog .reviewControls strong ~ button:first-of-type {
+  margin-left: auto;
+}
+.reviewDialog.wide[open]:has(.reviewSource) {
+  max-height: 88vh;
+  width: min(960px, 94vw);
+}
+.reviewDialog .reviewSource {
+  overflow-y: auto;
+  min-height: 0;
+  padding: 0;
+}
+.reviewSource .codeBlock {
+  margin: 0;
+}
+.reviewDialog .reviewSource pre {
+  max-height: none;
+  overflow: visible;
+}
+.changeBar {
+  padding: 9px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  font-size: 13px;
+  margin: 10px 0;
+  column-gap: 12px;
+}
+.changeBar button {
+  padding: 6px 7px;
+  color: var(--color-info);
+  font-weight: 550;
+}
+.changeBar button:first-of-type {
+  margin-left: auto;
+}
+.reviewDialog {
+  width: min(480px, 92vw);
+  padding: 18px;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  box-shadow: 0 20px 72px #11112735;
+  overflow-wrap: anywhere;
+  font: 14px/1.5 var(--sans);
+  cursor: auto;
+  user-select: text;
+}
+.reviewDialog::backdrop {
+  background: #12112566;
+}
+.reviewDialog.wide[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  width: 94vw;
+  height: fit-content;
+  max-height: 90vh;
+}
+.reviewDialog textarea {
+  resize: vertical;
+}
+.reviewDialog .reviewControls {
+  gap: 7px;
+  font-size: 13px;
+}
+.reviewDialog .reviewControls .action:first-of-type,
+.reviewDialog .reviewControls .action:last-child {
+  margin-left: auto;
+}
+.reviewDialog button:disabled,
+.reviewPanel button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.reviewDialog.wide[open]:has(.diffCode) {
+  width: min(1100px, 94vw);
+}
+.reviewDialog .diffCode {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 10px 0;
+  background: var(--color-background);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  font: 13.5px/1.68 var(--mono);
+  tab-size: 4;
+}
+.diffLines {
+  width: 100%;
+}
+.diffLine {
+  display: flex;
+  align-items: baseline;
+  padding-right: 20px;
+  min-height: 1.68em;
+}
+.diffLine code {
+  font: inherit;
+  min-width: 0;
+  white-space: break-spaces;
+  overflow-wrap: anywhere;
+}
+.diffLine i {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 1ch;
+  font-style: normal;
+  width: 9ch;
+  padding-right: 1.5ch;
+  user-select: none;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+}
+.diffLine b {
+  width: 1ch;
+  color: var(--mark);
+}
+.diffLine[data-tone="plus"] {
+  --mark: var(--color-success);
+}
+.diffLine[data-tone="minus"] {
+  --mark: var(--color-danger);
+}
+.diffLine[data-tone] {
+  background: color-mix(in srgb, var(--mark) 12%, transparent);
+  box-shadow: inset 3px 0 var(--mark);
+}
+.diffGap {
+  color: var(--color-text-secondary);
+  padding: 3px 15px;
+  background: var(--color-surface-elevated);
+  font: 12px/1.6 var(--sans);
+  user-select: none;
+}
+.diffLine small {
+  min-width: 0;
+  color: var(--color-text-secondary);
+}
+.reviewPanel p {
+  font-size: 12px;
+  margin: 6px 0 12px;
+}
+.reviewDialog p {
+  font-size: 14px;
+  margin: 10px 0;
+}
+.reviewDialog details {
+  margin: 12px 0;
+}
+.reviewDialog pre {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  overflow-y: auto;
+  max-height: 30vh;
+  font: 12px/1.55 var(--mono);
+  background: var(--color-background);
+  padding: 10px;
+}
+.reviewDialog.wide .reviewControls .action:only-child {
+  margin-left: 0;
+}

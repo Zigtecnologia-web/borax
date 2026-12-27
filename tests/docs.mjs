@@ -1,0 +1,78 @@
+// Verificação local da documentação. Não inicia o app nem consulta serviços.
+import assert from "node:assert/strict";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = fileURLToPath(new URL("../", import.meta.url));
+const read = (file) => readFileSync(resolve(root, file), "utf8");
+const guide = read("README.md");
+const spec = read("docs/SPEC.md");
+const { version } = JSON.parse(read("package.json"));
+assert.ok(guide.startsWith(`# BÓRAX · ${version}\n`), "Versão no README");
+assert.ok(spec.includes(`código ${version} `), "Versão na especificação");
+
+const migrations = readdirSync(resolve(root, "src-tauri/migrations"))
+  .filter((name) => /^\d+\.sql$/.test(name))
+  .map((name) => parseInt(name, 10));
+const schema = Math.max(...migrations);
+for (const file of ["README.md", "ARCHITECTURE.md"]) {
+  assert.ok(read(file).includes(`esquema atual é o ${schema}.`), file);
+}
+
+const pages = read("src/App.tsx").match(/const pages = \{([\s\S]+?)\n\};/);
+assert.ok(pages, "Mapa de páginas em App.tsx");
+const names = [...pages[1].matchAll(/^\s*"?([^":\n]+)"?:/gm)].map((m) => m[1]);
+const table = spec.match(/^\| Área \| Página .+(?:\n\|.+)+/m);
+assert.ok(table, "Mapa de navegação na especificação");
+const documented = table[0]
+  .split("\n")
+  .slice(2)
+  .map((line) => line.split("|")[2].trim());
+assert.deepEqual(
+  documented.sort(),
+  names.sort(),
+  "Páginas do app e da especificação",
+);
+
+for (const file of [
+  "README.md",
+  "ARCHITECTURE.md",
+  "ROADMAP.md",
+  "CHANGELOG.md",
+  "DEVELOPMENT.md",
+  "docs/SPEC.md",
+  "docs/CLI.md",
+  "docs/PLANO-PRODUTO.md",
+  "docs/PLANO-TAREFAS.md",
+  "docs/adr/077-tarefas.md",
+  "docs/adr/078-historias-jira.md",
+  "docs/adr/079-responsavel-jira.md",
+  "docs/adr/080-pessoas-jira.md",
+  "docs/adr/085-equipe-e-status-jira.md",
+]) {
+  for (const [, link] of read(file).matchAll(/\]\(([^)]+)\)/g)) {
+    if (/^[a-z]+:/i.test(link)) continue;
+    const [path, anchor] = decodeURIComponent(link).split("#");
+    const target = path
+      ? resolve(root, dirname(file), path)
+      : resolve(root, file);
+    assert.ok(existsSync(target), `${file} → ${link}`);
+    if (anchor && target.endsWith(".md")) {
+      const headings = [...read(target).matchAll(/^#+ (.+)$/gm)];
+      assert.ok(
+        headings.some(
+          ([, title]) =>
+            title
+              .toLowerCase()
+              .replace(/[^\p{L}\p{N} _-]/gu, "")
+              .replaceAll(" ", "-") === anchor,
+        ),
+        `${file} → ${link}`,
+      );
+    }
+  }
+}
+console.log(
+  `BÓRAX ${version} · ${names.length} páginas · esquema ${schema} · links locais válidos`,
+);

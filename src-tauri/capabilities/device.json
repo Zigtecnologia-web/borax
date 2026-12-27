@@ -1,0 +1,1 @@
+{"identifier":"device-local","windows":["device"],"permissions":["core:event:allow-listen","core:event:allow-unlisten","core:window:allow-start-dragging"]}

@@ -1,0 +1,687 @@
+.mcp {
+  padding: clamp(14px, 2vw, 28px);
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.mcp :is(h1, h2, strong) {
+  color: var(--color-text-primary);
+  margin: 0 auto 0 0;
+}
+.mcp h1 {
+  font-size: 21px;
+}
+.mcp h2 {
+  font-size: 16px;
+}
+.mcpActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-block: 0 18px;
+}
+.mcp :is(button, input, textarea) {
+  border-radius: 7px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  padding: 8px 10px;
+  font: inherit;
+}
+.mcp button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.mcp button:hover {
+  background: var(--color-surface-elevated);
+}
+.mcp button.primary {
+  background: var(--button-fill);
+  color: white;
+}
+.mcp button.primary:hover {
+  background: var(--button-hover);
+}
+.mcp form {
+  max-width: 560px;
+}
+.mcp label {
+  display: grid;
+  gap: 6px;
+  margin: 16px 0;
+}
+.mcp :is(input, textarea) {
+  min-width: 0;
+  width: 100%;
+}
+.mcp textarea {
+  resize: vertical;
+  font-family: monospace;
+}
+.mcpList {
+  overflow: auto;
+  max-height: 52vh;
+  border: 1px solid var(--color-border);
+  border-radius: 9px;
+}
+.mcp table {
+  border-spacing: 0;
+  width: 100%;
+  font-size: 12px;
+  text-align: left;
+  white-space: nowrap;
+}
+.mcp :is(th, td) {
+  padding: 10px;
+  border-bottom: 1px solid var(--color-border);
+}
+.mcp th {
+  background: var(--color-surface);
+  position: sticky;
+  top: 0;
+  font-weight: 500;
+}
+.mcp tbody tr {
+  cursor: pointer;
+}
+.mcp tbody tr:hover {
+  background: var(--color-surface);
+}
+.mcp :is(tr[aria-selected="true"], button[aria-pressed="true"]) {
+  background: var(--color-primary-soft);
+  color: var(--color-accent);
+}
+.mcp td :is(button, small) {
+  display: block;
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: inherit;
+}
+.mcp td button {
+  padding: 3px 0;
+  background: none;
+  border: none;
+  font-weight: 600;
+}
+.mcp small {
+  color: var(--color-text-secondary);
+}
+.mcp [data-status="connected"] {
+  color: var(--color-success);
+}
+.mcp :is([role="alert"], [data-status="error"]) {
+  color: var(--color-warning);
+  margin-bottom: 14px;
+}
+.mcpDetails {
+  margin-top: 24px;
+}
+.mcp code {
+  display: block;
+  margin: 6px 0;
+  color: var(--color-accent);
+  user-select: text;
+}
+.mcpEmpty {
+  text-align: center;
+  padding: 14vh 8px;
+}
+.mcpEmpty h2 {
+  margin: 14px 0;
+}
+.mcpItem {
+  border-top: 1px solid var(--color-border);
+  padding: 12px 0;
+  user-select: text;
+}
+.mcpItem p {
+  margin: 6px 0 0;
+  line-height: 1.55;
+}
+.mcp select,
+.mcpActions input {
+  padding: 7px;
+  border-radius: 7px;
+  font: inherit;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  max-width: 100%;
+}
+.mcp :is(summary, button, select) {
+  cursor: pointer;
+}
+.mcp details {
+  margin-block: 12px;
+}
+.mcp summary {
+  color: var(--color-accent);
+  font-weight: 550;
+}
+.mcp pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--color-surface);
+  border-radius: 8px;
+  padding: 12px;
+  max-height: 320px;
+  overflow: auto;
+  user-select: text;
+}
+.mcpAccess {
+  padding: 12px 0;
+  margin: 12px 0 18px;
+  border-block: 1px solid var(--color-border);
+}
+.mcpAccess label,
+.mcpItem label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+}
+.mcpAccess .mcpActions {
+  margin-bottom: 10px;
+}
+.mcp p {
+  line-height: 1.5;
+}
+.mcp input[type="checkbox"] {
+  width: auto;
+}
+.mcp label:has(input[type="checkbox"]) {
+  display: flex;
+  align-items: center;
+}
+.mcpActions input {
+  width: auto;
+  min-width: 0;
+}
+.mcp .mcpItem button {
+  white-space: normal;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.mcp button.mcpToggle {
+  display: inline-flex;
+  background: none;
+  border: none;
+  align-items: center;
+  gap: 7px;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+  padding: 5px 2px;
+}
+.mcpToggle span {
+  display: flex;
+  padding: 3px;
+  width: 30px;
+  border-radius: 16px;
+  background: var(--color-text-muted);
+}
+.mcpToggle span::before {
+  content: "";
+  height: 12px;
+  width: 12px;
+  border-radius: 50%;
+  background: white;
+}
+.mcpToggle[aria-checked="true"] span {
+  background: var(--button-fill);
+  justify-content: flex-end;
+}
+.mcp button.mcpToggle[aria-checked="true"] {
+  color: var(--color-accent);
+}
+
+.mcp .mcpFeedback {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  margin: -6px 0 12px;
+  color: var(--color-accent);
+}
+.mcp .mcpFeedback.success {
+  color: var(--color-success);
+}
+.mcp .mcpFeedback[role="alert"] {
+  color: var(--color-warning);
+}
+.mcp .mcpFeedback svg {
+  flex: none;
+}
+.mcp button.refreshCapabilities[aria-busy="true"] {
+  cursor: progress;
+  color: var(--color-accent);
+  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .refreshCapabilities[aria-busy="true"] svg {
+    animation: mcpSpin 1s linear infinite;
+  }
+  @keyframes mcpSpin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+}
+
+.mcpToolAccess {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 5px 16px;
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  background: var(--color-surface);
+  border-left: 3px solid var(--color-border);
+  border-radius: 6px;
+  line-height: 1.5;
+}
+.mcpToolAccess strong {
+  margin: 0;
+}
+.mcpToolAccess [data-selected="true"] {
+  color: var(--color-text-primary);
+  font-weight: 600;
+}
+.mcpToolAccess[data-blocked="true"] {
+  border-left-color: var(--color-warning);
+}
+.mcpToolAccess > div {
+  flex-basis: 100%;
+}
+.mcpOrigins {
+  margin-bottom: 12px;
+  overflow-wrap: anywhere;
+}
+.mcpOrigins label {
+  margin-block: 8px;
+}
+.mcpOrigins select,
+.mcpOrigins input {
+  max-width: 100%;
+}
+.mcpAdvanced {
+  border-top: 1px solid var(--color-border);
+  padding-top: 16px;
+}
+.mcpAvailability svg {
+  vertical-align: middle;
+}
+.mcpList {
+  container-type: inline-size;
+}
+@container (max-width: 540px) {
+  .mcpList :is(th, td) {
+    padding: 9px 5px;
+  }
+  .mcpList td button:not(.mcpToggle) {
+    max-width: 92px;
+  }
+  .mcpList td button.mcpToggle {
+    font-size: 0;
+    gap: 0;
+  }
+}
+
+/* Conexões dos agentes · ADR 071 */
+.mcpTitle {
+  display: grid;
+  gap: 4px;
+  margin-right: auto;
+}
+.mcpTitle small {
+  color: var(--color-text-secondary);
+  font-size: 13px;
+}
+.mcp tr[data-native] td:first-child button {
+  font-weight: 500;
+}
+.mcpLogo {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  border-radius: 6px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-primary);
+  font-weight: 600;
+  line-height: 1;
+}
+.mcpName {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-right: auto;
+}
+.mcp button.mcpIconButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.mcpIconButton .spin {
+  animation: mcpSpin 1s linear infinite;
+}
+.mcpSummary {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.mcpSummary li {
+  display: flex;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 99px;
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  font-size: 12px;
+}
+.mcpSummary li strong {
+  color: var(--color-text-primary);
+  font-weight: 500;
+}
+.mcpSummary li[data-ok="true"]::before {
+  content: "●";
+  color: var(--color-success);
+}
+.mcpSummary[data-ok="false"] {
+  color: var(--color-warning);
+}
+.mcpServices {
+  margin: 12px 0 20px;
+}
+.mcpToolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.mcpToolbar [role="group"] {
+  display: flex;
+  gap: 6px;
+}
+.mcp .mcpToolbar [role="group"] button {
+  border-radius: 99px;
+  padding: 6px 12px;
+  font-size: 12px;
+}
+.mcpToolbar .mcpIconButton {
+  margin-left: auto;
+}
+.mcp .mcpSearch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 220px;
+  max-width: 320px;
+  margin: 0;
+  padding: 0 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+}
+.mcpSearch svg {
+  flex: none;
+}
+.mcp .mcpSearch input {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+  border: none;
+  background: none;
+  padding: 8px 0;
+  outline: none;
+}
+.mcpSearch:focus-within {
+  border-color: var(--focus-ring);
+}
+.mcpTabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--color-border);
+}
+.mcp .mcpTabs button {
+  border: none;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: none;
+  padding: 8px 14px;
+  margin-bottom: -1px;
+  color: var(--color-text-secondary);
+}
+.mcp .mcpTabs button[aria-selected="true"] {
+  border-bottom-color: var(--color-accent);
+  color: var(--color-text-primary);
+  font-weight: 600;
+}
+.mcpCards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 10px;
+  max-height: 52vh;
+  overflow: auto;
+}
+.mcpCards li {
+  display: flex;
+}
+.mcp button.mcpCard {
+  flex: 1;
+  min-width: 0;
+  min-height: 64px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface);
+  text-align: left;
+  font-weight: 400;
+}
+.mcp button.mcpCard:hover {
+  border-color: var(--color-accent);
+}
+.mcp button.mcpCard[aria-current="true"] {
+  background: var(--color-primary-soft);
+  border-color: var(--color-accent);
+}
+.mcpRowText {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+.mcpRowText :is(strong, small) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mcpRowText strong {
+  font-weight: 500;
+  color: var(--color-text-primary);
+}
+.mcpRowText small,
+.mcpState small {
+  color: var(--color-text-secondary);
+  font-size: 11px;
+}
+.mcpState {
+  color: var(--color-text-secondary);
+}
+.mcpState[data-tone="ok"] {
+  color: var(--color-success);
+}
+.mcpState[data-tone="warn"] {
+  color: var(--color-warning);
+}
+.mcp button.mcpMore {
+  width: 100%;
+  justify-content: space-between;
+  margin: 10px 0 8px;
+  border-style: dashed;
+  background: none;
+  color: var(--color-text-secondary);
+}
+.mcpMore span {
+  color: var(--color-accent);
+}
+.mcpEmptyList {
+  color: var(--color-text-secondary);
+  padding: 16px 4px;
+}
+.mcpDetails > .mcpToggle {
+  margin: 4px 0 8px;
+}
+
+.chatTools {
+  position: relative;
+  display: inline-flex;
+}
+.chatToolsButton {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 99px;
+  border: 1px solid var(--color-border);
+  background: none;
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.chatToolsButton:hover,
+.chatToolsButton[aria-expanded="true"] {
+  background: var(--color-primary-soft);
+  color: var(--color-text-primary);
+}
+.chatToolsDot {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 99px;
+  background: var(--color-warning);
+}
+.chatToolsPanel {
+  position: fixed;
+  z-index: 30;
+  width: min(380px, 80vw);
+  max-height: 60vh;
+  overflow: auto;
+  box-sizing: border-box;
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 12px;
+  font-size: 13px;
+  background: var(--color-surface-elevated);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-secondary);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.3);
+}
+.chatToolsHead strong {
+  color: var(--color-text-primary);
+}
+.chatToolsRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.chatToolsRow span,
+.chatToolsRow small {
+  display: block;
+}
+.chatToolsRow > div > span {
+  color: var(--color-text-primary);
+}
+.chatToolsRow [data-status="connected"] {
+  color: var(--color-success);
+  font-size: 12px;
+}
+.chatTools button:not(.chatToolsButton) {
+  font: inherit;
+  font-size: 12px;
+  padding: 5px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+}
+.chatTools button.link {
+  white-space: nowrap;
+  border: none;
+  background: none;
+  color: var(--color-accent);
+  padding: 0;
+}
+.chatToolsNote {
+  margin: 0;
+  padding: 9px 10px;
+  border-radius: 8px;
+  background: var(--color-background);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.chatToolsFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-top: 1px solid var(--color-border);
+  padding-top: 10px;
+  font-size: 12px;
+}
+.chatTools [role="alert"] {
+  margin: 0;
+  color: var(--color-warning);
+  font-size: 12px;
+}
+.mcpAgent {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+.mcpAuthorize {
+  display: grid;
+  justify-items: end;
+  gap: 6px;
+  max-width: 260px;
+  text-align: right;
+}
+.mcp .mcpAuthorize button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.mcpAuthorize small {
+  color: var(--color-text-secondary);
+  font-size: 11px;
+}
+.mcpAuthorize [role="alert"] {
+  margin: 0;
+}

@@ -1,0 +1,50 @@
+[package]
+name = "dev-studio"
+version = "1.4.2"
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+reqwest = {version="0.13",default-features=false,features= ["native-tls"] }
+toml = "1"
+rmcp = { version = "3.15", default-features = false, features = ["client", "transport-child-process", "server", "transport-streamable-http-client-reqwest"] }
+tokio = { version = "1", features = ["process", "time", "sync", "io-util", "macros", "net"] }
+base64 = "0.21.7"
+portable-pty = "0.9"
+url = "2"
+qrcode = { version = "0.14", default-features = false }
+libc = "0.2"
+tempfile = "3"
+rfd = "0.15"
+cap-std = "3"
+tauri = { version = "2", features = ["macos-private-api"] }
+rusqlite = {version="0.37",features= ["bundled"] }
+serde = {version="1",features= ["derive"] }
+serde_json = "1"
+similar = "2.7.0"
+ignore = "0.4.23"
+calamine = "0.40"
+csv = "1"
+roxmltree = "0.21"
+zip = { version = "9.1", default-features = false, features = ["deflate"] }
+
+[profile.dev]
+debug = 0
+
+
+[profile.release]
+strip = true
+opt-level = "s"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+security-framework = "3"
+objc2 = "0.6.5"
+objc2-foundation = { version="0.3.2", default-features=false, features= ["NSBundle", "NSData", "NSString", "std"] }
+block2 = "0.6.2"
+objc2-speech = { version="0.3.2", default-features=false, features= ["std", "block2", "objc2-avf-audio", "SFSpeechRecognizer", "SFSpeechRecognitionRequest", "SFSpeechRecognitionResult", "SFSpeechRecognitionTask", "SFTranscription"] }
+objc2-avf-audio = { version="0.3.2", default-features=false, features= ["std", "block2", "AVAudioEngine", "AVAudioIONode", "AVAudioNode", "AVAudioTypes", "AVAudioTime", "AVAudioFormat", "AVAudioBuffer"] }
+objc2-av-foundation = { version="0.3.2", default-features=false, features= ["std", "block2", "AVCaptureDevice", "AVMediaFormat"] }
+objc2-pdf-kit = { version="0.3.2", default-features=false, features= ["std", "PDFDocument", "PDFPage", "objc2-app-kit"] }
+objc2-vision = { version="0.3.2", default-features=false, features= ["std", "VNRequest", "VNRecognizeTextRequest", "VNRequestHandler", "VNObservation"] }

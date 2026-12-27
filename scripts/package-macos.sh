@@ -1,0 +1,19 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+version=$(node -p "require('./package.json').version")
+export CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-4}"
+npm run tauri build -- --target universal-apple-darwin --bundles app
+app="src-tauri/target/universal-apple-darwin/release/bundle/macos/BÓRAX.app"
+lipo "$app/Contents/MacOS/dev-studio" -verify_arch arm64 x86_64
+codesign --force --deep --sign - "$app"
+codesign --verify --deep --strict "$app"
+mkdir -p releases
+stage=$(mktemp -d)
+trap 'rm -rf "$stage"' EXIT
+ditto "$app" "$stage/BÓRAX.app"
+ln -s /Applications "$stage/Applications"
+dmg="releases/BORAX-$version-universal.dmg"
+hdiutil create -volname "BÓRAX" -srcfolder "$stage" -format UDZO -ov "$dmg"
+hdiutil verify "$dmg"
+(cd releases && shasum -a 256 "$(basename "$dmg")" > "$(basename "$dmg").sha256")

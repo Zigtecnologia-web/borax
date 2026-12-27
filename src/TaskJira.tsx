@@ -1,0 +1,1191 @@
+import { people, peoplePhotos, JiraPhotos } from "./JiraPeople";
+import { SubtaskForm } from "./JiraWorkflow";
+import { useEffect, useState, useRef } from "react";
+import { invoke } from "@tauri-apps/api/core";
+import type { Body, Task } from "./Tasks";
+import type { ChatPosition } from "./Chat";
+
+export type JiraCategory = "" | "new" | "indeterminate" | "done";
+export type Jira = {
+  server: number;
+  account: string;
+  cloud: string;
+  issue: string;
+  key: string;
+  status: string;
+  completed: boolean;
+  kind: string;
+  category?: JiraCategory;
+  assignee: string;
+  avatar?: string;
+  reporter?: string;
+  reporterAvatar?: string;
+  parent: string;
+  /** Épico ao qual a demanda pertence, pela chave e pelo título. */
+  epic?: string;
+  epicName?: string;
+  subtask: boolean;
+  children: string[];
+  url: string;
+  updated: string;
+  synced: string;
+};
+type Tool = {
+  id: number;
+  server: string;
+  key: string;
+  kind: string;
+  schema?: { properties?: Record<string, unknown> };
+};
+type Site = { id: string; url: string };
+type Row = Record<string, unknown>;
+function obj(v: unknown): Row {
+  if (!v || typeof v !== "object" || Array.isArray(v))
+    throw Error("Resposta inesperada do Jira.");
+  return v as Row;
+}
+function str(v: unknown, field = "campo obrigatório") {
+  if (typeof v !== "string" || !v.trim())
+    throw Error(`O Jira não retornou ${field}.`);
+  return v;
+}
+function array(v: unknown) {
+  if (!Array.isArray(v)) throw Error("Lista ausente na resposta do Jira.");
+  return v.map(obj);
+}
+export function decode(v: unknown) {
+  const r = obj(v);
+  if (r.isError) throw Error("Operação recusada pelo Jira.");
+  let payload: unknown = r.structuredContent;
+  if (payload == null) {
+    const text = str(
+      array(r.content).find((p) => p.type === "text")?.text,
+      "o conteúdo da resposta MCP",
+    );
+    try {
+      payload = JSON.parse(text) as unknown;
+    } catch {
+      throw Error("O conector não devolveu JSON estruturado.");
+    }
+  }
+  // O MCP Atlassian v2 envolve a resposta em data, inclusive nos blocos de texto.
+  if (
+    payload &&
+    typeof payload === "object" &&
+    !Array.isArray(payload) &&
+    "data" in payload
+  ) {
+    const envelope = obj(payload);
+    if (envelope.error || envelope.data == null)
+      throw Error("O Jira não retornou dados para esta operação.");
+    return envelope.data;
+  }
+  return payload;
+}
+export function jiraAccount(value: unknown) {
+  const u = obj(value);
+  const id = str(
+    u.account_id ?? u.accountId,
+    "o identificador da conta (accountId)",
+  );
+  return { id, name: String(u.name ?? u.displayName ?? id) };
+}
+export function jiraSites(value: unknown) {
+  const resources = Array.isArray(value) ? value : obj(value).resources;
+  if (!Array.isArray(resources))
+    throw Error("O Jira não retornou a lista de sites (resources).");
+  const sites = new Map<string, Site>();
+  for (const r of array(resources)) {
+    const id = r.cloudId ?? r.id;
+    if (typeof id !== "string" || !id.trim() || typeof r.url !== "string")
+      continue;
+    try {
+      const url = new URL(r.url);
+      if (url.protocol === "https:" && !url.username && !url.password)
+        sites.set(id, { id, url: url.origin });
+    } catch {
+      continue;
+    }
+  }
+  return [...sites.values()];
+}
+function description(v: unknown): string {
+  if (!v) return "";
+  if (typeof v === "string") return v;
+  const node = obj(v);
+  if (typeof node.text === "string") return node.text;
+  return Array.isArray(node.content)
+    ? node.content.map(description).join(node.type === "paragraph" ? "" : "\n")
+    : "";
+}
+export function jiraDone(status: Row) {
+  const category = status.statusCategory;
+  if (!category || typeof category !== "object") return false;
+  const c = obj(category);
+  if (c.key) return c.key === "done";
+  if (c.id != null) return String(c.id) === "3";
+  return /^(done|conclu[ií]d[ao]s?|itens concluídos|finalizad[ao]s?|concluído[s]?)$/i.test(
+    String(c.name).trim(),
+  );
+}
+/** Categoria oficial do status: pendente, em andamento ou concluído. */
+export function jiraCategory(status: Row): JiraCategory {
+  const raw = status.statusCategory;
+  if (jiraDone(status)) return "done";
+  if (!raw || typeof raw !== "object") return "";
+  const c = obj(raw);
+  if (c.key === "new" || c.key === "indeterminate") return c.key;
+  if (c.id != null) {
+    const id = String(c.id);
+    if (id === "2") return "new";
+    if (id === "4") return "indeterminate";
+  }
+  return "";
+}
+function fieldName(value: unknown, field = "name") {
+  return value &&
+    typeof value === "object" &&
+    typeof obj(value)[field] === "string"
+    ? String(obj(value)[field])
+    : "";
+}
+/** Épico pai: o campo parent com tipo de nível 1 (Epic). */
+function epicOf(f: Row) {
+  const p = f.parent;
+  if (!p || typeof p !== "object") return { epic: "", epicName: "" };
+  const parent = obj(p);
+  const pf =
+    parent.fields && typeof parent.fields === "object" ? obj(parent.fields) : {};
+  const type =
+    pf.issuetype && typeof pf.issuetype === "object" ? obj(pf.issuetype) : {};
+  const key = typeof parent.key === "string" ? parent.key : "";
+  const epic =
+    /^[A-Z][A-Z0-9_]*-\d+$/i.test(key) &&
+    (type.hierarchyLevel === 1 || /^(epic|épico|epico)$/i.test(fieldName(type)));
+  return epic
+    ? {
+        epic: key,
+        epicName: typeof pf.summary === "string" ? pf.summary.slice(0, 512) : "",
+      }
+    : { epic: "", epicName: "" };
+}
+export function fromIssue(
+  r: Row,
+  site: Site,
+  server: number,
+  account: string,
+  old?: Body,
+): Body {
+  const f = obj(r.fields),
+    key = str(r.key, "a chave da demanda");
+  if (!/^[A-Z][A-Z0-9_]*-\d+$/i.test(key))
+    throw Error("Chave de demanda inválida.");
+  const completed = jiraDone(obj(f.status));
+  const subtask =
+    !!f.issuetype &&
+    (obj(f.issuetype).subtask === true ||
+      obj(f.issuetype).hierarchyLevel === -1 ||
+      /^(subtask|sub-task|subtarefa|sub-tarefa)$/i.test(
+        fieldName(f.issuetype),
+      ));
+  return {
+    title: str(f.summary, "o título"),
+    notes: description(f.description),
+    due: f.duedate ? str(f.duedate) : "",
+    done: completed,
+    planned: old?.planned ?? "",
+    steps: old?.steps ?? [],
+    jira: {
+      server,
+      account,
+      cloud: site.id,
+      key,
+      issue: str(r.id, "o identificador da demanda"),
+      url: site.url + "/browse/" + key,
+      completed,
+      subtask,
+      kind: fieldName(f.issuetype),
+      category: jiraCategory(obj(f.status)),
+      ...people(f),
+      parent: subtask ? fieldName(f.parent, "key") : "",
+      ...epicOf(f),
+      children: Array.isArray(f.subtasks)
+        ? f.subtasks.map((v) => fieldName(v, "key")).filter(Boolean)
+        : [],
+      status: str(obj(f.status).name, "o nome do status"),
+      updated: str(f.updated, "a data de atualização"),
+      synced: new Date().toISOString(),
+    },
+  };
+}
+type JiraProject = { key: string; name: string };
+const validKey = /^[A-Z][A-Z0-9_]{0,49}$/;
+export function projectPage(payload: unknown, offset: number) {
+  const data = obj(payload);
+  const values = array(data.values ?? data.projects);
+  if (data.startAt != null && data.startAt !== offset)
+    throw Error("O Jira retornou uma página fora de ordem.");
+  const items = values.map((row) => {
+    const key = str(row.key, "a sigla do projeto");
+    if (!validKey.test(key))
+      throw Error("O Jira retornou uma sigla de projeto inválida.");
+    return { key, name: str(row.name, "o nome do projeto") };
+  });
+  const end = offset + values.length;
+  const more =
+    data.isLast === false ||
+    (data.isLast == null && typeof data.total === "number" && end < data.total);
+  if (more && !items.length)
+    throw Error("A página de projetos está incompleta. Tente novamente.");
+  return { items, next: more ? end : null };
+}
+export function filterProjects(items: JiraProject[], query: string) {
+  const normalize = (s: string) =>
+    s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+  const q = normalize(query.trim());
+  return items.filter((p) => normalize(p.name + " " + p.key).includes(q));
+}
+const search = "searchJiraIssuesUsingJql",
+  identity = "atlassianUserInfo",
+  sitesTool = "getAccessibleAtlassianResources",
+  read = "getJiraIssue",
+  transitions = "getTransitionsForJiraIssue",
+  create = "createJiraIssue",
+  move = "transitionJiraIssue";
+const fields = [
+  "issuetype",
+  "parent",
+  "subtasks",
+  "assignee",
+  "reporter",
+  "summary",
+  "description",
+  "duedate",
+  "status",
+  "updated",
+];
+
+/** Lê uma página da busca. Itens malformados são ignorados e informados pela chave. */
+export function issuePage(
+  payload: unknown,
+  site: Site,
+  server: number,
+  account: string,
+) {
+  const page = obj(payload);
+  const items: { body: Body; fields: Row }[] = [];
+  const skipped: string[] = [];
+  for (const row of array(page.issues)) {
+    try {
+      items.push({
+        body: fromIssue(row, site, server, account),
+        fields: obj(row.fields),
+      });
+    } catch {
+      skipped.push(
+        typeof row.key === "string" && /^[A-Z][A-Z0-9_]*-\d+$/i.test(row.key)
+          ? row.key
+          : "item sem chave",
+      );
+    }
+  }
+  const token =
+    page.isLast === true
+      ? ""
+      : typeof page.nextPageToken === "string"
+        ? page.nextPageToken
+        : "";
+  if (!token && page.isLast === false)
+    throw Error("O Jira não enviou a próxima página. Tente novamente.");
+  return { items, skipped, token };
+}
+export const issueFields = fields;
+export async function jiraRead(
+  binding: JiraBinding,
+  project: number,
+  key: string,
+  args: Row,
+  background: boolean,
+) {
+  return decode(
+    await invoke("jira_read", {
+      background,
+      op: {
+        id: binding.server,
+        project,
+        agent: binding.agent,
+        kind: "tools",
+        key,
+        args,
+      },
+    }),
+  );
+}
+const views = new Map<string, Promise<boolean>>();
+/** Consulta só leitura com a mesma visão e campos da sincronização. */
+export async function searchIssues(
+  binding: JiraBinding,
+  project: number,
+  jql: string,
+  options: { token?: string; size?: number; background: boolean; fields?: string[] },
+) {
+  const cache = [project, binding.server, binding.agent].join(":");
+  let full = views.get(cache);
+  if (!full) {
+    // Só memoriza quando a busca está no catálogo. Antes de o servidor conectar o catálogo vem vazio,
+    // e memorizar "sem view" deixaria a busca na visão compacta, sem accountId, até reiniciar.
+    const job = invoke<Tool[]>("mcp_chat", { project, agent: binding.agent }).then(
+      (tools) => {
+        const tool = tools.find(
+          (t) => t.id === binding.server && t.kind === "tools" && t.key === search,
+        );
+        if (!tool && views.get(cache) === job) views.delete(cache);
+        return !!tool?.schema?.properties?.view;
+      },
+    );
+    job.catch(() => {
+      if (views.get(cache) === job) views.delete(cache);
+    });
+    views.set(cache, job);
+    full = job;
+  }
+  const page = await jiraRead(
+    binding,
+    project,
+    search,
+    {
+      cloudId: binding.cloud,
+      jql,
+      ...((await full) ? { view: "full" } : {}),
+      fields: options.fields ?? fields,
+      maxResults: options.size ?? 25,
+      ...(options.token ? { nextPageToken: options.token } : {}),
+    },
+    options.background,
+  );
+  return issuePage(
+    page,
+    { id: binding.cloud, url: binding.url },
+    binding.server,
+    binding.account,
+  );
+}
+/** Fotos por accountId pelo getPeopleInfo, quando o servidor oferece a ferramenta. A busca v2 não traz avatarUrls. */
+export async function photosOf(
+  binding: JiraBinding,
+  project: number,
+  ids: string[],
+  background: boolean,
+) {
+  const found = new Map<string, string>();
+  const missing: string[] = [];
+  for (const id of new Set(ids)) {
+    const known = photoCache.get(id);
+    if (known !== undefined) {
+      if (known) found.set(id, known);
+    } else missing.push(id);
+  }
+  if (!missing.length) return found;
+  const tools = await invoke<Tool[]>("mcp_chat", {
+    project,
+    agent: binding.agent,
+  }).catch(() => [] as Tool[]);
+  if (
+    !tools.some(
+      (t) =>
+        t.id === binding.server && t.kind === "tools" && t.key === "getPeopleInfo",
+    )
+  )
+    return found;
+  const fetched = await peoplePhotos(missing, (identifier) =>
+    jiraRead(
+      binding,
+      project,
+      "getPeopleInfo",
+      { cloudId: binding.cloud, identifier },
+      background,
+    ),
+  );
+  for (const id of missing) {
+    // Sem foto também fica memorizado, para não consultar de novo a cada página.
+    if (photoCache.size >= 512) photoCache.delete(photoCache.keys().next().value!);
+    photoCache.set(id, fetched.get(id) ?? "");
+    const url = fetched.get(id);
+    if (url) found.set(id, url);
+  }
+  return found;
+}
+const photoCache = new Map<string, string>();
+/** Registra fotos já conhecidas, como as da faixa de pessoas. */
+export function knownPhoto(id: string, url: string) {
+  if (url) photoCache.set(id, url);
+}
+/** Completa as fotos de responsável e relator nas demandas que vieram sem elas. */
+export async function fillPhotos(
+  binding: JiraBinding,
+  project: number,
+  items: { body: Body; fields: Row }[],
+  background: boolean,
+) {
+  const wanted: { jira: Jira; field: "avatar" | "reporterAvatar"; id: string }[] = [];
+  for (const { body, fields: f } of items) {
+    const j = body.jira!;
+    for (const role of ["assignee", "reporter"] as const) {
+      const field = role === "reporter" ? "reporterAvatar" : "avatar";
+      const raw = f[role];
+      const id =
+        raw && typeof raw === "object" ? (raw as Row).accountId : undefined;
+      if (j[role] && !j[field] && typeof id === "string" && /^[a-zA-Z0-9:_-]{1,128}$/.test(id))
+        wanted.push({ jira: j, field, id });
+    }
+  }
+  if (!wanted.length) return false;
+  const found = await photosOf(
+    binding,
+    project,
+    wanted.map((w) => w.id),
+    background,
+  ).catch(() => new Map<string, string>());
+  let changed = false;
+  for (const w of wanted) {
+    const url = found.get(w.id);
+    if (url) {
+      w.jira[w.field] = url;
+      changed = true;
+    }
+  }
+  return changed;
+}
+export type JiraBinding = {
+  server: number;
+  agent: ChatPosition["agent"];
+  cloud: string;
+  account: string;
+  url: string;
+  name: string;
+  code: string;
+  synced: string;
+};
+const ongoing = new Map<
+  number,
+  Promise<{ binding: JiraBinding | null; count: number; skipped: string[] }>
+>();
+export function syncJira(
+  project: number,
+  config?: JiraBinding,
+  background = true,
+  active = () => true,
+) {
+  const pending = ongoing.get(project);
+  if (pending && !config) return pending;
+  const job = async () => {
+    if (pending) await pending.catch(() => {});
+    const previous = await invoke<JiraBinding | null>("jira_binding", {
+      project,
+    });
+    const binding = config ?? previous;
+    if (!binding) return { binding: null, count: 0, skipped: [] };
+    const { code, cloud, account, agent, server, url } = binding;
+    if (!validKey.test(code)) throw Error("Projeto Jira inválido.");
+    async function queryTool(key: string, args: Row = {}) {
+      if (!active()) throw Error("Consulta cancelada.");
+      return decode(
+        await invoke("jira_read", {
+          background,
+          op: { id: server, project, agent, kind: "tools", key, args },
+        }),
+      );
+    }
+    async function verify() {
+      if (jiraAccount(await queryTool(identity)).id !== account)
+        throw Error("A conta Jira mudou. Confira o vínculo do projeto.");
+    }
+    await verify();
+    const catalog = (
+      await invoke<Tool[]>("mcp_chat", { project, agent })
+    ).filter((t) => t.id === server && t.kind === "tools");
+    const full = catalog.some(
+      (t) => t.key === search && t.schema?.properties?.view,
+    );
+    const photos = new JiraPhotos();
+    const items = new Map<string, Body>();
+    const skipped = new Set<string>();
+    async function collect(jql: string) {
+      const seen = new Set<string>();
+      let token = "";
+      do {
+        if (seen.has(token) || seen.size >= 200)
+          throw Error(
+            "O Jira não concluiu a paginação. A lista anterior foi preservada.",
+          );
+        seen.add(token);
+        const page = issuePage(
+          await queryTool(search, {
+            cloudId: cloud,
+            jql,
+            ...(full ? { view: "full" } : {}),
+            fields,
+            maxResults: 25,
+            ...(token ? { nextPageToken: token } : {}),
+          }),
+          { id: cloud, url },
+          server,
+          account,
+        );
+        for (const { body, fields: raw } of page.items) {
+          photos.collect(body.jira!, raw);
+          items.set(body.jira!.issue, body);
+        }
+        page.skipped.forEach((k) => skipped.add(k));
+        token = page.token;
+      } while (token);
+    }
+    const prefix = 'project = "' + code + '" AND ';
+    await collect(
+      prefix +
+        "(assignee = currentUser() OR reporter = currentUser()) AND statusCategory != Done ORDER BY updated DESC",
+    );
+    const assigned = items.size;
+    // Reconcile previously imported issues, including those just closed or reassigned.
+    const known = await invoke<Task[]>("list_tasks", { project });
+    const fetched = new Set<string>();
+    const pendingKeys = new Set<string>();
+    function queue(k: string) {
+      if (
+        k.startsWith(code + "-") &&
+        /^[A-Z][A-Z0-9_]*-\d+$/.test(k) &&
+        !fetched.has(k)
+      )
+        pendingKeys.add(k);
+    }
+    for (const {
+      body: { jira: j },
+    } of known) {
+      if (
+        j &&
+        j.server === server &&
+        j.cloud === cloud &&
+        j.account === account
+      )
+        queue(j.key);
+    }
+    for (let pass = 0; pass < 3; pass++) {
+      for (const body of items.values()) {
+        const j = body.jira!;
+        fetched.add(j.key);
+        pendingKeys.delete(j.key);
+        queue(j.parent);
+        j.children.forEach(queue);
+      }
+      const keys = [...pendingKeys];
+      if (!keys.length) break;
+      if (keys.length > 5000) throw Error("Limite de demandas excedido.");
+      pendingKeys.clear();
+      for (let i = 0; i < keys.length; i += 50) {
+        const batch = keys.slice(i, i + 50);
+        batch.forEach((k) => fetched.add(k));
+        await collect(
+          prefix +
+            "key in (" +
+            batch.map((k) => '"' + k + '"').join(",") +
+            ") ORDER BY key ASC",
+        );
+      }
+    }
+    const byKey = new Map(
+      [...items.values()].map((v) => [v.jira!.key, v.jira!]),
+    );
+    for (const body of items.values()) {
+      const parent = body.jira!;
+      for (const key of parent.children) {
+        const child = byKey.get(key);
+        if (child && !child.parent) {
+          child.parent = parent.key;
+          child.subtask = true;
+        }
+        if (child && !child.epic && parent.epic) {
+          child.epic = parent.epic;
+          child.epicName = parent.epicName;
+        }
+      }
+    }
+    if (catalog.some((t) => t.key === "getPeopleInfo"))
+      await photos.fill((identifier) =>
+        queryTool("getPeopleInfo", { cloudId: cloud, identifier }),
+      );
+    await verify();
+    if (!active()) throw Error("Consulta cancelada.");
+    const updated = { ...binding, synced: new Date().toISOString() };
+    const refused = await invoke<string[] | null>("jira_apply", {
+      project,
+      previous: previous ?? null,
+      binding: updated,
+      items: [...items.values()],
+    });
+    (refused ?? []).forEach((k) => skipped.add(k));
+    return { binding: updated, count: assigned, skipped: [...skipped] };
+  };
+  const promise = job().finally(() => {
+    if (ongoing.get(project) === promise) ongoing.delete(project);
+  });
+  ongoing.set(project, promise);
+  return promise;
+}
+export function JiraPanel({
+  project,
+  linked,
+  onLinked,
+  onRemote,
+  task,
+  save,
+  preferred,
+}: {
+  project: number;
+  linked?: JiraBinding | null;
+  onRemote: () => Promise<void>;
+  onLinked: (binding: JiraBinding, count: number) => void;
+  task?: Task;
+  save: (b: Body, t?: Task) => Promise<number>;
+  preferred: ChatPosition["agent"];
+}) {
+  const j = task?.body.jira;
+  const [agent, profile] = useState(linked?.agent ?? preferred),
+    [tools, catalog] = useState<Tool[]>([]),
+    [server, select] = useState(j?.server ?? linked?.server ?? 0),
+    [sites, list] = useState<Site[]>([]),
+    [cloud, choose] = useState(j?.cloud ?? ""),
+    [account, identify] = useState(""),
+    [name, label] = useState(""),
+    [code, edit] = useState(j?.key.split("-")[0] ?? ""),
+    [projects, setProjects] = useState<JiraProject[]>([]),
+    [query, filter] = useState(""),
+    [offset, setOffset] = useState<number | null>(null),
+    [loaded, setLoaded] = useState(false),
+    [options, offer] = useState<Row[]>([]),
+    [draft, write] = useState(""),
+    [target, to] = useState(""),
+    [busy, lock] = useState(false),
+    [notice, tell] = useState(""),
+    [ready, allow] = useState(false);
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    let live = true;
+    invoke<Tool[]>("mcp_chat", { project, agent })
+      .then((v) => {
+        if (live) catalog(v.filter((t) => t.kind === "tools"));
+      })
+      .catch((e) => {
+        if (live) tell(String(e));
+      });
+    return () => {
+      live = false;
+      alive.current = false;
+    };
+  }, [project, agent]);
+  const servers = tools.filter(
+    (t) =>
+      t.key === (j ? read : search) &&
+      (!j || j.server === t.id) &&
+      [identity, sitesTool].every((key) =>
+        tools.some((x) => x.id === t.id && x.key === key),
+      ),
+  );
+  const site = sites.find((s) => s.id === cloud);
+  const has = (key: string) =>
+    tools.some((t) => t.id === server && t.key === key);
+  async function run(fn: () => Promise<void>) {
+    if (busy) return;
+    lock(true);
+    tell("");
+    try {
+      await fn();
+    } catch (e) {
+      tell(e instanceof Error ? e.message : String(e));
+    } finally {
+      lock(false);
+    }
+  }
+  async function call(key: string, args: Row = {}) {
+    if (!alive.current || !has(key))
+      throw Error("Ferramenta indisponível. Confira a conexão MCP do projeto.");
+    const writeAction = key === comment || key === move || key === create;
+    const res = await invoke<unknown>(
+      writeAction ? "mcp_execute" : "jira_read",
+      {
+        ...(!writeAction ? { background: false } : {}),
+        op: { project, id: server, agent, kind: "tools", key, args },
+      },
+    );
+    if (!alive.current) throw Error("Consulta cancelada.");
+    return decode(res);
+  }
+  async function who() {
+    const u = jiraAccount(await call(identity));
+    const { id } = u;
+    if ((account && account !== id) || (j && j.account !== id))
+      throw Error("Conta diferente da vinculada. Confira a conexão.");
+    return u;
+  }
+  const properties = (k: string) =>
+    tools.find((t) => t.id === server && t.key === k)?.schema?.properties ?? {};
+  const comment = has("addOrEditJiraIssueComment")
+    ? "addOrEditJiraIssueComment"
+    : "addCommentToJiraIssue";
+  const projectTool = [
+    "listJiraProjects",
+    "getVisibleJiraProjects",
+    "executeRead",
+  ].find(has);
+  const visible = filterProjects(projects, query);
+  function selectProject(key: string) {
+    edit(key);
+
+    tell("");
+  }
+  function clearProjects() {
+    selectProject("");
+    filter("");
+    setProjects([]);
+    setLoaded(false);
+    setOffset(null);
+  }
+  async function loadProjects(
+    cloudId: string,
+    startAt = 0,
+    checkAccount = true,
+  ) {
+    if (j || !projectTool) return;
+    if (checkAccount) await who();
+    const inputs = { startAt, maxResults: 50 };
+    const result = await call(
+      projectTool,
+      projectTool === "executeRead"
+        ? { cloudId, name: "listJiraProjects", inputs }
+        : { cloudId, ...inputs },
+    );
+    const page = projectPage(result, startAt);
+    const merged = new Map((startAt ? projects : []).map((p) => [p.key, p]));
+    for (const item of page.items) merged.set(item.key, item);
+    if (startAt && merged.size === projects.length)
+      throw Error("O Jira repetiu a página de projetos.");
+    setProjects(
+      [...merged.values()].sort((a, b) =>
+        a.name.localeCompare(b.name, "pt-BR"),
+      ),
+    );
+    setOffset(page.next);
+    setLoaded(true);
+  }
+  async function connect() {
+    const u = await who();
+    const all = jiraSites(await call(sitesTool)).filter(
+      (s) =>
+        s.url.startsWith("https://") &&
+        (!j || (s.id === j.cloud && s.url === new URL(j.url).origin)),
+    );
+    if (!all.length) throw Error("Nenhum site compatível com esta conta.");
+    identify(u.id);
+    label(u.name);
+    list(all);
+    choose(all[0].id);
+    await loadProjects(all[0].id, 0, false);
+  }
+  async function linkProject() {
+    if (!site || !validKey.test(code)) return;
+    const item = projects.find((p) => p.key === code);
+    if (projectTool && !item) throw Error("Selecione um projeto disponível.");
+    const { binding, count } = await syncJira(
+      project,
+      {
+        server,
+        agent,
+        cloud,
+        account,
+        url: site.url,
+        name: item?.name ?? code,
+        code,
+        synced: "",
+      },
+      false,
+      () => alive.current,
+    );
+    if (alive.current && binding) onLinked(binding, count);
+  }
+  async function refresh() {
+    if (!j || !site) throw Error("Selecione a instância vinculada.");
+    await who();
+    const v = obj(
+      await call(read, {
+        cloudId: cloud,
+        issueIdOrKey: j.issue,
+        fields,
+        ...(properties(read).view ? { view: "full" } : {}),
+      }),
+    );
+    if (v.id !== j.issue || v.key !== j.key)
+      throw Error("A demanda mudou. Importe novamente.");
+    const body = fromIssue(v, site, server, account, task?.body);
+    if (has("getPeopleInfo")) {
+      const photos = new JiraPhotos();
+      photos.collect(body.jira!, obj(v.fields));
+      await photos.fill((identifier) =>
+        call("getPeopleInfo", { cloudId: cloud, identifier }),
+      );
+    }
+    return body;
+  }
+  async function inspect() {
+    allow(false);
+    to("");
+    offer([]);
+    const b = await refresh();
+    await save(b, task);
+    allow(true);
+    tell("Demanda atualizada. Confira os dados antes de publicar.");
+    if (has(move)) {
+      const key = [transitions, "listJiraIssueTransitions", "executeRead"].find(
+        has,
+      );
+      if (key) {
+        try {
+          const name = "listJiraIssueTransitions",
+            inputs = { issueIdOrKey: j!.key };
+          const data = await call(
+            key,
+            key === "executeRead"
+              ? { cloudId: cloud, name, inputs }
+              : { cloudId: cloud, ...inputs },
+          );
+          const choices = array(
+            Array.isArray(data) ? data : obj(data).transitions,
+          );
+          offer(choices.filter((o) => o.id != null));
+          if (!choices.length)
+            tell("Nenhuma transição disponível neste status.");
+        } catch {
+          tell(
+            "Não foi possível consultar as transições disponíveis. Confira as permissões MCP.",
+          );
+        }
+      } else tell("O conector não disponibilizou a consulta de transições.");
+    }
+  }
+  async function publish(kind: string, argsOverride?: Row) {
+    if (!j || !ready || !site)
+      throw Error("Atualize a demanda antes de publicar.");
+    allow(false);
+    const remote = await refresh();
+    if (remote.jira?.updated !== j.updated || remote.jira.status !== j.status)
+      throw Error("A demanda mudou no Jira. Atualize e revise novamente.");
+    const props = properties(kind);
+    const args = argsOverride ?? {
+      cloudId: cloud,
+      issueIdOrKey: j.key,
+      ...(kind === move
+        ? "transitionId" in props
+          ? { transitionId: target }
+          : { transition: { id: target } }
+        : "body" in props
+          ? { body: draft.trim() }
+          : { commentBody: draft.trim() }),
+    };
+    let result: Row;
+    try {
+      result = obj(await call(kind, args));
+      if (
+        result.success === false ||
+        result.error ||
+        result.errors ||
+        result.errorMessages
+      )
+        throw Error();
+    } catch {
+      throw Error(
+        "Sem confirmação. Confira o histórico no Jira antes de tentar novamente.",
+      );
+    }
+    if (kind === create) {
+      const key =
+        fieldName(result, "key") ||
+        fieldName(result.issue, "key") ||
+        fieldName(result, "issueKey");
+      if (!key)
+        throw Error(
+          "Sem chave de confirmação. Confira as subtarefas no Jira antes de repetir.",
+        );
+      tell("Subtarefa " + key + " criada. Atualizando a lista…");
+      await onRemote();
+      tell("Subtarefa " + key + " criada em " + j.key + ".");
+    } else if (kind === move) {
+      const updated = await refresh();
+      await save(updated, task);
+      tell(
+        updated.jira?.status !== j.status
+          ? "Status confirmado pelo Jira · " + updated.jira?.status
+          : "A mudança ainda não foi confirmada pelo Jira. Confira antes de repetir.",
+      );
+    } else {
+      if (!(result.id || result.success === true || result.comment))
+        throw Error("Confira o comentário no Jira antes de repetir.");
+      tell("Jira confirmou a operação. Atualize para consultar o resultado.");
+      write("");
+    }
+  }
+  async function submitChild(args: Row) {
+    if (busy) throw Error("Há uma operação em andamento.");
+    lock(true);
+    tell("");
+    try {
+      await publish(create, args);
+    } catch (e) {
+      tell(String(e) + " Atualize a demanda para revisar o rascunho.");
+      throw e;
+    } finally {
+      lock(false);
+    }
+  }
+  function reset() {
+    clearProjects();
+    list([]);
+
+    identify("");
+    allow(false);
+    tell("");
+  }
+  return (
+    <>
+      <h2>{j ? j.key + " · Jira" : "Importar do Jira"}</h2>
+      <fieldset disabled={busy}>
+        <label>
+          Permissões MCP
+          <select
+            value={agent}
+            onChange={(e) => {
+              reset();
+              catalog([]);
+              select(j?.server ?? 0);
+              profile(e.target.value as typeof agent);
+            }}
+          >
+            <option value="claude">Claude Code</option>
+            <option value="codex">Codex</option>
+          </select>
+        </label>
+        {!servers.length ? (
+          <p>
+            Conecte o Jira da Atlassian em Conexões e permita a consulta de
+            conta, sites e demandas para este projeto. Conexões internas dos
+            agentes não aparecem aqui.
+          </p>
+        ) : (
+          <>
+            <label>
+              Servidor
+              <select
+                value={server}
+                onChange={(e) => {
+                  reset();
+                  select(Number(e.target.value));
+                }}
+              >
+                <option value={0}>Selecione</option>
+                {servers.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.server}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {!site ? (
+              <button
+                className="taskWide"
+                disabled={!server}
+                onClick={() => void run(connect)}
+              >
+                Consultar conta e sites
+              </button>
+            ) : (
+              <>
+                <p>{name === account ? account : name + " · " + account}</p>
+                <select
+                  aria-label="Instância"
+                  value={cloud}
+                  disabled={!!j}
+                  onChange={(e) => {
+                    const id = e.target.value;
+                    clearProjects();
+                    choose(id);
+                    void run(() => loadProjects(id));
+                  }}
+                >
+                  {sites.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.url}
+                    </option>
+                  ))}
+                </select>
+                {j ? (
+                  <>
+                    <p>
+                      {task?.body.title} · {j.status}
+                    </p>
+                    <button
+                      className="taskWide"
+                      onClick={() => void run(inspect)}
+                    >
+                      Atualizar demanda
+                    </button>
+                    {!j.subtask && !j.parent && has(create) && (
+                      <div hidden={!ready}>
+                        <SubtaskForm
+                          key={j.key}
+                          project={project}
+                          jira={j}
+                          session={task?.session ?? null}
+                          props={properties(create)}
+                          create={submitChild}
+                        />
+                      </div>
+                    )}
+                    {ready && has(comment) && (
+                      <>
+                        <label>
+                          Comentário para {j.key}
+                          <textarea
+                            value={draft}
+                            maxLength={2000}
+                            onChange={(e) => write(e.target.value)}
+                          />
+                        </label>
+                        <button
+                          className="taskWide"
+                          disabled={!draft.trim()}
+                          onClick={() => void run(() => publish(comment))}
+                        >
+                          Revisar publicação do comentário
+                        </button>
+                      </>
+                    )}
+                    {ready && options.length > 0 && (
+                      <>
+                        <label>
+                          Transição
+                          <select
+                            value={target}
+                            onChange={(e) => to(e.target.value)}
+                          >
+                            <option value="">Selecione</option>
+                            {options.map((o) => (
+                              <option key={String(o.id)} value={String(o.id)}>
+                                {fieldName(o.to) || String(o.name)}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                        <button
+                          disabled={!target}
+                          className="taskWide"
+                          onClick={() => void run(() => publish(move))}
+                        >
+                          Revisar mudança de status
+                        </button>
+                      </>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    {projectTool ? (
+                      <div className="jiraProjects">
+                        {loaded ? (
+                          <>
+                            <label>
+                              Projeto Jira
+                              <input
+                                type="search"
+                                placeholder="Buscar por nome ou sigla"
+                                value={query}
+                                onChange={(e) => {
+                                  filter(e.target.value);
+                                  selectProject("");
+                                }}
+                              />
+                            </label>
+                            <div role="group" aria-label="Projetos disponíveis">
+                              {visible.map((p) => (
+                                <button
+                                  type="button"
+                                  key={p.key}
+                                  aria-pressed={code === p.key}
+                                  onClick={() => selectProject(p.key)}
+                                >
+                                  <span>{p.name}</span>
+                                  <b>{p.key}</b>
+                                </button>
+                              ))}
+                              {!visible.length && (
+                                <p>
+                                  {projects.length
+                                    ? "Nenhum projeto encontrado."
+                                    : "Nenhum projeto disponível neste site."}
+                                </p>
+                              )}
+                            </div>
+                            {offset !== null && (
+                              <button
+                                className="taskWide"
+                                onClick={() =>
+                                  void run(() => loadProjects(cloud, offset))
+                                }
+                              >
+                                Carregar mais projetos
+                              </button>
+                            )}
+                          </>
+                        ) : (
+                          !busy && (
+                            <button
+                              className="taskWide"
+                              onClick={() =>
+                                void run(() => loadProjects(cloud))
+                              }
+                            >
+                              Consultar projetos novamente
+                            </button>
+                          )
+                        )}
+                      </div>
+                    ) : (
+                      <label>
+                        Sigla do projeto Jira
+                        <input
+                          value={code}
+                          placeholder="Ex. ME"
+                          onChange={(e) =>
+                            selectProject(e.target.value.toUpperCase())
+                          }
+                        />
+                        <small>
+                          A listagem de projetos não está disponível para este
+                          perfil MCP.
+                        </small>
+                      </label>
+                    )}
+                    <button
+                      className="taskPrimary"
+                      disabled={!validKey.test(code)}
+                      onClick={() => void run(linkProject)}
+                    >
+                      Vincular e carregar minhas tarefas
+                    </button>
+                  </>
+                )}
+              </>
+            )}
+          </>
+        )}
+      </fieldset>
+      <p role="status">{busy ? "Aguardando MCP…" : notice}</p>
+    </>
+  );
+}

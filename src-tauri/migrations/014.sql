@@ -1,0 +1,15 @@
+CREATE TABLE IF NOT EXISTS tasks(
+ id INTEGER PRIMARY KEY AUTOINCREMENT,
+ root TEXT NOT NULL,
+ body TEXT NOT NULL,
+ origin TEXT NOT NULL,
+ version INTEGER NOT NULL DEFAULT 1
+);
+CREATE INDEX IF NOT EXISTS task_root ON tasks(root);
+CREATE UNIQUE INDEX IF NOT EXISTS task_origin ON tasks(root,origin) WHERE origin<>'';
+CREATE TABLE IF NOT EXISTS task_sessions(
+ session INTEGER PRIMARY KEY REFERENCES sessions(id) ON DELETE CASCADE,
+ task INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS task_history ON task_sessions(task);
+PRAGMA user_version=14;

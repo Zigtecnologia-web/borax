@@ -1,0 +1,2 @@
+ALTER TABLE turns ADD COLUMN plan INTEGER NOT NULL DEFAULT 0 CHECK (plan IN (0,1));
+PRAGMA user_version=12;

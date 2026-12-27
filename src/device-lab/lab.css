@@ -1,0 +1,1563 @@
+/* Device Lab: página, moldura física e painel de configurações. */
+section.labPage {
+  display: flex;
+  overflow: hidden;
+  padding: 0;
+}
+.deviceLab {
+  container-type: inline-size;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+.labToolbar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--color-border);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.labToolbar > input {
+  flex: 1 1 180px;
+  min-width: 140px;
+  font-family: var(--mono);
+  font-size: 12px;
+}
+.labToolbar select,
+.labToolbar > input,
+.labOptions select {
+  height: 30px;
+  padding: 0 9px;
+  border: 1px solid var(--color-border);
+  border-radius: 7px;
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+}
+.labToolbar select {
+  flex: none;
+  max-width: 150px;
+}
+
+/* Palco neutro: o aparelho é o protagonista. */
+.labStage {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(
+      ellipse at 50% 42%,
+      color-mix(in srgb, var(--color-text-primary) 5%, transparent),
+      transparent 62%
+    ),
+    var(--color-background);
+}
+.labCanvas {
+  position: relative;
+}
+.handset {
+  --bezel: 13px;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform-origin: center;
+  border-radius: calc(var(--radius) + var(--bezel));
+  background: var(--metal);
+  box-shadow: 0 3px 8px #0004;
+  transition:
+    width 0.22s ease,
+    height 0.22s ease;
+}
+.handset::before {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border-radius: calc(var(--radius) + var(--bezel) - 3px);
+  background: #08080a;
+}
+.handset[data-skin="screen"] {
+  background: transparent;
+  box-shadow: none;
+}
+.handset[data-skin="screen"]::before {
+  content: none;
+}
+.glass {
+  position: absolute;
+  inset: var(--bezel);
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: #000;
+  isolation: isolate;
+}
+/* Área da página. No modo navegador as faixas do sistema ficam de fora. */
+.labViewport {
+  position: absolute;
+  overflow: hidden;
+  transition: inset 0.22s ease;
+}
+.glass[data-mode="browser"] {
+  background: #fff;
+}
+.labScreen {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  user-select: none;
+  -webkit-user-drag: none;
+  touch-action: none;
+}
+.labScreen:focus-visible {
+  outline: none;
+}
+.glass[data-touch="true"] .labScreen {
+  cursor:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Ccircle cx='12' cy='12' r='9' fill='%23ffffff55' stroke='%23000000aa'/%3E%3C/svg%3E")
+      12 12,
+    pointer;
+}
+
+/* Botões físicos: posicionados no retrato e girados com o aparelho. */
+.hardware {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.handset[data-wide="true"] .hardware {
+  transform: translate(-50%, -50%) rotate(-90deg);
+}
+.hardware i {
+  position: absolute;
+  width: 4px;
+  border-radius: 2px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--metal) 50%, black),
+    color-mix(in srgb, var(--metal) 80%, white)
+  );
+}
+/* iPhone: Ação, volume + e − à esquerda; botão lateral à direita. */
+.handset[data-os="ios"] .hardware i:nth-child(1) {
+  left: -3px;
+  top: 17%;
+  height: 4%;
+}
+.handset[data-os="ios"] .hardware i:nth-child(2) {
+  left: -3px;
+  top: 24%;
+  height: 7.5%;
+}
+.handset[data-os="ios"] .hardware i:nth-child(3) {
+  left: -3px;
+  top: 33.5%;
+  height: 7.5%;
+}
+.handset[data-os="ios"] .hardware i:nth-child(4) {
+  right: -3px;
+  top: 25%;
+  height: 11%;
+}
+/* Android: volume e liga/desliga à direita, na ordem de cada fabricante. */
+.handset[data-os="android"] .hardware i:nth-child(1) {
+  right: -3px;
+  top: 23%;
+  height: 10%;
+}
+.handset[data-os="android"] .hardware i:nth-child(2) {
+  right: -3px;
+  top: 35%;
+  height: 6%;
+}
+.handset[data-model="pixel"] .hardware i:nth-child(1) {
+  top: 33%;
+}
+.handset[data-model="pixel"] .hardware i:nth-child(2) {
+  top: 24%;
+}
+.handset[data-os="android"] .hardware i:nth-child(n + 3) {
+  display: none;
+}
+
+/* Elementos do sistema: decoração visual, sem captar eventos. */
+/* Sem z-index: um contexto de empilhamento isolaria o mix-blend-mode. */
+.systemBars {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  color: #fff;
+}
+/* Texto e indicador contrastam com qualquer fundo da aplicação. */
+.phoneStatus,
+.gesture {
+  mix-blend-mode: difference;
+}
+.phoneStatus {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font:
+    600 15px/1 -apple-system,
+    var(--sans);
+  letter-spacing: -0.01em;
+}
+.handset[data-os="ios"] .phoneStatus {
+  height: 54px;
+  padding: 4px 30px 0 46px;
+}
+.handset[data-os="android"] .phoneStatus {
+  padding: 0 22px;
+  font: 500 13px/1 var(--sans);
+}
+.phoneStatus div {
+  display: flex;
+  gap: 5px;
+}
+.phoneStatus .lucide {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2.2;
+}
+.handset[data-os="android"] .phoneStatus div {
+  order: 2;
+}
+.island,
+.lens {
+  position: absolute;
+  z-index: 4;
+  background: #000;
+}
+.island {
+  left: 50%;
+  top: 11px;
+  width: 125px;
+  height: 36px;
+  margin-left: -62.5px;
+  border-radius: 20px;
+}
+.island::after,
+.lens::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #3b4a6b, #0d1020 55%, #000);
+}
+.island::after {
+  right: 22px;
+  top: 12px;
+  width: 12px;
+  height: 12px;
+}
+.lens {
+  left: 50%;
+  top: 11px;
+  width: 13px;
+  height: 13px;
+  margin-left: -6.5px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px #0c0c10;
+}
+.lens::after {
+  inset: 3px;
+}
+.handset[data-wide="true"] .island {
+  left: 11px;
+  top: 50%;
+  width: 36px;
+  height: 125px;
+  margin: -62.5px 0 0;
+}
+.handset[data-wide="true"] .island::after {
+  right: 12px;
+  top: auto;
+  bottom: 22px;
+}
+.handset[data-wide="true"] .lens {
+  left: 11px;
+  top: 50%;
+  margin: -6.5px 0 0;
+}
+.gesture {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  width: 134px;
+  height: 5px;
+  margin-left: -67px;
+  border-radius: 3px;
+  background: currentColor;
+}
+.handset[data-os="android"] .gesture {
+  width: 108px;
+  height: 4px;
+  margin-left: -54px;
+  bottom: 10px;
+}
+.handset[data-wide="true"] .gesture {
+  width: 210px;
+  margin-left: -105px;
+}
+
+/* Guias de referência. */
+.labGrid {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgb(100 185 212 / 0.28) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(100 185 212 / 0.28) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+.labSafe {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  outline: 1.5px dashed var(--color-secondary);
+  background: color-mix(in srgb, var(--color-secondary) 8%, transparent);
+  box-shadow: 0 0 0 999px rgb(215 123 131 / 0.16);
+}
+.labSafe b {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  padding: 2px 6px;
+  border-radius: 5px;
+  font: 500 11px var(--mono);
+  color: #fff;
+  background: rgb(0 0 0 / 0.6);
+}
+
+/* Estados dentro da tela. */
+.labState {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 64px 36px;
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #a5a1b0;
+  background: radial-gradient(circle at 50% 35%, #201f27, #0e0e13 70%);
+  overflow-wrap: anywhere;
+}
+.labState .lucide {
+  width: 30px;
+  height: 30px;
+  color: #8874c8;
+}
+.labState[data-status="loading"] .lucide {
+  animation: labPulse 1.2s ease-in-out infinite;
+}
+.labState[data-status="error"] .lucide {
+  color: #d77b83;
+}
+@keyframes labPulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+.labNotice {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  max-width: 80%;
+  margin: 0;
+  padding: 6px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  background: var(--color-surface-elevated);
+}
+
+.labShareLarge {
+  display: block;
+  width: min(264px, 100%, 42vh);
+  aspect-ratio: 1;
+  margin: 18px auto;
+  background: white;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+}
+.labToolbar button[aria-pressed="true"] {
+  color: var(--color-accent, var(--color-text-primary));
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+/* Painel lateral. */
+.labOptions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  font-size: 13px;
+}
+.labOptions > select {
+  width: 100%;
+}
+.labOptions label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--color-text-secondary);
+}
+.labOptions input[type="checkbox"] {
+  accent-color: var(--color-primary);
+}
+.labOptions small {
+  color: var(--color-text-muted);
+}
+.labOptions h2 {
+  margin: 8px 0 0;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+.labOptions dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 12px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+}
+.labOptions dt {
+  color: var(--color-text-muted);
+}
+.labOptions dd {
+  margin: 0;
+  text-align: right;
+  font-family: var(--mono);
+  font-size: 12px;
+}
+.labOptions code {
+  display: block;
+  margin-top: 6px;
+  font-size: 11px;
+  line-height: 1.5;
+  word-break: break-all;
+  color: var(--color-text-secondary);
+}
+@media (prefers-reduced-motion: reduce) {
+  .handset,
+  .labViewport {
+    transition: none;
+  }
+  .labState .lucide {
+    animation: none;
+  }
+}
+
+/* Janela flutuante: fundo transparente, só o aparelho é visível. */
+html[data-view="device"],
+html[data-view="device"] body,
+html[data-view="device"] #root {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: transparent;
+}
+.floatDevice {
+  position: fixed;
+  inset: 0;
+  /* A própria janela inclui a margem da sombra (MARGIN em lab/float.rs). */
+}
+.floatDevice .labStage,
+.labStage[data-float] {
+  height: 100%;
+  overflow: hidden;
+  background: none;
+}
+.labStage[data-float] .handset,
+.labStage[data-float] .glass {
+  cursor: grab;
+}
+.floatControls {
+  position: fixed;
+  top: 30px;
+  left: 50%;
+  z-index: 3;
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgb(20 20 26 / 0.82);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.35);
+  backdrop-filter: blur(8px);
+  transform: translateX(-50%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+}
+.floatDevice:hover .floatControls,
+.floatControls:focus-within {
+  opacity: 1;
+  pointer-events: auto;
+}
+.floatControls button {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  color: #e9e7ef;
+  background: none;
+  cursor: pointer;
+}
+.floatControls button:hover:not(:disabled) {
+  background: rgb(255 255 255 / 0.14);
+}
+.floatControls button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.floatControls button[aria-pressed="true"] {
+  color: #b9a8f0;
+}
+.floatControls .lucide {
+  width: 15px;
+  height: 15px;
+}
+.labState button {
+  padding: 6px 12px;
+  border: 1px solid rgb(255 255 255 / 0.16);
+  border-radius: 7px;
+  color: #e9e7ef;
+  background: rgb(255 255 255 / 0.06);
+  cursor: pointer;
+}
+@media (prefers-reduced-motion: reduce) {
+  .floatControls {
+    transition: none;
+  }
+}
+
+/* Tablets: moldura larga, câmera na borda e barras do sistema mais baixas. */
+.bezelCamera {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--bezel) / 2);
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #3b4a6b, #0d1020 55%, #000);
+  box-shadow: 0 0 0 2px #0c0c10;
+}
+/* Galaxy Tab: câmera na borda longa, em cima quando deitado. */
+.handset[data-model="tab-s9"] .bezelCamera {
+  left: auto;
+  right: calc(var(--bezel) / 2);
+  top: 50%;
+  margin: -5px -5px 0 0;
+}
+.handset[data-form="tablet"] .phoneStatus {
+  padding: 0 22px;
+  font:
+    600 12px/1 -apple-system,
+    var(--sans);
+}
+.handset[data-form="tablet"] .phoneStatus .lucide {
+  width: 13px;
+  height: 13px;
+}
+.handset[data-form="tablet"] .phoneStatus strong {
+  white-space: pre;
+}
+.handset[data-form="tablet"] .gesture,
+.handset[data-form="tablet"][data-wide="true"] .gesture {
+  width: 190px;
+  height: 5px;
+  margin-left: -95px;
+  bottom: 7px;
+}
+/* iPad mini: botão superior e volume na borda de cima. */
+.handset[data-model="ipad-mini"] .hardware i:nth-child(-n + 3) {
+  left: auto;
+  top: -3px;
+  width: 7%;
+  height: 4px;
+}
+.handset[data-model="ipad-mini"] .hardware i:nth-child(1) {
+  right: 8%;
+}
+.handset[data-model="ipad-mini"] .hardware i:nth-child(2) {
+  right: 19%;
+}
+.handset[data-model="ipad-mini"] .hardware i:nth-child(3) {
+  right: 27%;
+}
+.handset[data-model="ipad-mini"] .hardware i:nth-child(4) {
+  display: none;
+}
+.labDownload {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.labDownload p {
+  margin: 0;
+  font-size: 13px;
+}
+
+/* Fora da barra rolável e da transformação da janela flutuante. */
+.labTooltip {
+  position: fixed;
+  z-index: 1000;
+  pointer-events: none;
+  max-width: min(240px, calc(100vw - 16px));
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #252532;
+  color: #fafaff;
+  box-shadow:
+    0 0 0 1px rgb(145 145 177 / 0.24),
+    0 4px 12px rgb(12 12 24 / 0.2);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  text-align: center;
+  animation: labTipIn 120ms ease-out 280ms backwards;
+}
+.labTooltip::before {
+  content: "";
+  position: absolute;
+  left: var(--arrow);
+  top: 0;
+  width: 8px;
+  height: 8px;
+  background: inherit;
+  transform: translate(-50%, -50%) rotate(45deg);
+  border-top-left-radius: 2px;
+}
+@keyframes labTipIn {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .labTooltip {
+    animation: none;
+  }
+}
+
+.labServers {
+  width: min(630px, 92vw);
+  max-height: 80vh;
+  padding: 0 24px 22px;
+  border: 1px solid var(--color-border);
+  border-radius: 18px;
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  box-shadow: 0 24px 80px rgb(0 0 0 / 0.32);
+}
+.labServers::backdrop {
+  background: rgb(8 8 16 / 0.54);
+  backdrop-filter: blur(4px);
+}
+.labServers header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--color-surface);
+  padding: 22px 0 12px;
+  height: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.labServers header > div {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.labServers h2 {
+  margin: 0;
+  color: inherit;
+  font-size: 18px;
+  text-transform: none;
+  letter-spacing: normal;
+}
+.labServers p {
+  margin: 5px 0;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+.labServers p[role="alert"] {
+  color: var(--color-danger);
+}
+.labServers h3 {
+  margin: 22px 0 8px;
+  font-size: 14px;
+}
+.labMediaActions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: inherit;
+}
+.labMediaActions .icon.labRecord {
+  margin-left: 0;
+  gap: 6px;
+  font: 12px var(--mono);
+}
+.labToolbar .labRecord[aria-pressed="true"] {
+  color: var(--color-danger);
+}
+.labRecord[aria-pressed="true"] svg {
+  width: 13px;
+}
+@container (max-width: 839px) {
+  .labToolbar {
+    flex-wrap: wrap;
+  }
+  .labToolbar > input {
+    flex-basis: calc(100% - 40px);
+    order: 1;
+  }
+  .labToolbar .labServersButton {
+    order: 1;
+  }
+}
+.labDialog {
+  width: min(402px, 92vw);
+  padding: 24px;
+  border: 1px solid var(--color-border);
+  border-radius: 18px;
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  box-shadow: 0 24px 80px rgb(0 0 0 / 0.32);
+}
+.labDialog::backdrop {
+  background: rgb(8 8 16 / 0.54);
+  backdrop-filter: blur(4px);
+}
+.labDialog > span {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  color: var(--color-accent);
+  background: var(--color-primary-soft);
+  border-radius: 13px;
+}
+.labDialog h2 {
+  color: var(--color-text-primary);
+  text-transform: none;
+  margin: 18px 0 9px;
+  font-size: 18px;
+  letter-spacing: -0.4px;
+}
+.labDialog p {
+  font-size: 14px;
+}
+.labDialog p,
+.labDialog small {
+  display: block;
+  margin: 0;
+  line-height: 1.55;
+  color: var(--color-text-secondary);
+}
+.labDialog small {
+  overflow-wrap: anywhere;
+  margin-top: 12px;
+  font-size: 12px;
+}
+.labDialog > div {
+  flex-wrap: wrap;
+  margin-top: 24px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+.labDialog button {
+  padding: 9px 14px;
+  border: 1px solid var(--color-border);
+  font-size: 13px;
+  font-weight: 550;
+}
+.labDialog button:last-child {
+  background: var(--button-fill);
+  color: white;
+  border-color: transparent;
+}
+.labDialog button:last-child:hover {
+  background: var(--button-hover);
+}
+
+/* A luz vem do alto à esquerda. A textura fica atrás do vidro. */
+.handset[data-skin="realistic"] {
+  --bright: color-mix(in srgb, var(--metal), white 54%);
+  --dark: color-mix(in srgb, var(--metal), black 52%);
+  --grain: 112px 112px;
+  background:
+    url("./grain.svg") center / var(--grain) repeat,
+    linear-gradient(
+      112deg,
+      #fff4,
+      transparent 20%,
+      #0002 40%,
+      transparent 68%,
+      #fff3
+    ),
+    conic-gradient(
+      from -45deg,
+      var(--dark),
+      var(--bright) 15deg,
+      var(--metal) 29deg,
+      var(--bright) 70deg,
+      var(--dark) 77deg,
+      var(--metal) 86deg,
+      #fff 95deg,
+      var(--dark) 105deg,
+      var(--metal) 128deg,
+      var(--dark) 151deg,
+      var(--bright) 169deg,
+      var(--metal) 179deg,
+      var(--dark) 201deg,
+      var(--metal) 218deg,
+      var(--dark) 238deg,
+      var(--bright) 252deg,
+      var(--dark) 258deg,
+      var(--metal) 275deg,
+      var(--bright) 301deg,
+      var(--metal) 318deg,
+      var(--dark) 339deg,
+      #fff 350deg,
+      var(--dark)
+    );
+  background-blend-mode: soft-light, normal, normal;
+  box-shadow:
+    0 1px 2px #000b,
+    0 5px 9px -3px #0009,
+    0 16px 23px -10px #0008,
+    0 34px 48px -26px #0008;
+}
+.handset[data-model="16-pro"] {
+  --grain: 148px 92px;
+}
+.handset[data-model="s25"] {
+  --grain: 88px 148px;
+}
+.handset[data-form="tablet"] {
+  --grain: 160px 160px;
+}
+.handset[data-skin="realistic"]::before {
+  inset: 6px;
+  border-radius: calc(var(--radius) + var(--bezel) - 6px);
+  background: linear-gradient(
+    123deg,
+    #414147,
+    #111115 9%,
+    #040406 21%,
+    #121215 58%,
+    #020203 80%,
+    #29292d
+  );
+  box-shadow:
+    inset 0 0 2px 1px #000,
+    inset 1px 1px 4px #fff3;
+}
+.metalEdge {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.handset[data-skin="realistic"] .glass {
+  box-shadow:
+    0 0 0 1px #000,
+    0 0 0 2px #ffffff0c;
+}
+.handset[data-skin="realistic"] .hardware i {
+  width: 5px;
+  background:
+    linear-gradient(
+      180deg,
+      var(--dark),
+      var(--bright) 4%,
+      transparent 10% 90%,
+      var(--dark) 97%,
+      var(--metal)
+    ),
+    linear-gradient(
+      90deg,
+      var(--dark),
+      var(--bright) 30%,
+      var(--metal) 62%,
+      var(--dark)
+    );
+  box-shadow:
+    0 1px 2px #000b,
+    inset 0 0 0 0.5px #0008;
+}
+.antenna {
+  position: absolute;
+  top: 12%;
+  width: 100%;
+  height: 5px;
+  background: linear-gradient(
+    to right,
+    var(--dark) 6px,
+    transparent 6px calc(100% - 6px),
+    var(--dark) calc(100% - 6px)
+  );
+  opacity: 0.78;
+}
+.antenna.lower {
+  top: 87%;
+}
+.earpiece {
+  position: absolute;
+  left: 40%;
+  top: 6px;
+  width: 20%;
+  height: 4px;
+  border-radius: 4px;
+  background: repeating-linear-gradient(90deg, #030304 0 1px, #27272a 1px 2px);
+  box-shadow:
+    inset 0 1px 2px #000,
+    0 1px #fff2;
+}
+.handset[data-skin="realistic"] :is(.island, .lens)::after,
+.handset[data-skin="realistic"] .bezelCamera {
+  background:
+    radial-gradient(circle at 32% 27%, #9db1db 0 4%, transparent 12%),
+    radial-gradient(circle at 63% 75%, #394875, transparent 31%),
+    radial-gradient(
+      circle,
+      #03050b 21%,
+      #18233b 42%,
+      #080914 57%,
+      #292e40 67%,
+      #020205 71%
+    );
+  box-shadow:
+    0 0 0 1px #151519,
+    0 0 0 3px #020204;
+}
+.handset[data-skin="realistic"] .island::before {
+  content: "";
+  position: absolute;
+  left: 13px;
+  top: 10px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 45%, #14101b, #050409 58%, #000);
+}
+.handset[data-wide="true"] .island::before {
+  top: 13px;
+  left: 10px;
+}
+.handset[data-form="tablet"] .phoneStatus svg {
+  width: 65px;
+}
+.phoneStatus strong {
+  font-variant-numeric: tabular-nums;
+}
+/* A sombra mais curta cabe nos 24 px disponíveis até no zoom máximo. */
+.labStage[data-float] .handset[data-skin="realistic"] {
+  box-shadow:
+    0 1px 2px #000a,
+    0 3px 5px -2px #0009,
+    0 5px 10px -3px #0008;
+}
+.labFinish {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+.labFinish div {
+  display: flex;
+  gap: 7px;
+  padding: 3px;
+}
+.labFinish button {
+  width: 19px;
+  height: 19px;
+  padding: 0;
+  border: 1px solid #80808055;
+  border-radius: 50%;
+  cursor: pointer;
+  background-image: linear-gradient(135deg, #fff5, transparent 50%, #0003);
+}
+.labFinish button[aria-pressed="true"] {
+  outline: 2px solid var(--color-text-primary);
+  outline-offset: 2px;
+}
+.labFinish button:focus-visible {
+  outline: 2px solid var(--focus-ring, var(--color-primary));
+  outline-offset: 3px;
+}
+
+.labIncludeFrame {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 18px;
+  font-size: 14px;
+  font-weight: 550;
+  cursor: pointer;
+}
+.labIncludeFrame input[type="checkbox"] {
+  flex: none;
+  min-width: 0;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--color-accent);
+  cursor: pointer;
+}
+
+.labEnvironment {
+  margin-top: 20px;
+}
+.labEnvironment :is(.envLink, .envRow, .envTitle, .envTarget, .envActions) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.labEnvironment :is(.envLink, .envRow, .envActions) {
+  flex-wrap: wrap;
+}
+.envApp {
+  min-width: 0;
+  margin: 12px 0;
+  padding: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+}
+.labEnvironment .envTitle, .envLink span {
+  flex: 1;
+  min-width: 112px;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+.envRow span, .envTarget, .envLink {
+  color: var(--color-text-secondary);
+  font-size: 12px;
+}
+.labEnvironment .envRow .icon {
+  margin-left: 0;
+  padding: 4px;
+}
+.envTarget, .envLink, .envRow + .envRow {
+  margin-top: 10px;
+}
+.envApp :is(select, input[type="number"]) {
+  height: 34px;
+  padding: 0 8px;
+  background: var(--color-sidebar);
+  color: inherit;
+  border: 1px solid var(--color-border);
+  border-radius: 7px;
+  font: 12px var(--mono);
+}
+.envApp select {
+  min-width: 130px;
+  flex: 1;
+}
+.envApp input[type="number"] {
+  width: 84px;
+}
+.envApp :is(input[type="checkbox"], input[type="radio"]) {
+  accent-color: var(--color-accent);
+}
+.envActions {
+  justify-content: flex-end;
+}
+
+/* Notebook: tampa com cantos retos embaixo, base de alumínio e sem botões. */
+.handset[data-form="laptop"] {
+  --grain: 160px 160px;
+  border-radius: 18px 18px 6px 6px;
+}
+.handset[data-form="laptop"]::before {
+  border-radius: 15px 15px 3px 3px;
+}
+.handset[data-form="laptop"][data-skin="realistic"]::before {
+  border-radius: 12px 12px 2px 2px;
+}
+.handset[data-form="laptop"] .hardware i {
+  display: none;
+}
+.handset[data-form="laptop"] .bezelCamera {
+  width: 7px;
+  height: 7px;
+  margin: -3.5px 0 0 -3.5px;
+}
+.laptopBase {
+  position: absolute;
+  top: 100%;
+  border-radius: 2px 2px 50% 50% / 2px 2px 40% 40%;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--metal), black 45%),
+    color-mix(in srgb, var(--metal), white 45%) 14%,
+    var(--metal) 45%,
+    color-mix(in srgb, var(--metal), black 35%)
+  );
+  box-shadow: 0 10px 18px -8px #0009;
+}
+/* Entalhe para abrir a tampa. */
+.laptopBase::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 14%;
+  height: 9px;
+  transform: translateX(-50%);
+  border-radius: 0 0 10px 10px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--metal), black 40%),
+    color-mix(in srgb, var(--metal), black 12%)
+  );
+}
+.handset[data-skin="minimal"] .laptopBase {
+  background: var(--metal);
+}
+/* Área de trabalho do notebook: papel de parede, janela do navegador e barras. */
+.handset[data-form="laptop"] .glass[data-mode="browser"] {
+  background: linear-gradient(135deg, #3b5aa8, #7a4fa3 55%, #c7708f);
+}
+.handset[data-os="windows"] .glass[data-mode="browser"] {
+  background: radial-gradient(circle at 30% 70%, #4aa3f0, #1a5fb4 45%, #0b2e6b);
+}
+.desktop {
+  position: absolute;
+  inset: 0;
+  color: #1d1d1f;
+  font:
+    13px/1 -apple-system,
+    var(--sans);
+}
+.desktop > [aria-hidden] {
+  pointer-events: none;
+}
+.deskWindow {
+  position: absolute;
+  left: 0;
+  overflow: hidden;
+  background: #fff;
+  box-shadow:
+    0 0 0 0.5px #0006,
+    0 18px 40px #0005;
+}
+.desktop[data-os="macos"] .deskWindow {
+  border-radius: 10px 10px 0 0;
+}
+.deskDraft {
+  position: absolute;
+  left: 0;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  border: 2px dashed #fff;
+  background: #0003;
+  pointer-events: none;
+}
+.deskDraft b {
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: #000a;
+  color: #fff;
+  font: 600 20px/1 var(--sans);
+}
+.deskResize {
+  position: absolute;
+  z-index: 4;
+  width: 28px;
+  height: 28px;
+  cursor: nwse-resize;
+  background: linear-gradient(135deg, transparent 50%, #0005 50% 58%, transparent 58% 68%, #0005 68% 76%, transparent 76%);
+}
+.macMenu {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 0 16px;
+  background: #f2f2f4e8;
+  backdrop-filter: blur(12px);
+}
+.macMenu strong {
+  margin-left: auto;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: pre;
+}
+.macToolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 52px;
+  padding: 0 20px;
+  box-sizing: border-box;
+  background: #f7f7f8;
+  border-bottom: 1px solid #d9d9dc;
+}
+.macToolbar i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #ff5f57;
+}
+.macToolbar i:nth-child(2) {
+  background: #febc2e;
+}
+.macToolbar i:nth-child(3) {
+  background: #28c840;
+}
+.macToolbar span {
+  width: 42%;
+  height: 30px;
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #e9e9ec;
+  color: #3c3c43;
+  font-size: 13px;
+  line-height: 30px;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Chrome no Windows: abas, barra de endereço e barra de tarefas. */
+.winToolbar {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  border-bottom: 1px solid #dadce0;
+  font:
+    12px/1 "Segoe UI",
+    var(--sans);
+  color: #202124;
+}
+.winTabs {
+  display: flex;
+  align-items: flex-end;
+  height: 41px;
+  padding: 0 0 0 8px;
+  background: #dee1e6;
+}
+.winTab {
+  width: 220px;
+  height: 33px;
+  overflow: hidden;
+  padding: 0 14px;
+  border-radius: 8px 8px 0 0;
+  background: #fff;
+  line-height: 33px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.winControls {
+  margin: 0 0 auto auto;
+  padding: 12px 16px;
+  letter-spacing: 24px;
+  font-size: 13px;
+}
+.winBar {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 14px;
+  padding: 0 12px;
+  background: #fff;
+}
+.winBar i {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid #5f6368;
+  box-sizing: border-box;
+}
+.winBar span {
+  flex: 1;
+  height: 34px;
+  overflow: hidden;
+  padding: 0 16px;
+  border-radius: 17px;
+  background: #f1f3f4;
+  font-size: 14px;
+  line-height: 34px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.winTaskbar {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #eef1f6e8;
+  backdrop-filter: blur(12px);
+  border-top: 1px solid #0001;
+  font:
+    12px/1 "Segoe UI",
+    var(--sans);
+}
+.winApps {
+  display: flex;
+  gap: 10px;
+}
+.winApps i {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  background: linear-gradient(135deg, #4c8df6, #1b5fd1);
+}
+.winApps i:nth-child(2) {
+  background: linear-gradient(135deg, #ffcf48, #f0a30a);
+}
+.winApps i:nth-child(3) {
+  background: linear-gradient(135deg, #34c3a5, #0f8f75);
+}
+.winApps i:nth-child(4) {
+  background: linear-gradient(135deg, #f36b5d, #c9372c);
+}
+.winTaskbar strong {
+  position: absolute;
+  right: 14px;
+  font-weight: 400;
+  white-space: pre;
+}
+/* MacBook Pro: recorte da câmera no alto da tela, na altura da barra de menus. */
+.notch {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  z-index: 3;
+  width: 186px;
+  height: 32px;
+  margin-left: -93px;
+  border-radius: 0 0 10px 10px;
+  background: #000;
+  pointer-events: none;
+}
+/* Teclado virtual: cobre a parte de baixo da tela enquanto está aberto. */
+.virtualKeyboard {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-sizing: border-box;
+  padding: 0 4px 34px;
+  background: #d1d4da;
+  font:
+    22px/1 -apple-system,
+    var(--sans);
+  color: #000;
+}
+.virtualKeyboard[data-wide="true"] {
+  gap: 6px;
+  padding-bottom: 10px;
+}
+.handset[data-form="tablet"] .virtualKeyboard {
+  padding-bottom: 12px;
+}
+.virtualKeyboard[data-os="android"] {
+  padding-bottom: 20px;
+  background: #e8eaf0;
+}
+.keySuggestions {
+  flex: 0 0 38px;
+  border-bottom: 1px solid #0001;
+}
+.keyRow {
+  display: flex;
+  flex: 1;
+  gap: 6px;
+  justify-content: center;
+  padding: 0 4px;
+}
+.keyRow:nth-of-type(3) {
+  padding: 0 5%;
+}
+.virtualKeyboard button {
+  flex: 1;
+  max-width: 10%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: #fff;
+  box-shadow: 0 1px 0 #898a8d;
+  color: inherit;
+  font: inherit;
+}
+.virtualKeyboard[data-os="android"] button {
+  border-radius: 8px;
+  box-shadow: none;
+}
+.virtualKeyboard button[data-wide] {
+  max-width: none;
+  background: #abb0ba;
+  font-size: 15px;
+}
+.virtualKeyboard button[data-wide="shift"] {
+  flex: 1.4;
+}
+.virtualKeyboard button[data-wide="space"] {
+  flex: 5;
+  background: #fff;
+}
+.virtualKeyboard[data-os="android"] button[data-wide] {
+  background: #c9cfdd;
+}
+.virtualKeyboard button:not(:disabled):active {
+  background: #c6c9cf;
+}
+
+/* Comparação: até três aparelhos lado a lado. */
+.compare {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.compareBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+.compareBar label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+.compareGrid {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  min-height: 0;
+}
+.compareCell {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+}
+.compareCell .labStage {
+  flex: 1;
+}
+.compareNotice {
+  position: absolute;
+  inset: auto 8px 8px;
+  font-size: 11px;
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
+/* Console da página, abaixo do aparelho. */
+.labConsole {
+  display: flex;
+  flex: 0 0 200px;
+  flex-direction: column;
+  min-height: 0;
+  border-top: 1px solid var(--color-border);
+  background: var(--color-background);
+  font-size: 12px;
+}
+.labConsole header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--color-border);
+}
+.labConsole header span {
+  margin-right: auto;
+  color: var(--color-text-secondary);
+}
+.labConsole ol {
+  flex: 1;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+  font-family: var(--mono, ui-monospace, monospace);
+}
+.labConsole li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 10px;
+  padding: 4px 12px;
+  border-bottom: 1px solid color-mix(in srgb, var(--color-border) 50%, transparent);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.labConsole li small {
+  grid-column: 2;
+  color: var(--color-text-secondary);
+}
+.labConsole li time {
+  color: var(--color-text-secondary);
+}
+.labConsole li[data-level="error"] {
+  background: color-mix(in srgb, #e5484d 10%, transparent);
+  color: #e5484d;
+}
+.labConsole li[data-level="warning"] {
+  background: color-mix(in srgb, #f5a524 12%, transparent);
+  color: #b4740a;
+}
+.labConsole li.empty {
+  display: block;
+  color: var(--color-text-secondary);
+}
+.labConsoleButton {
+  position: relative;
+}
+.labConsoleButton[data-errors]::after {
+  content: "";
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #e5484d;
+}

@@ -1,0 +1,102 @@
+.bori {
+  display: block;
+  object-fit: contain;
+  flex: none;
+  user-select: none;
+}
+.boriLandscape {
+  position: relative;
+}
+.boriLandscape .bori {
+  position: absolute;
+  bottom: 3%;
+  left: 14%;
+  height: 103%;
+  filter: drop-shadow(0 3px 4px #130e3566);
+}
+.welcome .bori {
+  width: 76px;
+  height: 86px;
+  margin-bottom: 12px;
+}
+.runState:has(.bori) {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  overflow-wrap: anywhere;
+}
+.runState .bori {
+  width: 52px;
+  height: 56px;
+  transform-origin: 50% 90%;
+}
+.runDots {
+  display: inline-flex;
+  margin-inline-start: 0.08em;
+  gap: 0.06em;
+  font-weight: 700;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .runDots span {
+    animation: runDot 1.2s ease-in-out infinite;
+  }
+  .runDots span:nth-child(2) {
+    animation-delay: 0.15s;
+  }
+  .runDots span:nth-child(3) {
+    animation-delay: 0.3s;
+  }
+  .bori[data-pose="thinking"] {
+    animation: boriPonder 4.2s ease-in-out infinite;
+  }
+  .bori[data-pose="working"] {
+    animation: boriType 2.6s ease-in-out infinite;
+  }
+  .bori[data-pose="done"] {
+    animation: boriCheer 550ms ease-out;
+  }
+}
+@keyframes runDot {
+  0%,
+  40%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.55;
+  }
+  20% {
+    transform: translateY(-0.25em);
+    opacity: 1;
+  }
+}
+@keyframes boriPonder {
+  0%,
+  18%,
+  100% {
+    transform: rotate(0);
+  }
+  34%,
+  49% {
+    transform: translateY(-2px) rotate(-6deg);
+  }
+  67%,
+  80% {
+    transform: rotate(4deg);
+  }
+}
+@keyframes boriType {
+  0%,
+  18%,
+  36%,
+  100% {
+    transform: translateY(0);
+  }
+  9%,
+  27% {
+    transform: translateY(1.5px);
+  }
+}
+@keyframes boriCheer {
+  40% {
+    transform: translateY(-5px) rotate(4deg);
+  }
+}

@@ -1,0 +1,242 @@
+/* The page kit's look. The window sends its own tokens (--color-*, --sans); these aliases are what pages use. */
+:root {
+  --ink: var(--color-text-primary, #292520);
+  --body: var(--color-text-secondary, #61594f);
+  --muted: var(--color-text-muted, #6c6257);
+  --line: var(--color-border, #d6cab7);
+  --fill: var(--color-surface-elevated, #eae0cf);
+  --card: var(--color-sidebar, #f7f4ed);
+  --accent: var(--color-accent, #60449f);
+  --danger: var(--color-danger, #af384a);
+  --ok: var(--color-success, #23704a);
+  --warn: var(--color-warning, #895608);
+  --font: var(--sans, "Inter Variable", system-ui, sans-serif);
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --series-1: var(--color-accent, #60449f);
+  --series-2: var(--color-secondary, #126780);
+  --series-3: var(--color-warning, #895608);
+  --series-4: var(--color-success, #23704a);
+  --series-5: var(--color-danger, #af384a);
+  --series-6: var(--color-text-muted, #6c6257);
+}
+html,
+body {
+  margin: 0;
+  background: transparent;
+  color: var(--body);
+  font: 13px/1.55 var(--font);
+  font-feature-settings: "liga", "cv11", "ss01";
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+main {
+  padding: 2px 1px 6px;
+}
+h1,
+h2,
+h3 {
+  color: var(--ink);
+  line-height: 1.25;
+  margin: 16px 0 8px;
+}
+h1 {
+  font-size: 20px;
+}
+h2 {
+  font-size: 16px;
+}
+h3 {
+  font-size: 14px;
+}
+p {
+  margin: 0 0 8px;
+}
+.lead {
+  color: var(--ink);
+  font-size: 14px;
+}
+.muted {
+  color: var(--muted);
+}
+code,
+pre {
+  font-family: var(--mono);
+  font-size: 12px;
+}
+code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--fill);
+  color: var(--ink);
+}
+pre {
+  margin: 8px 0;
+  padding: 12px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--ink);
+}
+pre code {
+  padding: 0;
+  background: none;
+}
+a {
+  color: var(--accent);
+}
+.row {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.grid-2,
+.grid-3 {
+  display: grid;
+  gap: 12px;
+  margin: 8px 0;
+}
+.grid-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.grid-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.card {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  min-width: 0;
+}
+.card > :first-child {
+  margin-top: 0;
+}
+.badge {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 18px;
+}
+.badge.new {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.badge.bad {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+.badge.warn {
+  border-color: var(--warn);
+  color: var(--warn);
+}
+.finding {
+  margin: 8px 0;
+  padding: 10px 12px;
+  border-left: 3px solid var(--warn);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--ink);
+}
+.finding.ok {
+  border-left-color: var(--ok);
+}
+.finding.note {
+  border-left-color: var(--accent);
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 8px 0;
+}
+th,
+td {
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+th {
+  color: var(--ink);
+  font-weight: 600;
+  background: var(--card);
+}
+.bar {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--fill);
+  overflow: hidden;
+}
+.bar > i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+[data-open],
+[data-ask] {
+  cursor: pointer;
+}
+[data-open]:hover,
+[data-ask]:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.kit-block {
+  margin: 10px 0;
+}
+.kit-block > svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+}
+.kit-error {
+  padding: 10px 12px;
+  border: 1px solid var(--danger);
+  border-radius: 8px;
+  color: var(--danger);
+}
+.kit-block g.node.fileNode {
+  cursor: pointer;
+}
+.kit-block g.node.fileNode:hover > :first-of-type:not(title) {
+  stroke: var(--accent);
+}
+/* Charts */
+.chart text {
+  fill: var(--muted);
+  font: 11px var(--font);
+}
+.chart .axis {
+  stroke: var(--line);
+}
+.chart .grid {
+  stroke: var(--line);
+  stroke-dasharray: 2 3;
+}
+.chart .s1 { fill: var(--series-1); stroke: var(--series-1); }
+.chart .s2 { fill: var(--series-2); stroke: var(--series-2); }
+.chart .s3 { fill: var(--series-3); stroke: var(--series-3); }
+.chart .s4 { fill: var(--series-4); stroke: var(--series-4); }
+.chart .s5 { fill: var(--series-5); stroke: var(--series-5); }
+.chart .s6 { fill: var(--series-6); stroke: var(--series-6); }
+.chart path.line {
+  fill: none;
+  stroke-width: 2;
+}
+.chart .legend text {
+  fill: var(--body);
+}
+.chart .value {
+  fill: var(--ink);
+  font-weight: 600;
+}

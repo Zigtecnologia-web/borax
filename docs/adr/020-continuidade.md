@@ -1,0 +1,15 @@
+# 020 · Continuidade entre páginas e projetos
+
+## Decisões
+
+- Usar controles nativos com a tipografia, cores e seta dos seletores do compositor. A seleção continua acessível por teclado e mantém os formulários HTML.
+- Guardar a escolha do Claude, a do Codex e o perfil da tela MCP no JSON de preferências do SQLite. A leitura de uma base antiga inicia os agentes em modo manual. O Rust valida a compatibilidade antes de salvar e antes de enviar. A alteração afeta o próximo envio, inclusive após trocar de projeto ou usar `/clear`. Autorizações pendentes continuam individuais. Associações, configuração específica e regras MCP permanecem por projeto. O perfil selecionado só controla a visualização. Conexões respeitam a opção e a confirmação de início existentes.
+- Reutilizar uma aba de shell da raiz ao entrar no Terminal. Abrir uma se faltar, preservando abas de subpastas, OpenCode e outros projetos. Fechar uma aba não cria outra até a próxima entrada.
+- Manter o Device Lab montado desde o primeiro acesso até o encerramento da janela. Sair preserva o Chromium e a página carregada. O compartilhamento na rede continua terminando ao sair conforme a ADR 011. Conservar em memória a última consulta, filtros e seleção do Docker e suspender a coleta ao sair. Ao voltar, atualizar em segundo plano e identificar falhas mantendo a amostra anterior.
+- Consultar portas TCP em escuta com lsof no macOS, apenas da conta atual, associando o diretório à raiz cadastrada mais específica. Filtrar programas de desenvolvimento conhecidos. A URL HTTP sugerida é uma hipótese, sem sondagem do conteúdo do serviço. Priorizar o projeto ativo e preservar digitação manual. O Device Lab continua validando a origem local.
+- Para parar um servidor descoberto, conferir projeto, PID, porta e programa antes e depois da confirmação nativa. Enviar SIGTERM ao processo individual. Para executar, aceitar só scripts npm dev, start, serve e preview existentes no package.json da raiz validada. Confirmar execução na janela, sem aceitar linha de comando livre no IPC. Cada script iniciado pelo painel possui grupo próprio. O reinício verifica o identificador da execução e o fechamento do app encerra os grupos próprios. Não armazenar argumentos nem tentar reproduzir comandos externos que possam conter segredos.
+- O Codex envia initialized e abre ou retoma a conversa diretamente com o modelo escolhido ou padrão do catálogo. Sem modelo escolhido ou padrão em memória, consulta model/list antes de abrir a conversa para preservar o padrão da conta. Claude conserva stream-json e mensagens parciais. Publicar texto curto antes da espera pelo encerramento. Agrupar notificações recebidas durante uma leitura em uma nova leitura ao final, evitando descartar resultados sucessivos.
+
+## Consequências
+
+O emulador ativo consome recursos mesmo em outra página. A lista de portas não identifica todos os executáveis nem distingue HTTPS. Servidores com argumentos personalizados podem exigir o comando original no Terminal. O tempo de inicialização do processo oficial e o tempo até o modelo produzir texto permanecem variáveis.

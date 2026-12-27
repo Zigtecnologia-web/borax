@@ -1,0 +1,273 @@
+/* Página do projeto (ADR 095) */
+article.wide {
+  max-width: 940px;
+}
+.overview .back {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-bottom: 14px;
+  text-decoration: none;
+  font-size: 13px;
+}
+.overview .back svg {
+  width: 15px;
+  height: 15px;
+}
+.overview .path {
+  color: var(--color-text-muted);
+  font-size: 13px;
+  margin-top: 4px;
+}
+.overview .lead {
+  margin-top: 12px;
+  font-size: 15px;
+  color: var(--color-text-secondary);
+  max-width: 680px;
+}
+.overview .chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 14px;
+}
+.overview .chips span {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 20px;
+  padding: 3px 11px;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.overview .facts,
+.overview .grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
+  gap: 14px;
+  margin-top: 18px;
+}
+.overview .facts {
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+}
+.overview .card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  padding: 15px 18px;
+  min-width: 0;
+}
+.overview .card h3 {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+  margin-bottom: 10px;
+}
+.overview .card p,
+.overview .card small {
+  font-size: 13px;
+}
+.overview .card small {
+  display: block;
+  color: var(--color-text-secondary);
+  margin-top: 2px;
+}
+.overview .card p + p {
+  margin-top: 8px;
+}
+.overview .card .repo {
+  display: block;
+  font-weight: 600;
+}
+.overview .warn {
+  color: var(--color-warning);
+  font-weight: 600;
+}
+.overview .bar {
+  display: flex;
+  height: 8px;
+  border-radius: 5px;
+  overflow: hidden;
+  margin-bottom: 10px;
+}
+.overview .legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  color: var(--color-text-secondary);
+}
+.overview .legend i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 5px;
+}
+.overview .lang0 {
+  background: var(--color-primary);
+}
+.overview .lang1 {
+  background: var(--color-warning);
+}
+.overview .lang2 {
+  background: var(--color-secondary);
+}
+.overview .lang3 {
+  background: var(--color-success);
+}
+.overview .lang4 {
+  background: var(--color-text-muted);
+}
+.overview .commands {
+  list-style: none;
+  margin-top: 12px;
+  display: grid;
+  gap: 6px;
+}
+.overview .commands li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.overview .commands small {
+  display: inline;
+  margin: 0;
+}
+.overview code {
+  font-family: var(--mono, ui-monospace, Menlo, monospace);
+  font-size: 12.5px;
+  background: var(--color-surface-elevated);
+  padding: 1px 6px;
+  border-radius: 4px;
+}
+.overview > h2 {
+  margin-top: 34px;
+  font-size: 19px;
+  text-transform: none;
+  letter-spacing: normal;
+  color: var(--color-text-primary);
+}
+.overview .sub {
+  color: var(--color-text-secondary);
+  font-size: 13.5px;
+  margin-top: 4px;
+}
+.overview .score {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+.overview .score span {
+  border-radius: 20px;
+  padding: 4px 12px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.overview .score .ok {
+  color: var(--color-success);
+  background: color-mix(in srgb, var(--color-success) 14%, transparent);
+}
+.overview .score .warn {
+  background: color-mix(in srgb, var(--color-warning) 16%, transparent);
+}
+.overview .score .bad {
+  color: var(--color-danger);
+  background: color-mix(in srgb, var(--color-danger) 14%, transparent);
+}
+.overview .checks {
+  list-style: none;
+}
+.overview .checks li {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--color-border);
+  font-size: 13.5px;
+}
+.overview .checks li:last-child {
+  border: none;
+  padding-bottom: 0;
+}
+.overview .checks .truncate small {
+  white-space: normal;
+}
+.overview .checks em {
+  margin-left: auto;
+  font-style: normal;
+  font-size: 12.5px;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+.overview .mark {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--color-surface);
+}
+.overview .mark.ok {
+  background: var(--color-success);
+}
+.overview .mark.warn {
+  background: var(--color-warning);
+}
+.overview .mark.bad {
+  background: var(--color-danger);
+}
+.overview .mark.info {
+  background: var(--color-text-muted);
+}
+.overview table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+.overview th {
+  text-align: left;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  padding-bottom: 8px;
+}
+.overview td {
+  padding: 9px 8px 9px 0;
+  border-top: 1px solid var(--color-border);
+  overflow-wrap: anywhere;
+}
+.overview td:first-child {
+  color: var(--color-text-secondary);
+  width: 34%;
+}
+.overview td.yes {
+  color: var(--color-success);
+  font-weight: 600;
+}
+.overview td.no {
+  color: var(--color-warning);
+  font-weight: 600;
+}
+.overview .card .row {
+  padding: 9px 2px;
+}
+.overview .commands,
+.overview .checks {
+  padding: 0;
+  margin-left: 0;
+}
+.overview .commands li {
+  flex-wrap: nowrap;
+}
+.overview .commands code {
+  flex: none;
+}
+.overview .warn small {
+  font-weight: 400;
+}

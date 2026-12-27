@@ -1,0 +1,104 @@
+@import "@fontsource-variable/inter";
+
+:root {
+  --sans: "Inter Variable", "Geist", -apple-system, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --terminal-bg: #1f1f1f;
+  --terminal-fg: #e5e5e5;
+  --terminal-cursor: #b7a5ee;
+  --terminal-selection: #50436e;
+  /* Tema escuro baseado no n8n werk (neutros em oklch), com o lilás do BÓRAX. */
+  color-scheme: dark;
+  --color-background: #262626;
+  --chat-background: #303030;
+  --chat-composer: #303030;
+  --chat-bubble: #444444;
+  --chat-bubble-text: #ffffff;
+  --chat-composer-border: #3c3c3c;
+  --chat-composer-shadow: 0 3px 12px rgb(0 0 0 / 0.24);
+  --color-sidebar: #262626;
+  --color-surface: #303030;
+  --color-surface-elevated: #383838;
+  --color-border: #474747;
+  --color-text-primary: #e5e5e5;
+  --color-text-secondary: #bbbbbb;
+  --color-text-muted: #989898;
+  --color-primary: #8874c8;
+  --color-primary-hover: #9a86da;
+  --color-primary-soft: #423c55;
+  --color-secondary: #64b9d4;
+  --color-accent: #b7a5ee;
+  --color-success: #69b88b;
+  --color-warning: #d7a85d;
+  --color-danger: #d77b83;
+  --color-info: #64b9d4;
+  --syntax-string: #95b5f5;
+}
+.studio {
+  --focus-ring: color-mix(in srgb, var(--color-accent) 45%, transparent);
+  --button-fill: color-mix(in srgb, var(--color-primary) 85%, black);
+  --button-hover: color-mix(in srgb, var(--color-primary-hover) 79%, black);
+}
+.studio[data-theme="light"] {
+  color-scheme: light;
+  --color-background: #f2e9da;
+  --chat-background: #f2e9da;
+  --chat-composer: #fbf4e6;
+  --chat-bubble: var(--color-primary-soft);
+  --chat-bubble-text: var(--color-text-primary);
+  --chat-composer-border: var(--color-border);
+  --chat-composer-shadow: 0 3px 12px rgb(0 0 0 / 0.06);
+  --color-menu: var(--color-surface);
+  --color-sidebar: #f7f4ed;
+  --color-surface: #fbf4e6;
+  --color-surface-elevated: #eae0cf;
+  --color-border: #d6cab7;
+  --color-text-primary: #292520;
+  --color-text-secondary: #61594f;
+  --color-text-muted: #6c6257;
+  --color-primary: #7056b2;
+  --color-primary-hover: #795fba;
+  --color-primary-soft: #eae3f3;
+  --color-secondary: #126780;
+  --color-accent: #60449f;
+  --color-success: #23704a;
+  --color-warning: #895608;
+  --color-danger: #af384a;
+  --color-info: #126780;
+  --syntax-string: #335b9d;
+}
+@media (prefers-color-scheme: light) {
+  .studio[data-theme="system"],
+  .opening {
+    color-scheme: light;
+    --color-background: #f2e9da;
+    --chat-background: #f2e9da;
+    --chat-composer: #fbf4e6;
+    --chat-bubble: var(--color-primary-soft);
+    --chat-bubble-text: var(--color-text-primary);
+    --chat-composer-border: var(--color-border);
+    --chat-composer-shadow: 0 3px 12px rgb(0 0 0 / 0.06);
+    --color-menu: var(--color-surface);
+    --color-sidebar: #f7f4ed;
+    --color-surface: #fbf4e6;
+    --color-surface-elevated: #eae0cf;
+    --color-border: #d6cab7;
+    --color-text-primary: #292520;
+    --color-text-secondary: #61594f;
+    --color-text-muted: #6c6257;
+    --color-primary: #7056b2;
+    --color-primary-hover: #795fba;
+    --color-primary-soft: #eae3f3;
+    --color-secondary: #126780;
+    --color-accent: #60449f;
+    --color-success: #23704a;
+    --color-warning: #895608;
+    --color-danger: #af384a;
+    --color-info: #126780;
+    --syntax-string: #335b9d;
+  }
+}
+.opening {
+  background: var(--color-background);
+  color: var(--color-text-primary);
+}
