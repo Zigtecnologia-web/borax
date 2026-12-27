@@ -2,6 +2,8 @@
 
 ## Em desenvolvimento
 
+- O README exibe a logo com o Bori nos temas claro e escuro e oferece o download do vídeo junto ao player do GitHub.
+
 - O [README](README.md#instalação-no-macos) explica como instalar a versão Universal no macOS e conferir a arquitetura.
 
 ## 1.4.3 · 27/12/2026

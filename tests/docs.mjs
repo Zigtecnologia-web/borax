@@ -14,8 +14,12 @@ assert.equal(macGuide.match(/^`{3}bash$/gm)?.length, 4);
 assert.ok(macGuide.includes('"/Volumes/BÓRAX/BÓRAX.app"'));
 assert.ok(macGuide.includes('"/Applications/BÓRAX.app/Contents/MacOS/"*'));
 assert.equal(readme.match(/<img /g)?.length, 1);
-assert.ok(readme.includes('src="docs/preview/borax-bori.svg"'));
-assert.ok(existsSync(resolve(root, "docs/preview/borax-bori.svg")));
+assert.ok(readme.includes('media="(prefers-color-scheme: dark)" srcset="docs/preview/borax-bori-dark.png"'));
+assert.ok(readme.includes('src="docs/preview/borax-bori-light.png"'));
+for (const theme of ["dark", "light"]) {
+  assert.ok(existsSync(resolve(root, `docs/preview/borax-bori-${theme}.png`)));
+}
+assert.ok(readme.includes("](https://github.com/Zigtecnologia-web/borax/releases/download/v1.4.3/BORAX_video.mp4)"));
 assert.match(readme, /^https:\/\/github\.com\/user-attachments\/assets\/[a-f0-9-]{36}$/m);
 assert.ok(read(".gitignore").split("\n").includes("/video/"));
 const spec = read("docs/SPEC.md");
