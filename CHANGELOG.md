@@ -2,6 +2,8 @@
 
 ## Em desenvolvimento
 
+- [Releases pelo GitHub Actions](docs/adr/096-releases.md) com DMG universal, instalador Windows x64, pacote Debian amd64 e somas SHA-256 para novas tags da master.
+
 - Página do projeto: uma pasta com repositórios Git só nas subpastas (por exemplo `api/` e `front/`) mostrava "Sem repositório Git". Agora a página mostra a branch, as alterações e o último commit de cada repositório, e procura o CI nas mesmas subpastas.
 
 - [Página do projeto](docs/adr/095-pagina-do-projeto.md): clicar num projeto mostra o que ele é (descrição, tecnologias, linguagens, comandos, versão e Git), o **Harness de IA** (instruções e tokens, o que cada agente enxerga, permissões, hooks, MCP, verificações e CI, com placar em ordem, atenção e faltando) e as conversas e tarefas. Tudo lido localmente, sem rede, sem executar nada e sem mostrar segredos.

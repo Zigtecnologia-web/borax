@@ -229,3 +229,20 @@ Rode `cargo test --locked --manifest-path src-tauri/Cargo.toml agents::workers` 
 Após o build, execute `node tests/changes.mjs`. A prévia usa IPC simulado no Chromium e WebKit. Com SHOTS=1 grava capturas em /tmp. Os testes Rust de review usam arquivos e bancos temporários reais, incluindo a preservação do conteúdo histórico depois de uma edição externa. A prévia verifica a ausência de controles de reversão, a ocultação e reativação da aba e do atalho no chat e o acesso independente à Atividade. O teste de sugestão usa shell de teste para Claude e inspeciona a solicitação do Codex sem enviar prompts.
 
 A migração para o esquema 11 preserva studio.v10.sqlite3 ao abrir uma base 10 pelo desktop. Teste uma restauração com uma cópia compatível em perfil separado. No ensaio nativo use projeto descartável e confira as linhas removidas e adicionadas, o próprio rascunho e a prévia de envio. O botão Gerar sugestão usa a conta selecionada.
+
+## Releases pelo GitHub Actions
+
+O [workflow](.github/workflows/release.yml) aceita qualquer nome de tag nova que aponte para o histórico da master. Confira a [ADR 096](docs/adr/096-releases.md) para os formatos e limites. A versão interna vem do projeto. Antes de marcar uma versão, alinhe package.json, package-lock.json, src-tauri/Cargo.toml, src-tauri/Cargo.lock, src-tauri/tauri.conf.json e a documentação.
+
+Execute `bash tests/release.sh` para testar a ancestralidade em um repositório temporário. Para gerar pacotes de teste, use `gh workflow run release.yml --ref master` e confira os artefatos em Actions. A execução manual não publica.
+
+Para publicar, atualize a master, confira o commit e envie apenas a tag desejada. Exemplo para uma árvore na versão 1.4.2.
+
+```sh
+git switch master
+git pull --ff-only origin master
+git tag -a v1.4.2 -m "BÓRAX 1.4.2"
+git push origin refs/tags/v1.4.2
+```
+
+Baixe os três instaladores e SHA256SUMS da mesma release para conferir os arquivos com `shasum -a 256 -c SHA256SUMS`.
