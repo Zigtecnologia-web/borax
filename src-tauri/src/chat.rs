@@ -1531,6 +1531,35 @@ mod tests {
         assert_eq!(jobs.queues[&session].waiting[0].prompt, "depois");
     }
     #[test]
+    fn update_preserves_active_work_and_pending_messages() {
+        let temp = tempfile::tempdir().unwrap();
+        let store = Store::open(&temp.path().join("db")).unwrap();
+        let project = store.register(temp.path(), None).unwrap();
+        let jobs = Jobs::default();
+        let submit = |session| {
+            jobs.lock().unwrap().submit(
+                &store,
+                project,
+                session,
+                Agent::Codex,
+                String::new(),
+                message("aguarde"),
+            )
+        };
+        jobs.updating(true).unwrap();
+        assert!(submit(None).is_err());
+        jobs.updating(false).unwrap();
+        let (session, _work) = submit(None).unwrap();
+        assert!(jobs.updating(true).is_err());
+        submit(Some(session)).unwrap();
+        jobs.lock().unwrap().controls.clear();
+        assert!(jobs.updating(true).is_err());
+        let scheduler = jobs.lock().unwrap();
+        assert!(!scheduler.closing);
+        assert_eq!(scheduler.queues[&session].waiting.len(), 1);
+    }
+
+    #[test]
     fn queue_preserves_order_resume_id_and_settings_through_permission() {
         let temp = tempfile::tempdir().unwrap();
         let store = Store::open(&temp.path().join("db")).unwrap();

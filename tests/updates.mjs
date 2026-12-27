@@ -28,6 +28,8 @@ try {
               if (cmd === "list_projects") return [];
               if (cmd === "update_result")
                 return sessionStorage.done === "yes" ? true : null;
+              if (cmd === "check_update" && window.offline)
+                throw "Sem conexão.";
               if (cmd === "check_update")
                 return window.current
                   ? null
@@ -96,6 +98,21 @@ try {
         await page
           .getByRole("button", { name: "Verificar atualizações" })
           .click();
+        await modal.getByText("BÓRAX atualizado").waitFor();
+        await modal
+          .getByRole("button", { name: "Fechar", exact: true })
+          .click();
+        await page.evaluate(() => {
+          window.offline = true;
+        });
+        await page
+          .getByRole("button", { name: "Verificar atualizações" })
+          .click();
+        await modal.getByText("Sem conexão.").waitFor();
+        await page.evaluate(() => {
+          window.offline = false;
+        });
+        await modal.getByText("Tentar novamente").click();
         await modal.getByText("BÓRAX atualizado").waitFor();
         console.log(engine.name(), theme, "OK");
         await page.close();

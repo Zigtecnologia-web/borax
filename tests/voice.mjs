@@ -161,7 +161,11 @@ try {
         const options = page.locator(".voiceOptions");
         await options.waitFor({ state: "hidden" });
         assert.equal(await options.evaluate((el) => el.offsetHeight), 0);
-        assert.equal(await page.getByRole("switch").count(), 3);
+        // Com a voz desligada, só o controle para habilitá-la permanece acessível.
+        assert.equal(
+          await page.locator(".voiceSettings").getByRole("switch").count(),
+          1,
+        );
         assert.equal(await voice.count(), 0);
         const enable = page.getByRole("switch", { name: "Habilitar voz" });
         await enable.hover();
