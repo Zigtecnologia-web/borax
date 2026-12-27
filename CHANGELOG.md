@@ -1,5 +1,9 @@
 # Histórico
 
+## Em desenvolvimento
+
+- O [README](README.md#instalação-no-macos) explica como instalar a versão Universal no macOS e conferir a arquitetura.
+
 ## 1.4.3 · 27/12/2026
 
 - O aplicativo e o guia passam a consultar as [releases de borax](https://github.com/Zigtecnologia-web/borax/releases).
