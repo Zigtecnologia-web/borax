@@ -157,6 +157,11 @@ struct Version {
     mode: u32,
     stamp: (u64, u64, i64, i64),
 }
+#[cfg(windows)]
+fn read(_: &Dir, _: &Path) -> Result<Option<Version>, String> {
+    Err(CONFLICT.into())
+}
+#[cfg(unix)]
 fn read(dir: &Dir, path: &Path) -> Result<Option<Version>, String> {
     if !eligible(path) {
         return Err(CONFLICT.into());
@@ -189,6 +194,11 @@ pub(crate) struct Snapshot {
     partial: bool,
     started: Option<SystemTime>,
 }
+#[cfg(windows)]
+fn identity(_: &Dir) -> Option<(u64, u64)> {
+    None
+}
+#[cfg(unix)]
 fn identity(dir: &Dir) -> Option<(u64, u64)> {
     dir.dir_metadata().ok().map(|m| (m.dev(), m.ino()))
 }

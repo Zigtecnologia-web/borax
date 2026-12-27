@@ -1,10 +1,11 @@
 pub mod catalog;
 use crate::{files, storage::Store};
 use serde::Serialize;
+#[cfg(unix)]
+use std::os::unix::process::CommandExt;
 use std::{
     collections::{HashMap, VecDeque},
     io::Read,
-    os::unix::process::CommandExt,
     path::{Path, PathBuf},
     process::{Child, Command, Stdio},
     sync::{Arc, Mutex},
@@ -56,20 +57,25 @@ impl Job {
         }
         self.ended = true;
 
-        let group = -(self.child.id() as i32);
-        // Only our own dedicated groups are eligible for group signals.
-        unsafe {
-            libc::kill(group, libc::SIGTERM);
-        }
-        for _ in 0..20 {
-            let _ = self.child.try_wait();
-            if unsafe { libc::kill(group, 0) } != 0 {
-                break;
+        #[cfg(windows)]
+        let _ = self.child.kill();
+        #[cfg(unix)]
+        {
+            let group = -(self.child.id() as i32);
+            // Only our own dedicated groups are eligible for group signals.
+            unsafe {
+                libc::kill(group, libc::SIGTERM);
             }
-            std::thread::sleep(Duration::from_millis(25));
-        }
-        unsafe {
-            libc::kill(group, libc::SIGKILL);
+            for _ in 0..20 {
+                let _ = self.child.try_wait();
+                if unsafe { libc::kill(group, 0) } != 0 {
+                    break;
+                }
+                std::thread::sleep(Duration::from_millis(25));
+            }
+            unsafe {
+                libc::kill(group, libc::SIGKILL);
+            }
         }
         let _ = self.child.wait();
     }
@@ -147,6 +153,11 @@ fn roots(store: &Store) -> Result<Vec<(i64, PathBuf)>, String> {
         .map_err(|_| FAILED)?;
     rows.collect::<Result<_, _>>().map_err(|_| FAILED.into())
 }
+#[cfg(windows)]
+fn listeners(_: &[(i64, PathBuf)]) -> Result<Vec<Listener>, String> {
+    Ok(vec![])
+}
+#[cfg(unix)]
 fn listeners(roots: &[(i64, PathBuf)]) -> Result<Vec<Listener>, String> {
     if roots.is_empty() {
         return Ok(vec![]);
@@ -286,6 +297,7 @@ impl Servers {
             });
         }
         instances.sort_by_key(|j| j.pid);
+        #[cfg(unix)]
         for row in &mut listeners {
             let group = unsafe { libc::getpgid(row.pid) };
             if let Some(job) = jobs.get(&(group as u32)).filter(|j| !j.ended) {
@@ -310,6 +322,11 @@ impl Servers {
         jobs.remove(&pid);
         Ok(())
     }
+    #[cfg(windows)]
+    fn launch(&self, _: catalog::Launch, _: i64, _: String, _: Option<u32>) -> Result<u32, String> {
+        Err("Gerenciamento de grupos de processos indisponível no Windows.".into())
+    }
+    #[cfg(unix)]
     fn launch(
         &self,
         launch: catalog::Launch,

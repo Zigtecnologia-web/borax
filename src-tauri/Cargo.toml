@@ -1,5 +1,7 @@
 [package]
 name = "dev-studio"
+description = "BÓRAX desktop workspace for Claude Code and Codex"
+authors = ["Zigtecnologia-web"]
 version = "1.4.2"
 edition = "2021"
 

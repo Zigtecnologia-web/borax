@@ -1,7 +1,7 @@
 use crate::{agents::process, storage::Store};
 use rusqlite::params;
 use serde::{Deserialize, Serialize};
-use std::{env, os::unix::fs::PermissionsExt, path::PathBuf};
+use std::path::PathBuf;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -94,13 +94,8 @@ impl Config {
         {
             return Err("Informe o nome ou caminho absoluto do executável.".into());
         }
-        let path = env::split_paths(&process::path())
-            .map(|dir| dir.join(exe))
-            .find(|p| {
-                p.metadata()
-                    .is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
-            })
-            .ok_or(if matches!(exe.as_str(), "npx" | "node" | "npm") {
+        let path =
+            process::locate(exe).ok_or(if matches!(exe.as_str(), "npx" | "node" | "npm") {
                 "Node.js não encontrado. Instale pelo site nodejs.org e tente de novo."
             } else {
                 "Executável ausente ou sem permissão de execução."

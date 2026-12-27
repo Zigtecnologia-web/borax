@@ -370,9 +370,15 @@ pub(super) fn needs_node(p: &Path) -> bool {
             .is_some_and(|line| String::from_utf8_lossy(line).contains("node"))
 }
 fn find_in(path: &OsString, name: &str) -> Vec<PathBuf> {
+    #[cfg(windows)]
+    let name = if Path::new(name).extension().is_none() {
+        format!("{name}.exe")
+    } else {
+        name.to_owned()
+    };
     let mut seen = std::collections::HashSet::new();
     env::split_paths(path)
-        .map(|dir| dir.join(name))
+        .map(|dir| dir.join(Path::new(&name)))
         .filter(|p| is_executable(p))
         .filter(|p| seen.insert(p.canonicalize().unwrap_or_else(|_| p.clone())))
         .collect()

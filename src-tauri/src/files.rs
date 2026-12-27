@@ -229,6 +229,11 @@ pub async fn read_file(store: State<'_, Store>, id: i64, path: String) -> Result
 const WRITE_ERROR: &str = "Não foi possível salvar. Verifique as permissões e o espaço em disco.";
 const CONFLICT: &str = "O arquivo mudou no disco. Seu rascunho foi mantido.";
 
+#[cfg(windows)]
+fn save(_: &Dir, _: &Path, _: &str, _: &str) -> Result<(), String> {
+    Err("Edição segura indisponível no Windows.".into())
+}
+#[cfg(unix)]
 fn save(dir: &Dir, path: &Path, original: &str, content: &str) -> Result<(), String> {
     use cap_std::fs::{MetadataExt, OpenOptions, OpenOptionsExt, PermissionsExt};
     use std::io::Write;

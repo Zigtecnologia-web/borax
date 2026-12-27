@@ -216,6 +216,11 @@ pub(super) fn qr(text: &str) -> Result<String, String> {
 
 /// IPv4 privado de uma interface ativa. Wi-Fi e Ethernet (en*) vêm antes de
 /// pontes; túneis de VPN ficam por último.
+#[cfg(windows)]
+fn lan() -> Option<Ipv4Addr> {
+    None
+}
+#[cfg(unix)]
 fn lan() -> Option<Ipv4Addr> {
     let mut found = Vec::new();
     // SAFETY: a lista de getifaddrs é percorrida só até ifa_next nulo e

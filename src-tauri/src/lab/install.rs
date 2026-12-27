@@ -71,6 +71,9 @@ pub fn pick(index: &Value) -> Result<(String, String), String> {
 
 #[tauri::command]
 pub async fn lab_install_browser(progress: Channel<String>) -> Result<(), String> {
+    if !cfg!(target_os = "macos") {
+        return Err("Instalador disponível apenas no macOS.".into());
+    }
     let root = root().ok_or(FAILED)?;
     let client = reqwest::Client::builder().build().map_err(|_| FAILED)?;
     let _ = progress.send("Consultando a versão estável…".into());
@@ -193,6 +196,9 @@ fn macos_major() -> Option<u32> {
 /// Baixa o WebKit mantido pelo Playwright para o cache do BÓRAX.
 #[tauri::command]
 pub async fn lab_install_webkit(progress: Channel<String>) -> Result<(), String> {
+    if !cfg!(target_os = "macos") {
+        return Err("Instalador disponível apenas no macOS.".into());
+    }
     let root = PathBuf::from(std::env::var_os("HOME").ok_or(WEBKIT_FAILED)?)
         .join("Library/Caches/BORAX/webkit");
     let (revision, url) = macos_major()

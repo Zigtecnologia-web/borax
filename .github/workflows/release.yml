@@ -29,6 +29,7 @@ jobs:
   build:
     needs: verify
     if: needs.verify.outputs.eligible == 'true'
+    name: Pacote ${{ matrix.bundle }}
     strategy:
       fail-fast: false
       matrix:

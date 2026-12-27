@@ -2,8 +2,6 @@ use super::{Message, CLOSED};
 use serde_json::{json, Value};
 use std::{
     io::{self, BufRead, BufReader, Read, Write},
-    os::fd::OwnedFd,
-    os::unix::{net::UnixStream, process::CommandExt},
     path::{Path, PathBuf},
     process::{Child, Command, Stdio},
     sync::mpsc::SyncSender,
@@ -11,6 +9,11 @@ use std::{
     time::Duration,
 };
 
+#[cfg(unix)]
+use std::os::{
+    fd::OwnedFd,
+    unix::{net::UnixStream, process::CommandExt},
+};
 pub(super) fn executable() -> Option<PathBuf> {
     let home = PathBuf::from(std::env::var_os("HOME")?);
     let cache = home.join("Library/Caches/ms-playwright");
@@ -57,12 +60,31 @@ pub(super) fn executable() -> Option<PathBuf> {
 
 /// Processo de navegador dedicado, com o protocolo em JSON separado por NUL
 /// nos descritores 3 e 4. Morre com todo o grupo de processos.
+#[cfg(windows)]
+pub(super) enum Pipe {}
+#[cfg(windows)]
+impl Pipe {
+    pub(super) fn launch(
+        _: &Path,
+        _: impl FnOnce(&Path) -> Vec<String>,
+        _: &[(&str, String)],
+        _: SyncSender<Message>,
+        _: &'static str,
+    ) -> Result<Self, String> {
+        Err("O Device Lab requer descritores Unix.".into())
+    }
+    pub(super) fn write(&mut self, _: &Value) -> Result<(), String> {
+        match *self {}
+    }
+}
+#[cfg(unix)]
 pub(super) struct Pipe {
     child: Child,
     _profile: tempfile::TempDir,
     pipe: UnixStream,
 }
 
+#[cfg(unix)]
 impl Pipe {
     /// `args` recebe a pasta temporária do perfil, que também é o HOME.
     pub(super) fn launch(
@@ -137,6 +159,7 @@ impl Pipe {
         self.pipe.write_all(&bytes).map_err(|_| CLOSED.into())
     }
 }
+#[cfg(unix)]
 impl Drop for Pipe {
     fn drop(&mut self) {
         let _ = self.pipe.shutdown(std::net::Shutdown::Both);

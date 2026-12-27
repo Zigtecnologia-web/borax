@@ -45,6 +45,7 @@ impl Tab {
         shell: PathBuf,
     ) -> Result<(Self, Reader), String> {
         let mut command = CommandBuilder::new(shell);
+        #[cfg(unix)]
         command.arg("-i");
         command.cwd(cwd);
         command.env("PATH", crate::agents::process::path());
@@ -150,10 +151,22 @@ pub async fn start_terminal(
     let dimensions = size(cols, rows)?;
     let (tab, reader) = tauri::async_runtime::spawn_blocking(move || {
         let cwd = files::directory(&base, &path)?;
+        #[cfg(windows)]
+        let shell = std::env::var_os("COMSPEC")
+            .map(PathBuf::from)
+            .filter(|p| p.is_absolute() && p.is_file())
+            .ok_or(FAILURE)?;
+        #[cfg(unix)]
         let shell = std::env::var_os("SHELL")
             .map(PathBuf::from)
             .filter(|p| p.is_absolute() && p.is_file())
-            .unwrap_or_else(|| PathBuf::from("/bin/zsh"));
+            .unwrap_or_else(|| {
+                PathBuf::from(if cfg!(target_os = "macos") {
+                    "/bin/zsh"
+                } else {
+                    "/bin/sh"
+                })
+            });
         Tab::launch(project, &cwd, dimensions, shell)
     })
     .await
