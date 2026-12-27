@@ -3,7 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 version=$(node -p "require('./package.json').version")
 export CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-4}"
-npm run tauri build -- --target universal-apple-darwin --bundles app
+npm run tauri build -- --target universal-apple-darwin --bundles app -- --locked
 app="src-tauri/target/universal-apple-darwin/release/bundle/macos/BÓRAX.app"
 lipo "$app/Contents/MacOS/dev-studio" -verify_arch arm64 x86_64
 codesign --force --deep --sign - "$app"

@@ -6,8 +6,8 @@ use super::{
 use rmcp::{model::*, service::RequestContext, RoleServer, ServerHandler, ServiceExt};
 use serde_json::{json, Value};
 #[cfg(unix)]
-use std::{io, os::unix::net::UnixStream};
-use std::{path::Path, process::Command};
+use std::os::unix::net::UnixStream;
+use std::{io, path::Path, process::Command};
 use tauri::{Emitter, Manager as _};
 use tokio::sync::watch;
 
