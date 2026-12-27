@@ -6,17 +6,23 @@ import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const read = (file) => readFileSync(resolve(root, file), "utf8");
-const guide = read("README.md");
+const readme = read("README.md");
+const guide = read("docs/GUIA.md");
+assert.equal(readme.match(/<img /g)?.length, 1);
+assert.ok(readme.includes('src="docs/preview/borax-bori.svg"'));
+assert.ok(existsSync(resolve(root, "docs/preview/borax-bori.svg")));
+assert.match(readme, /^https:\/\/github\.com\/user-attachments\/assets\/[a-f0-9-]{36}$/m);
+assert.ok(read(".gitignore").split("\n").includes("/video/"));
 const spec = read("docs/SPEC.md");
 const { version } = JSON.parse(read("package.json"));
-assert.ok(guide.startsWith(`# BÓRAX · ${version}\n`), "Versão no README");
+assert.ok(guide.startsWith(`# BÓRAX · ${version}\n`), "Versão no guia");
 assert.ok(spec.includes(`código ${version} `), "Versão na especificação");
 
 const migrations = readdirSync(resolve(root, "src-tauri/migrations"))
   .filter((name) => /^\d+\.sql$/.test(name))
   .map((name) => parseInt(name, 10));
 const schema = Math.max(...migrations);
-for (const file of ["README.md", "ARCHITECTURE.md"]) {
+for (const file of ["docs/GUIA.md", "ARCHITECTURE.md"]) {
   assert.ok(read(file).includes(`esquema atual é o ${schema}.`), file);
 }
 
@@ -37,6 +43,7 @@ assert.deepEqual(
 
 for (const file of [
   "README.md",
+  "docs/GUIA.md",
   "ARCHITECTURE.md",
   "ROADMAP.md",
   "CHANGELOG.md",

@@ -2,6 +2,8 @@
 
 ## Em desenvolvimento
 
+- O README apresenta o BÓRAX com o Bori e a demonstração em vídeo. O [guia completo](docs/GUIA.md) reúne as instruções de uso.
+
 - [Releases pelo GitHub Actions](docs/adr/096-releases.md) com DMG universal, instalador Windows x64, pacote Debian amd64 e somas SHA-256 para novas tags da master.
 
 - Página do projeto: uma pasta com repositórios Git só nas subpastas (por exemplo `api/` e `front/`) mostrava "Sem repositório Git". Agora a página mostra a branch, as alterações e o último commit de cada repositório, e procura o CI nas mesmas subpastas.
@@ -144,7 +146,7 @@
 
 - Removida a integração OpenCode do Terminal e do MCP. As permissões de Claude Code, Codex CLI e Inspector continuam independentes. Veja a [ADR 051](docs/adr/051-perfis-mcp.md).
 
-- Vídeo de apresentação do BÓRAX em [video](video/producao/README.md), com exemplo ilustrativo, trilha original, capa e legenda para publicação.
+- Vídeo de apresentação do BÓRAX, com exemplo ilustrativo, trilha original, capa e legenda para publicação.
 
 - O botão **Planejar**, opcional e por conversa, pede ao agente um plano sem alterar arquivos. O plano aparece num cartão editável, e **Aprovar e executar** envia a versão aprovada como nova mensagem. O esquema 12 marca os turnos de planejamento. Veja a [ADR 050](docs/adr/050-plano-opcional.md).
 
@@ -152,7 +154,7 @@
 
 - A Central de Alterações marca como **Autoria incerta** os arquivos alterados no turno sem edição registrada pelo agente. Revisões anteriores não recebem a marca.
 
-- Atualizamos o [guia de uso](README.md) e a [especificação funcional](docs/SPEC.md) com as telas, os limites e os fluxos do BÓRAX. A [proposta inicial do Dev Studio](docs/SPEC-v1.md) continua disponível para consulta.
+- Atualizamos o [guia de uso](docs/GUIA.md) e a [especificação funcional](docs/SPEC.md) com as telas, os limites e os fluxos do BÓRAX. A [proposta inicial do Dev Studio](docs/SPEC-v1.md) continua disponível para consulta.
 
 - Em Conversas, os nomes e caminhos ficam alinhados ao lado das pastas. Os itens ganham cantos arredondados ao passar o mouse e há mais espaço antes dos botões de projeto.
 

@@ -26,7 +26,7 @@ scripts/package-macos.sh
 
 ## Conferência da documentação
 
-Execute `node tests/docs.mjs` na raiz. O teste compara a versão do guia e da [especificação](docs/SPEC.md) com package.json, o esquema com a última migração e a tabela de páginas com o menu de App.tsx. Também verifica links locais nos guias principais. Para mudanças de comportamento, confira a tela e o comando Rust correspondente. A [especificação original](docs/SPEC-v1.md) permanece como registro histórico.
+Execute `node tests/docs.mjs` na raiz. O teste compara a versão do [guia](docs/GUIA.md) e da [especificação](docs/SPEC.md) com package.json, o esquema com a última migração e a tabela de páginas com o menu de App.tsx. Também verifica links locais nos guias principais. Para mudanças de comportamento, confira a tela e o comando Rust correspondente. A [especificação original](docs/SPEC-v1.md) permanece como registro histórico.
 
 ## Teste manual
 
@@ -232,7 +232,7 @@ A migração para o esquema 11 preserva studio.v10.sqlite3 ao abrir uma base 10 
 
 ## Releases pelo GitHub Actions
 
-O [workflow](.github/workflows/release.yml) aceita qualquer nome de tag nova que aponte para o histórico da master. Confira a [ADR 096](docs/adr/096-releases.md) para os formatos e limites. A versão interna vem do projeto. Antes de marcar uma versão, alinhe package.json, package-lock.json, src-tauri/Cargo.toml, src-tauri/Cargo.lock, src-tauri/tauri.conf.json e a documentação.
+O [workflow](.github/workflows/release.yml) aceita qualquer nome de tag nova que aponte para o histórico da master. Confira a [ADR 096](docs/adr/096-releases.md) para os formatos e limites. A versão interna vem do projeto. Antes de marcar uma versão, alinhe package.json, package-lock.json, src-tauri/Cargo.toml, src-tauri/Cargo.lock, src-tauri/tauri.conf.json, docs/GUIA.md e docs/SPEC.md.
 
 Execute `bash tests/release.sh` para testar a ancestralidade em um repositório temporário. Use `ruby tests/release-publish.rb` para simular o envio e validar as somas. Para gerar pacotes de teste, use `gh workflow run release.yml --ref master` e confira os artefatos em Actions. A execução manual não publica.
 

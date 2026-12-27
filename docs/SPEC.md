@@ -1,6 +1,6 @@
 # BÓRAX · Especificação funcional
 
-Referência do código 1.4.2 em 21/12/2026, para macOS. A versão identifica a árvore de desenvolvimento. Consulte o [guia de uso](../README.md) para instalação e operação, a [arquitetura](../ARCHITECTURE.md) para os contratos internos e o [roteiro de testes](../DEVELOPMENT.md) para reproduzir as verificações.
+Referência do código 1.4.2 em 21/12/2026, para macOS. A versão identifica a árvore de desenvolvimento. Consulte o [guia de uso](GUIA.md) para instalação e operação, a [arquitetura](../ARCHITECTURE.md) para os contratos internos e o [roteiro de testes](../DEVELOPMENT.md) para reproduzir as verificações.
 
 A [especificação original do Dev Studio](SPEC-v1.md) registra a intenção inicial. O [histórico de entregas](../ROADMAP.md) e os [planos de produto](PLANO-PRODUTO.md) incluem propostas e resultados de versões anteriores.
 
@@ -45,7 +45,7 @@ Um projeto corresponde a uma pasta local. É possível cadastrar uma pasta exist
 4. Trocar o modelo vale para o próximo envio. Trocar o agente e enviar cria outra sessão na mesma pasta, sem transferir a conversa anterior. Cada agente tem suas próprias preferências de modelo e permissão, compartilhadas entre projetos.
 5. A pessoa pode renomear, encerrar e reabrir conversas. A retomada depende do identificador e do histórico mantidos pelo CLI. Após reinício, turnos incompletos ficam interrompidos e exigem nova ação da pessoa.
 
-O chat aceita texto, código, imagens e [documentos](adr/067-documentos-no-chat.md) XLSX, XLS, ODS, CSV, DOCX, PPTX e PDF. Uma seleção mista preserva os arquivos válidos. Após o envio, [o chat exibe a pergunta e os nomes dos documentos](adr/068-anexos-enviados.md), inclusive ao reabrir a conversa. O [guia de conversa](../README.md#como-conversar) detalha os formatos e limites. O ditado insere texto no rascunho. A leitura por voz pode anunciar resumos, perguntas e avisos. A apresentação de Markdown inclui tabelas, fórmulas, [diagramas Mermaid](adr/090-diagramas-mermaid.md) com zoom e exportação, [páginas mostradas pelo agente](adr/091-paginas-show-page.md) e blocos de código com cópia, numeração e quebra de linha.
+O chat aceita texto, código, imagens e [documentos](adr/067-documentos-no-chat.md) XLSX, XLS, ODS, CSV, DOCX, PPTX e PDF. Uma seleção mista preserva os arquivos válidos. Após o envio, [o chat exibe a pergunta e os nomes dos documentos](adr/068-anexos-enviados.md), inclusive ao reabrir a conversa. O [guia de conversa](GUIA.md#como-conversar) detalha os formatos e limites. O ditado insere texto no rascunho. A leitura por voz pode anunciar resumos, perguntas e avisos. A apresentação de Markdown inclui tabelas, fórmulas, [diagramas Mermaid](adr/090-diagramas-mermaid.md) com zoom e exportação, [páginas mostradas pelo agente](adr/091-paginas-show-page.md) e blocos de código com cópia, numeração e quebra de linha.
 
 Ao fim de cada novo turno, a [galeria da resposta](adr/059-imagens-respostas.md) mostra imagens recebidas ou referenciadas localmente. Clique para ampliar, pressione 0 para voltar ao enquadramento inicial e Esc para fechar. Use [Baixar](adr/060-baixar-imagem.md) na galeria ou na janela ampliada para salvar a imagem original.
 
