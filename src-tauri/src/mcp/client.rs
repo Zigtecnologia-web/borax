@@ -3,10 +3,7 @@ use crate::agents::process;
 use rmcp::{
     model::ProtocolVersion,
     service::RunningService,
-    transport::child_process::{
-        process_wrap::tokio::{CommandWrap, ProcessGroup},
-        TokioChildProcess,
-    },
+    transport::child_process::{process_wrap::tokio::CommandWrap, TokioChildProcess},
     ClientLifecycleMode, ClientServiceExt, RoleClient,
 };
 use serde::Serialize;
@@ -237,7 +234,10 @@ pub async fn run(
                 cmd.env("HOME", home);
             }
         });
-        cmd.wrap(ProcessGroup::leader());
+        #[cfg(unix)]
+        cmd.wrap(rmcp::transport::child_process::process_wrap::tokio::ProcessGroup::leader());
+        #[cfg(windows)]
+        cmd.wrap(rmcp::transport::child_process::process_wrap::tokio::JobObject);
         let (io, stderr) = TokioChildProcess::builder(cmd)
             .stderr(Stdio::piped())
             .max_line_length(2 * 1024 * 1024)

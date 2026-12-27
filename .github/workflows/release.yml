@@ -19,6 +19,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - run: bash tests/release.sh
+      - run: ruby tests/release-publish.rb
       - id: branch
         run: |
           if git merge-base --is-ancestor HEAD refs/remotes/origin/master; then
@@ -93,5 +94,13 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           cd packages
+          for ext in dmg exe deb; do
+            files=(./*."$ext")
+            [[ ${#files[@]} == 1 && -s "${files[0]}" ]] || exit 1
+          done
+          dmg=(./*.dmg)
+          base=${dmg[0]%-universal.dmg}
+          mv ./*.exe "$base-windows-x64.exe"
+          mv ./*.deb "$base-linux-amd64.deb"
           sha256sum ./*.dmg ./*.exe ./*.deb > SHA256SUMS
           gh release create --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes --title "BÓRAX $TAG" -- "$TAG" ./*

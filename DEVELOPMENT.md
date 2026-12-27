@@ -234,7 +234,7 @@ A migração para o esquema 11 preserva studio.v10.sqlite3 ao abrir uma base 10 
 
 O [workflow](.github/workflows/release.yml) aceita qualquer nome de tag nova que aponte para o histórico da master. Confira a [ADR 096](docs/adr/096-releases.md) para os formatos e limites. A versão interna vem do projeto. Antes de marcar uma versão, alinhe package.json, package-lock.json, src-tauri/Cargo.toml, src-tauri/Cargo.lock, src-tauri/tauri.conf.json e a documentação.
 
-Execute `bash tests/release.sh` para testar a ancestralidade em um repositório temporário. Para gerar pacotes de teste, use `gh workflow run release.yml --ref master` e confira os artefatos em Actions. A execução manual não publica.
+Execute `bash tests/release.sh` para testar a ancestralidade em um repositório temporário. Use `ruby tests/release-publish.rb` para simular o envio e validar as somas. Para gerar pacotes de teste, use `gh workflow run release.yml --ref master` e confira os artefatos em Actions. A execução manual não publica.
 
 Para publicar, atualize a master, confira o commit e envie apenas a tag desejada. Exemplo para uma árvore na versão 1.4.2.
 
