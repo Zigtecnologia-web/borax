@@ -2,7 +2,7 @@
 
 Aplicativo para conversar com Claude Code e OpenAI Codex em projetos locais.
 
-[Releases](https://github.com/Zigtecnologia-web/b-rax/releases) · macOS universal (.dmg), Windows x64 (.exe) e Linux Debian/Ubuntu amd64 (.deb). O macOS é a plataforma de referência. Windows e Linux são experimentais. Consulte as [limitações por plataforma](adr/096-releases.md#limites) e o [guia de publicação](../DEVELOPMENT.md#releases-pelo-github-actions).
+[Releases](https://github.com/Zigtecnologia-web/borax/releases) · macOS universal (.dmg), Windows x64 (.exe) e Linux Debian/Ubuntu amd64 (.deb). O macOS é a plataforma de referência. Windows e Linux são experimentais. Consulte as [limitações por plataforma](adr/096-releases.md#limites) e o [guia de publicação](../DEVELOPMENT.md#releases-pelo-github-actions).
 
 **Para conversar, selecione uma pasta.** Se ela já existe, use **Abrir projeto existente**. Você pode fazer perguntas sem criar uma pasta nova ou inicializar o Git. O chat sempre pertence a um projeto.
 

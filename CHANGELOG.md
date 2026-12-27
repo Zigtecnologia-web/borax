@@ -1,6 +1,8 @@
 # Histórico
 
-## Em desenvolvimento
+## 1.4.3 · 27/12/2026
+
+- O aplicativo e o guia passam a consultar as [releases de borax](https://github.com/Zigtecnologia-web/borax/releases).
 
 - [Atualizações assinadas](docs/adr/097-atualizacoes.md) na distribuição 1.4.3. O cabeçalho avisa sobre novas versões, acompanha o download e confirma a instalação depois de reiniciar.
 

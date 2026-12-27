@@ -10,7 +10,7 @@ use std::{
 use tauri::{ipc::Channel, AppHandle, Manager, WebviewWindow};
 use tauri_plugin_updater::{Update, UpdaterExt};
 
-const BASE: &str = "https://github.com/Zigtecnologia-web/b-rax/releases/";
+const BASE: &str = "https://github.com/Zigtecnologia-web/borax/releases/";
 const CHECK: &str =
     "Não foi possível consultar as atualizações. Confira a conexão e tente novamente.";
 const INVALID: &str = "Não foi possível validar a atualização. A instalação foi cancelada.";
@@ -315,13 +315,23 @@ pub async fn install_update(
 mod tests {
     use super::*;
     #[test]
+    fn release_endpoint_matches_the_repository() {
+        let config: serde_json::Value =
+            serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
+        assert_eq!(BASE, "https://github.com/Zigtecnologia-web/borax/releases/");
+        assert_eq!(
+            config["plugins"]["updater"]["endpoints"][0],
+            format!("{BASE}latest/download/latest.json")
+        );
+    }
+    #[test]
     fn restrict_assets_to_our_release() {
         let url = format!("{BASE}download/v2.0.0/BORAX-2.0.0-windows-x64.exe");
         assert!(official(&url.parse().unwrap(), "2.0.0"));
         for invalid in [
             url.replace("https:", "http:"),
             url.replace("github.com", "github.com.example.org"),
-            url.replace("b-rax", "other"),
+            url.replace("borax", "other"),
             url.replace("2.0.0", "1.0.0"),
             format!("{url}?redirect"),
         ] {
