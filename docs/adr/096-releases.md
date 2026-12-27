@@ -4,7 +4,7 @@
 
 Uma tag identifica um commit e não guarda a branch em que foi criada. Aceitamos tags novas, leves ou anotadas, cujo commit seja ancestral ou a ponta de `origin/master`. O checkout traz o histórico completo. O modo manual serve para conferir os pacotes sem criar uma release.
 
-A matriz compila o DMG universal do script local, o instalador NSIS x64 e o pacote Debian amd64. A compilação tem acesso de leitura. Só o job de publicação recebe escrita, após sucesso dos três pacotes. Ele baixa os artefatos da própria execução, calcula SHA-256 e cria a release para a tag existente.
+A matriz compila o DMG universal do script local, o instalador NSIS x64 e o pacote Debian amd64. O pacote Debian usa o identificador ASCII `borax` e conserva BÓRAX no menu. A compilação tem acesso de leitura. Só o job de publicação recebe escrita, após sucesso dos três pacotes. Ele baixa os artefatos da própria execução, calcula SHA-256 e cria a release para a tag existente.
 
 ## Limites
 

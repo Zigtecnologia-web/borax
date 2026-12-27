@@ -69,7 +69,9 @@ jobs:
       - run: npm ci
       - if: runner.os == 'macOS'
         run: scripts/package-macos.sh
-      - if: runner.os != 'macOS'
+      - if: runner.os == 'Linux'
+        run: scripts/package-linux.sh
+      - if: runner.os == 'Windows'
         run: npm run tauri build -- --ci --bundles ${{ matrix.bundle }} -- --locked
       - uses: actions/upload-artifact@v4
         with:
