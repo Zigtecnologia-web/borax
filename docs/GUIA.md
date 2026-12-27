@@ -1,4 +1,4 @@
-# BÓRAX · 1.4.2
+# BÓRAX · 1.4.3
 
 Aplicativo para conversar com Claude Code e OpenAI Codex em projetos locais.
 
@@ -8,6 +8,12 @@ Aplicativo para conversar com Claude Code e OpenAI Codex em projetos locais.
 
 [Primeiros passos](#primeiros-passos) · [Conversas](#como-conversar) · [Revisão](#revisar-o-que-mudou) · [Mapa das telas](SPEC.md#navegação-e-escopo) · [Desenvolvimento](../DEVELOPMENT.md)
 
+## Atualizar o BÓRAX
+
+Ao lado da voz, a seta para baixo ganha um ponto quando há uma versão nova. Clique para conferir as novidades. Salve seu trabalho e selecione **Baixar e instalar**. A janela acompanha o download, a verificação e a instalação. O aplicativo reinicia e confirma **Instalação concluída** quando a nova versão abre.
+
+Instale a edição de distribuição 1.4.3 ou posterior uma vez para receber as próximas atualizações. No macOS, abra a cópia em Aplicativos. No Linux, autorize o instalador pelo sistema. O BÓRAX Local mantém seu perfil separado.
+
 ## Tarefas por projeto
 
 Abra **Workspace → Tarefas**, escolha uma pasta e clique em **Nova tarefa**. Em **Preparar conversa**, revise a mensagem, o agente, o modelo e as permissões. O vínculo é criado ao enviar. A lista permite concluir tarefas locais. Em histórias e subtarefas do Jira, o status vem da última consulta. Use **Consultar e publicar** para revisar uma mudança no Jira. Para consultar o Jira, use o botão **Jira** com uma conexão MCP compatível do BÓRAX. Veja a [prévia com dados simulados](preview/tarefas.png).
@@ -16,7 +22,7 @@ Abra **Workspace → Tarefas**, escolha uma pasta e clique em **Nova tarefa**. E
 
 Se você usa a variante **BÓRAX Local**, abra sempre a cópia de `~/Applications`. Ela usa o mesmo histórico da prévia BÓRAX Fila. Encerre a prévia antes de abrir a instalação local. O macOS pode pedir acesso a Documentos na primeira utilização de um projeto dessa pasta.
 
-A versão 1.4.2 identifica o código deste projeto, incluindo mudanças em desenvolvimento. Não há pacote universal gerado em `releases/`. Use `scripts/package-macos.sh` para criar um. Para experimentar o código atual, siga as [instruções de desenvolvimento](#executar-em-desenvolvimento).
+A versão 1.4.3 identifica o código deste projeto, incluindo mudanças em desenvolvimento. Não há pacote universal gerado em `releases/`. Use `scripts/package-macos.sh` para criar um. Para experimentar o código atual, siga as [instruções de desenvolvimento](#executar-em-desenvolvimento).
 
 Conclua as tarefas e encerre o app com ⌘Q antes de trocar de versão. Evite abrir uma versão antiga no perfil já migrado. O BÓRAX não se atualiza automaticamente. Os botões de atualização em **Agentes** atualizam os CLIs.
 

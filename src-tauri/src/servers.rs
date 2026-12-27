@@ -263,6 +263,12 @@ fn free_port(base: u16, jobs: &HashMap<u32, Job>) -> Result<u16, String> {
         .ok_or_else(|| "Nenhuma porta local disponível.".into())
 }
 impl Servers {
+    pub fn busy(&self) -> bool {
+        self.0
+            .lock()
+            .is_ok_and(|mut jobs| jobs.values_mut().any(Job::running))
+    }
+
     pub fn stop_all(&self) {
         self.0.lock().unwrap().clear()
     }

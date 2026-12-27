@@ -122,6 +122,10 @@ impl Drop for Tab {
     }
 }
 impl Terminals {
+    pub fn busy(&self) -> bool {
+        self.0.lock().is_ok_and(|tabs| !tabs.is_empty())
+    }
+
     fn remove(&self, id: u32) {
         let tab = self.0.lock().ok().and_then(|mut map| map.remove(&id));
         drop(tab)

@@ -18,6 +18,7 @@ mod servers;
 mod storage;
 mod tasks;
 mod terminal;
+mod updates;
 mod voice;
 use storage::{Preferences, Store};
 use tauri::{Manager, State};
@@ -97,6 +98,8 @@ fn main() {
         return;
     }
     tauri::Builder::default()
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .manage(updates::Updates::default())
         .manage(EditorDirty::default())
         .manage(pages::Checks::default())
         .register_uri_scheme_protocol(pages::SCHEME, |ctx, request| {
@@ -141,7 +144,7 @@ fn main() {
         })
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
-                if window.label() == "main" && protect_draft(window.app_handle()) {
+                if window.label() == "main" && (window.state::<updates::Updates>().installing() || protect_draft(window.app_handle())) {
                     api.prevent_close();
                 }
             }
@@ -220,6 +223,9 @@ fn main() {
             chat::reply_turn,
             chat::cancel_turn,
             chat::set_turn_mode,
+            updates::update_result,
+            updates::check_update,
+            updates::install_update,
             get_preferences,
             save_preferences,
             voice::voice_status,
@@ -256,19 +262,24 @@ fn main() {
         .expect("Falha ao iniciar o BÓRAX")
         .run(|app, event| {
             if let tauri::RunEvent::ExitRequested { ref api, .. } = event {
-                if protect_draft(app) {
+                if app.state::<updates::Updates>().installing() || protect_draft(app) {
                     api.prevent_exit();
                 }
             }
             if matches!(event, tauri::RunEvent::Exit) {
-                app.state::<voice::Voice>().shutdown();
-                app.state::<dictation::Microphone>().cancel();
-                app.state::<mcp::Manager>().stop_all();
-                app.state::<chat::Jobs>().stop_all();
-                app.state::<lab::Lab>().stop(None);
-                app.state::<lab::share::Share>().stop();
-                app.state::<terminal::Terminals>().stop_all();
-                app.state::<servers::Servers>().stop_all();
+                shutdown(app);
             }
         });
+}
+
+fn shutdown(app: &tauri::AppHandle) {
+    app.state::<voice::Voice>().shutdown();
+    app.state::<dictation::Microphone>().cancel();
+    app.state::<mcp::Manager>().stop_all();
+    app.state::<chat::Jobs>().stop_all();
+    app.state::<lab::Lab>().stop(None);
+    app.state::<lab::share::Share>().stop();
+    app.state::<terminal::Terminals>().stop_all();
+    app.state::<servers::Servers>().stop_all();
+    let _ = app.state::<std::fs::File>().unlock();
 }

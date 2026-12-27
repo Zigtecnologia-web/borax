@@ -17,3 +17,5 @@ dmg="releases/BORAX-$version-universal.dmg"
 hdiutil create -volname "BÓRAX" -srcfolder "$stage" -format UDZO -ov "$dmg"
 hdiutil verify "$dmg"
 (cd releases && shasum -a 256 "$(basename "$dmg")" > "$(basename "$dmg").sha256")
+# O atualizador do Tauri recebe o .app completo já assinado, sem o DMG.
+COPYFILE_DISABLE=1 tar -czf "releases/BORAX-$version-universal.app.tar.gz" -C "$(dirname "$app")" "$(basename "$app")"

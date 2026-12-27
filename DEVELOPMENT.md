@@ -232,17 +232,19 @@ A migração para o esquema 11 preserva studio.v10.sqlite3 ao abrir uma base 10 
 
 ## Releases pelo GitHub Actions
 
-O [workflow](.github/workflows/release.yml) aceita qualquer nome de tag nova que aponte para o histórico da master. Confira a [ADR 096](docs/adr/096-releases.md) para os formatos e limites. A versão interna vem do projeto. Antes de marcar uma versão, alinhe package.json, package-lock.json, src-tauri/Cargo.toml, src-tauri/Cargo.lock, src-tauri/tauri.conf.json, docs/GUIA.md e docs/SPEC.md.
+O [workflow](.github/workflows/release.yml) aceita qualquer nome de tag nova que aponte para o histórico da master. Confira a [ADR 096](docs/adr/096-releases.md) para os formatos e limites. Tags estáveis como `v1.4.4` e `1.4.4` definem a versão do aplicativo e do manifesto na cópia do runner. Outros nomes mantêm a versão do projeto. Para oferecer a atualização, use um número superior ao instalado e atualize [as notas](docs/RELEASE.md). Antes de marcar uma versão, alinhe package.json, package-lock.json, src-tauri/Cargo.toml, src-tauri/Cargo.lock, src-tauri/tauri.conf.json, docs/GUIA.md e docs/SPEC.md.
 
 Execute `bash tests/release.sh` para testar a ancestralidade em um repositório temporário. Use `ruby tests/release-publish.rb` para simular o envio e validar as somas. Para gerar pacotes de teste, use `gh workflow run release.yml --ref master` e confira os artefatos em Actions. A execução manual não publica.
 
-Para publicar, atualize a master, confira o commit e envie apenas a tag desejada. Exemplo para uma árvore na versão 1.4.2.
+Para publicar, atualize a master, confira o commit e envie apenas a tag desejada. Exemplo para uma árvore na versão 1.4.3.
 
 ```sh
 git switch master
 git pull --ff-only origin master
-git tag -a v1.4.2 -m "BÓRAX 1.4.2"
-git push origin refs/tags/v1.4.2
+git tag -a v1.4.3 -m "BÓRAX 1.4.3"
+git push origin refs/tags/v1.4.3
 ```
 
-Baixe os três instaladores e SHA256SUMS da mesma release para conferir os arquivos com `shasum -a 256 -c SHA256SUMS`.
+O [atualizador](docs/adr/097-atualizacoes.md) usa o segredo BORAX_UPDATER_PRIVATE_KEY no job de assinatura das tags. Execute `node tests/updates.mjs` após o build para testar o IPC simulado em Chromium e WebKit. No macOS, `cargo test --locked --manifest-path src-tauri/Cargo.toml updates::` usa o CLI Tauri local para assinar um pacote descartável e trocar uma aplicação de teste. A suíte não altera a instalação em uso.
+
+Baixe os três instaladores, o .app.tar.gz, latest.json e SHA256SUMS da mesma release para conferir os arquivos com `shasum -a 256 -c SHA256SUMS`.

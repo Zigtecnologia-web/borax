@@ -103,6 +103,10 @@ impl Session {
     }
 }
 impl Lab {
+    pub fn busy(&self) -> bool {
+        self.0.lock().is_ok_and(|sessions| !sessions.is_empty())
+    }
+
     pub fn stop(&self, id: Option<u32>) {
         let stopped: Vec<Session> = match self.0.lock() {
             Ok(mut guard) => {

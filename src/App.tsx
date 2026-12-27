@@ -1,3 +1,5 @@
+import { version } from "../package.json";
+import { UpdateControl } from "./UpdateControl";
 import { syncJira } from "./TaskJira";
 import { Tasks } from "./Tasks";
 import { SettingsSwitch } from "./SettingsSwitch";
@@ -455,6 +457,7 @@ export function App() {
                 <option>Configurações</option>
               </select>
             )}
+            <UpdateControl />
             <VoiceControl
               voice={voice}
               openSettings={() => navigate("Configurações")}
@@ -674,7 +677,7 @@ export function App() {
         )}
         <footer>
           <i className="statusMark" aria-hidden="true" /> Ambiente local{" "}
-          <span>BÓRAX · v1.4.2</span>
+          <span>BÓRAX · v{version}</span>
         </footer>
       </ReadingActionsContext.Provider>
     </div>

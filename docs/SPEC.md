@@ -1,6 +1,6 @@
 # BÓRAX · Especificação funcional
 
-Referência do código 1.4.2 em 21/12/2026, para macOS. A versão identifica a árvore de desenvolvimento. Consulte o [guia de uso](GUIA.md) para instalação e operação, a [arquitetura](../ARCHITECTURE.md) para os contratos internos e o [roteiro de testes](../DEVELOPMENT.md) para reproduzir as verificações.
+Referência do código 1.4.3 em 21/12/2026, para macOS. A versão identifica a árvore de desenvolvimento. Consulte o [guia de uso](GUIA.md) para instalação e operação, a [arquitetura](../ARCHITECTURE.md) para os contratos internos e o [roteiro de testes](../DEVELOPMENT.md) para reproduzir as verificações.
 
 A [especificação original do Dev Studio](SPEC-v1.md) registra a intenção inicial. O [histórico de entregas](../ROADMAP.md) e os [planos de produto](PLANO-PRODUTO.md) incluem propostas e resultados de versões anteriores.
 
@@ -22,6 +22,8 @@ A janela principal abre em **Início**. A barra lateral agrupa as páginas abaix
 | Configurações | Configurações | Controla tema, visibilidade de Alterações e do Bori, uso de chaves exportadas pelo shell e voz. |
 
 O painel **Contexto** reúne **Arquivos**, **Git**, **Alterações** e **Atividade**. O Device Lab usa esse espaço para ajustes de emulação e o Docker Monitor para detalhes do container. Em **Dispositivo → Moldura**, escolha Realista (padrão), Minimalista ou Somente tela. As cores disponíveis variam por modelo e a escolha vale para a janela destacada. As confirmações de captura e gravação oferecem [Incluir moldura do dispositivo](adr/061-exportar-moldura.md), desmarcado por padrão. A [aparência](adr/053-molduras-device-lab.md) não modifica a página emulada. A visibilidade e a largura dos painéis são preferências locais.
+
+O botão de [atualizações](adr/097-atualizacoes.md) fica junto à voz, indica uma versão disponível e abre detalhes, progresso e confirmação após o reinício.
 
 ## Central de tarefas
 

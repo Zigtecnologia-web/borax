@@ -302,6 +302,19 @@ impl Scheduler {
 }
 
 impl Jobs {
+    pub fn updating(&self, active: bool) -> Result<(), String> {
+        let mut jobs = self.lock()?;
+        if active
+            && (jobs.closing
+                || !jobs.controls.is_empty()
+                || jobs.queues.values().any(|q| !q.waiting.is_empty()))
+        {
+            return Err("Aguarde o fim das conversas em execução e das mensagens na fila.".into());
+        }
+        jobs.closing = active;
+        Ok(())
+    }
+
     fn lock(&self) -> Result<std::sync::MutexGuard<'_, Scheduler>, String> {
         self.0.lock().map_err(|_| "Controle indisponível.".into())
     }

@@ -2,6 +2,8 @@
 
 ## Em desenvolvimento
 
+- [Atualizações assinadas](docs/adr/097-atualizacoes.md) na distribuição 1.4.3. O cabeçalho avisa sobre novas versões, acompanha o download e confirma a instalação depois de reiniciar.
+
 - O README apresenta o BÓRAX com o Bori e a demonstração em vídeo. O [guia completo](docs/GUIA.md) reúne as instruções de uso.
 
 - [Releases pelo GitHub Actions](docs/adr/096-releases.md) com DMG universal, instalador Windows x64, pacote Debian amd64 e somas SHA-256 para novas tags da master.
