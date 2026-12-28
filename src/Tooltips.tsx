@@ -8,7 +8,8 @@ import { createPortal } from "react-dom";
  * - o `aria-label` de um botão, link, aba ou seletor só com ícone.
  * O `title` vira `data-tip` no primeiro passar do mouse, para o balão nativo
  * do sistema não aparecer junto. A dica some ao clicar, com Esc, ao rolar e
- * quando o controle abre uma lista (`aria-expanded`).
+ * quando o controle abre uma lista (`aria-expanded`). Dentro de um ancestral
+ * com `data-tip-side="right"`, aparece à direita do controle.
  */
 const SELECTOR = [
   "[data-tip]",
@@ -111,6 +112,23 @@ export function Tooltips() {
       margin,
       Math.min(center - width / 2, window.innerWidth - width - margin),
     );
+    // `data-tip-side="right"` num ancestral: ao lado, como no menu recolhido.
+    if (
+      tip.el.closest('[data-tip-side="right"]') &&
+      r.right + gap + width <= window.innerWidth - margin
+    ) {
+      const top = Math.max(
+        margin,
+        Math.min(
+          r.top + r.height / 2 - height / 2,
+          window.innerHeight - height - margin,
+        ),
+      );
+      node.style.left = `${r.right + gap}px`;
+      node.style.top = `${top}px`;
+      node.dataset.side = "right";
+      return;
+    }
     const above = r.top - gap - height >= margin;
     node.style.left = `${left}px`;
     node.style.top = `${above ? r.top - gap - height : r.bottom + gap}px`;

@@ -8,6 +8,7 @@ mod git;
 mod jira_avatar;
 mod lab;
 mod mcp;
+mod notifications;
 mod overview;
 mod pages;
 mod platform;
@@ -99,6 +100,8 @@ fn main() {
     }
     tauri::Builder::default()
         .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_notification::init())
+        .manage(notifications::Alerts::default())
         .manage(updates::Updates::default())
         .manage(EditorDirty::default())
         .manage(pages::Checks::default())
@@ -131,6 +134,7 @@ fn main() {
             app.manage(terminal::Terminals::default());
             app.manage(mcp::Manager::default());
             app.manage(chat::Jobs::default());
+            app.manage(attachments::video::Staged::default());
             app.manage(lab::Lab::default());
             app.manage(lab::float::Float::default());
             app.manage(lab::share::Share::default());
@@ -143,6 +147,10 @@ fn main() {
             Ok(())
         })
         .on_window_event(|window, event| {
+            // A volta ao app, em geral pelo clique na notificação, abre a conversa avisada (ADR 107).
+            if window.label() == "main" && matches!(event, tauri::WindowEvent::Focused(true)) {
+                window.state::<notifications::Alerts>().focused(window.app_handle());
+            }
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                 if window.label() == "main" && (window.state::<updates::Updates>().installing() || protect_draft(window.app_handle())) {
                     api.prevent_close();
@@ -253,6 +261,7 @@ fn main() {
             files::open_external,
             files::choose_directory,
             attachments::choose_attachments,
+            attachments::stage_videos,
             attachments::save_chat_image,
             attachments::save_diagram,
             pages::page_report,

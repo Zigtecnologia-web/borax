@@ -249,6 +249,38 @@ nav .navToggle {
   border-top: 1px solid var(--color-border);
   padding-top: 10px;
 }
+/* Menu recolhido: faixa só com ícones; o nome aparece na dica (ADR 106). */
+.rail header {
+  justify-content: center;
+  padding: 0;
+}
+.rail .navScroll {
+  padding: 12px 8px;
+  display: grid;
+  align-content: start;
+  gap: 2px;
+}
+.rail .navScroll > [role="group"] {
+  display: grid;
+  gap: 2px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--color-border);
+}
+.rail .settingsLink {
+  margin: 0 8px;
+}
+.rail nav button {
+  position: relative;
+  justify-content: center;
+  padding: 9px 0;
+}
+.rail .agentDot {
+  position: absolute;
+  top: 6px;
+  right: 7px;
+  margin: 0;
+}
 main {
   grid-column: 2;
   grid-row: 1;

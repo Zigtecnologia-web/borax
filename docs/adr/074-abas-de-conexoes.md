@@ -19,3 +19,7 @@ As abas Claude e Codex dependem de um projeto selecionado. Em Descoberta global,
 - Três abas na ordem BÓRAX, Claude e Codex, com BÓRAX selecionada ao abrir.
 - Cada aba lista somente as conexões da sua origem em cartões de mesmo tamanho.
 - A busca filtra apenas a aba ativa, com a lupa alinhada ao texto.
+
+## Cadastro vazio · 27/12/2026
+
+O resultado vazio de `mcp_servers` pertence à aba BÓRAX. As três abas e o seletor de projeto continuam disponíveis. Trocar para uma aba vazia limpa os detalhes da conexão do agente anterior. O aceite cobre a seleção de um projeto sem servidores locais, a consulta aos dois agentes e a volta à aba BÓRAX sem detalhes residuais.

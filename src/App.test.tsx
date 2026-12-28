@@ -7,9 +7,11 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { invoke } from "@tauri-apps/api/core";
 import { App } from "./App";
+import { tipFor } from "./Tooltips";
 import { resetAgents } from "./agentStatus";
 configure({ asyncUtilTimeout: 4000 });
 globalThis.ResizeObserver ??= class {
@@ -17,7 +19,15 @@ globalThis.ResizeObserver ??= class {
   disconnect() {}
   unobserve() {}
 } as unknown as typeof ResizeObserver;
-vi.mock("@tauri-apps/api/event", () => ({ listen: async () => () => {} }));
+const events = vi.hoisted(
+  () => new Map<string, (event: { payload: unknown }) => void>(),
+);
+vi.mock("@tauri-apps/api/event", () => ({
+  listen: async (name: string, handler: (event: { payload: unknown }) => void) => {
+    events.set(name, handler);
+    return () => events.delete(name);
+  },
+}));
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 beforeEach(() => {
   resetAgents();
@@ -79,15 +89,65 @@ it("persiste o tema e os interruptores sem exibir opções de densidade", async 
     }),
   );
 });
+it("liga e desliga cada tipo de notificação do sistema", async () => {
+  render(<App />);
+  fireEvent.click(await screen.findByText("Configurações"));
+  screen.getByRole("heading", { name: "Notificações" });
+  for (const name of [
+    /Aprovações e perguntas/,
+    /Respostas concluídas/,
+    /Falhas na execução/,
+  ])
+    screen.getByRole("switch", { name, checked: true });
+  fireEvent.click(screen.getByRole("switch", { name: /Respostas concluídas/ }));
+  await waitFor(() =>
+    expect(invoke).toHaveBeenCalledWith("save_preferences", {
+      preferences: expect.objectContaining({ notifications: { done: false } }),
+    }),
+  );
+  screen.getByRole("switch", { name: /Respostas concluídas/, checked: false });
+});
+it("abre a conversa avisada ao voltar pela notificação, trocando de projeto", async () => {
+  vi.mocked(invoke).mockImplementation(async (cmd) => {
+    switch (cmd) {
+      case "get_preferences":
+        return {
+          theme: "light",
+          density: "balanced",
+          left: { visible: true, width: 224 },
+          right: { visible: false, width: 258 },
+        };
+      case "list_projects":
+        return [
+          { id: 3, name: "Portal", path: "/p/Portal", favorite: false },
+          { id: 4, name: "API", path: "/p/API", favorite: false },
+        ];
+      case "list_sessions":
+        return [];
+    }
+  });
+  render(<App />);
+  await screen.findByText("Continue de onde parou");
+  await waitFor(() => expect(events.has("notification-open")).toBe(true));
+  events.get("notification-open")!({
+    payload: { project: 4, session: 11, agent: "codex" },
+  });
+  await waitFor(() =>
+    expect(invoke).toHaveBeenCalledWith("activate_project", { id: 4 }),
+  );
+  await waitFor(() =>
+    expect(document.querySelector("main > header")?.textContent).toContain(
+      "Conversas",
+    ),
+  );
+});
 it("mantém a navegação acessível sem painéis", async () => {
   render(<App />);
   fireEvent.click(await screen.findByText("Git"));
   screen.getByText("Nenhum repositório");
   for (const name of ["Ocultar contexto", "Ocultar navegação"])
     fireEvent.click(screen.getByLabelText(name));
-  fireEvent.change(screen.getByLabelText("Página"), {
-    target: { value: "Conversas" },
-  });
+  fireEvent.click(screen.getByRole("button", { name: "Conversas" }));
   screen.getByText("Abra um projeto para conversar");
   fireEvent.click(screen.getByText("Ir para Projetos"));
   screen.getByRole("heading", { name: "Projetos" });
@@ -96,7 +156,10 @@ it("não grava em caso de falha de leitura", async () => {
   vi.mocked(invoke).mockRejectedValueOnce(new Error());
   render(<App />);
   await screen.findByText(/Não foi possível carregar/);
-  expect(invoke).toHaveBeenCalledTimes(1);
+  const commands = vi.mocked(invoke).mock.calls.map(([cmd]) => cmd);
+  expect(commands.filter((cmd) => cmd !== "update_result")).toEqual([
+    "get_preferences",
+  ]);
 });
 
 it("cria o projeto só com o nome e bloqueia nomes inválidos", async () => {
@@ -445,18 +508,35 @@ it("recolhe categorias independentes sem fechar a página e restaura a preferên
   screen.getByRole("button", { name: "Device Lab" });
   fireEvent.click(screen.getByRole("button", { name: "Desenvolvimento" }));
   fireEvent.click(screen.getByLabelText("Ocultar navegação"));
+  const rail = screen.getByRole("group", { name: "Desenvolvimento" });
   expect(
-    screen.getByRole("group", { name: "Desenvolvimento" }).textContent,
-  ).toBe("TerminalDocker MonitorMCP");
+    [...rail.querySelectorAll("button")].map((b) =>
+      b.getAttribute("aria-label"),
+    ),
+  ).toEqual(["Terminal", "Docker Monitor", "MCP"]);
 });
 
-it("mantém o Device Lab e remove Servidores do menu e do seletor de páginas", async () => {
+it("recolhe o menu para uma faixa de ícones com o nome na dica", async () => {
+  render(<App />);
+  await screen.findByRole("button", { name: "Device Lab" });
+  fireEvent.click(screen.getByLabelText("Ocultar navegação"));
+  const rail = screen.getByRole("complementary", { name: "Navegação" });
+  const mcp = within(rail).getByRole("button", { name: "MCP" });
+  expect(mcp.textContent).toBe("");
+  expect(tipFor(mcp)?.text).toBe("MCP");
+  fireEvent.click(mcp);
+  expect(mcp.getAttribute("aria-current")).toBe("page");
+  fireEvent.click(screen.getByLabelText("Mostrar navegação"));
+  expect(screen.queryByRole("complementary", { name: "Navegação" })).toBeNull();
+});
+
+it("mantém o Device Lab e remove Servidores do menu e da faixa de ícones", async () => {
   render(<App />);
   await screen.findByRole("button", { name: "Device Lab" });
   expect(screen.queryByRole("button", { name: "Servidores" })).toBeNull();
   fireEvent.click(screen.getByLabelText("Ocultar navegação"));
-  screen.getByRole("option", { name: "Device Lab" });
-  expect(screen.queryByRole("option", { name: "Servidores" })).toBeNull();
+  screen.getByRole("button", { name: "Device Lab" });
+  expect(screen.queryByRole("button", { name: "Servidores" })).toBeNull();
 });
 
 it("conduz a conexão de um agente no Início quando nenhum está pronto", async () => {

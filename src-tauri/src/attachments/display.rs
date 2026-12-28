@@ -3,23 +3,29 @@ use serde::Serialize;
 
 const DOCUMENT: &str = "--- Arquivo anexado: ";
 const IMAGE: &str = "[Imagem anexada: ";
+const VIDEO: &str = "[Vídeo anexado: ";
 const END: &str = "\n--- Fim do arquivo ---";
 const DEFAULT: &str = "Analise o material anexado.";
+const VIDEO_DEFAULT: &str = "Pergunte o que fazer com o vídeo anexado.";
 
 #[derive(Serialize, Debug, PartialEq)]
 pub(crate) struct DisplayFile {
     pub name: String,
     pub image: bool,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub video: bool,
 }
 
 fn header(line: &str) -> Option<DisplayFile> {
-    let (encoded, image) = if let Some(rest) = line.strip_prefix(DOCUMENT) {
-        (rest.strip_suffix(" ---")?, false)
+    let (encoded, image, video) = if let Some(rest) = line.strip_prefix(DOCUMENT) {
+        (rest.strip_suffix(" ---")?, false, false)
+    } else if let Some(rest) = line.strip_prefix(VIDEO) {
+        (rest.strip_suffix(']')?, false, true)
     } else {
-        (line.strip_prefix(IMAGE)?.strip_suffix(']')?, true)
+        (line.strip_prefix(IMAGE)?.strip_suffix(']')?, true, false)
     };
     let name: String = serde_json::from_str(encoded).ok()?;
-    (!name.is_empty()).then_some(DisplayFile { name, image })
+    (!name.is_empty()).then_some(DisplayFile { name, image, video })
 }
 
 // Accept only a complete sequence at the end. An isolated marker in ordinary
@@ -27,15 +33,15 @@ fn header(line: &str) -> Option<DisplayFile> {
 pub(crate) fn split(prompt: &str) -> (&str, Vec<DisplayFile>) {
     let mut files = Vec::new();
     let mut question = prompt;
-    let mut last_image_end = None;
+    let mut last_line_end = None;
     for (pos, _) in prompt.match_indices('\n') {
         let Some(rest) = prompt[pos..].strip_prefix("\n\n") else {
             continue;
         };
-        if !rest.starts_with(DOCUMENT) && !rest.starts_with(IMAGE) {
+        if !rest.starts_with(DOCUMENT) && !rest.starts_with(IMAGE) && !rest.starts_with(VIDEO) {
             continue;
         }
-        if let Some(end) = last_image_end {
+        if let Some(end) = last_line_end {
             if end != pos {
                 return (prompt, Vec::new());
             }
@@ -47,17 +53,19 @@ pub(crate) fn split(prompt: &str) -> (&str, Vec<DisplayFile>) {
         if files.is_empty() {
             question = &prompt[..pos];
         }
-        last_image_end = file.image.then_some(pos + 2 + line.len());
+        // Images and videos are one-line markers.
+        last_line_end = (file.image || file.video).then_some(pos + 2 + line.len());
         files.push(file);
     }
-    let complete = match last_image_end {
+    let complete = match last_line_end {
         Some(end) => end == prompt.len(),
         None => prompt.ends_with(END),
     };
     if files.is_empty() || !complete {
         return (prompt, Vec::new());
     }
-    (if question == DEFAULT { "" } else { question }, files)
+    let hidden = question == DEFAULT || question == VIDEO_DEFAULT;
+    (if hidden { "" } else { question }, files)
 }
 
 pub(crate) fn preview(prompt: &str) -> String {
@@ -109,5 +117,25 @@ mod tests {
         );
         assert_eq!(split(&only).0, "");
         assert_eq!(preview(&only), "dados.csv");
+    }
+    #[test]
+    fn video_markers_are_one_line_cards() {
+        let prompt = "Acelere 2x\n\n[Vídeo anexado: \"anexos/baixando.mov\"]\n\n--- Arquivo anexado: \"roteiro.txt\" ---\ncena\n--- Fim do arquivo ---";
+        let (question, files) = split(prompt);
+        assert_eq!(question, "Acelere 2x");
+        assert_eq!(files.len(), 2);
+        assert!(files[0].video && !files[0].image);
+        assert_eq!(files[0].name, "anexos/baixando.mov");
+        assert!(!files[1].video);
+        let only = format!("{VIDEO_DEFAULT}\n\n[Vídeo anexado: \"anexos/a.mp4\"]");
+        assert_eq!(split(&only).0, "");
+        assert_eq!(preview(&only), "anexos/a.mp4");
+        let json = serde_json::to_string(&split(&only).1).unwrap();
+        assert_eq!(
+            json,
+            r#"[{"name":"anexos/a.mp4","image":false,"video":true}]"#
+        );
+        let loose = "veja\n\n[Vídeo anexado: \"a.mov\"]\nexemplo";
+        assert_eq!(split(loose), (loose, Vec::new()));
     }
 }

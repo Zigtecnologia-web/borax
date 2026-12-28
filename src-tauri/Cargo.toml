@@ -2,7 +2,7 @@
 name = "dev-studio"
 description = "BÓRAX desktop workspace for Claude Code and Codex"
 authors = ["Zigtecnologia-web"]
-version = "1.4.4"
+version = "1.4.5"
 edition = "2021"
 
 [build-dependencies]
@@ -32,6 +32,7 @@ calamine = "0.40"
 csv = "1"
 roxmltree = "0.21"
 zip = { version = "9.1", default-features = false, features = ["deflate"] }
+tauri-plugin-notification = "2"
 
 [profile.dev]
 debug = 0

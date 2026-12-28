@@ -1,6 +1,7 @@
 pub(crate) mod display;
 mod office;
 pub(crate) mod reader;
+pub(crate) mod video;
 use crate::storage::Store;
 use base64::{engine::general_purpose::STANDARD, Engine};
 use serde::{Deserialize, Serialize};
@@ -11,7 +12,7 @@ pub(crate) const MAX_IMAGE: usize = 5 * 1024 * 1024;
 const MAX_TEXT: usize = 240 * 1024;
 const UNREADABLE: &str = "Não foi possível ler o arquivo selecionado. Confira o acesso no macOS.";
 const FORMAT: &str =
-    "Formato não suportado. Use XLSX, XLS, ODS, CSV, DOCX, PPTX, PDF, texto UTF-8, PNG, JPEG, GIF ou WebP.";
+    "Formato não suportado. Use XLSX, XLS, ODS, CSV, DOCX, PPTX, PDF, texto UTF-8, PNG, JPEG, GIF, WebP ou vídeo (MOV, MP4, WebM, MKV, AVI).";
 
 #[derive(Clone, Serialize, Deserialize)]
 pub struct Image {
@@ -24,6 +25,10 @@ pub struct Attachment {
     external: bool,
     text: Option<String>,
     image: Option<Image>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    video: Option<video::Video>,
+    #[serde(skip)]
+    source: Option<video::Source>,
 }
 
 pub(crate) fn media(bytes: &[u8]) -> Option<&'static str> {
@@ -112,20 +117,49 @@ fn selected_file(base: &Path, chosen: &Path) -> Result<Attachment, String> {
             return Err("O arquivo mudou. Selecione-o novamente.".into());
         }
     }
-    let mut bytes = Vec::new();
-    reader
-        .take(MAX_IMAGE as u64 + 1)
-        .read_to_end(&mut bytes)
-        .map_err(|_| UNREADABLE)?;
-    if bytes.len() > MAX_IMAGE {
-        return Err("O arquivo excede 5 MiB. Reduza o tamanho e tente novamente.".into());
-    }
     let mut file = Attachment {
         path: name.to_string_lossy().into_owned(),
         external: relative.is_none(),
         text: None,
         image: None,
+        video: None,
+        source: None,
     };
+    // Recognise a video from its first bytes and never load the rest (ADR 105).
+    let mut bytes = Vec::new();
+    (&reader)
+        .take(video::HEAD as u64)
+        .read_to_end(&mut bytes)
+        .map_err(|_| UNREADABLE)?;
+    if video::is_video(&bytes) {
+        if actual.len() > video::MAX_VIDEO {
+            return Err("O vídeo excede 2 GiB.".into());
+        }
+        #[cfg(unix)]
+        let id = {
+            use std::os::unix::fs::MetadataExt;
+            (actual.dev(), actual.ino())
+        };
+        #[cfg(not(unix))]
+        let id = (0, 0);
+        file.video = Some(video::Video {
+            token: 0,
+            size: actual.len(),
+        });
+        file.source = Some(video::Source {
+            path: full,
+            id,
+            size: actual.len(),
+        });
+        return Ok(file);
+    }
+    (&reader)
+        .take(MAX_IMAGE as u64 + 1 - bytes.len() as u64)
+        .read_to_end(&mut bytes)
+        .map_err(|_| UNREADABLE)?;
+    if bytes.len() > MAX_IMAGE {
+        return Err("O arquivo excede 5 MiB. Reduza o tamanho e tente novamente.".into());
+    }
     let ext = chosen
         .extension()
         .and_then(|x| x.to_str())
@@ -171,6 +205,7 @@ fn selected_files<'a>(base: &Path, paths: impl Iterator<Item = &'a Path>) -> Sel
     let mut result = Selection::default();
     let mut text_left = 256 * 1024usize;
     let mut images_left = MAX_IMAGE;
+    let mut videos_left = video::MAX_VIDEOS;
     for (index, path) in paths.enumerate() {
         if index >= 64 {
             result
@@ -191,12 +226,17 @@ fn selected_files<'a>(base: &Path, paths: impl Iterator<Item = &'a Path>) -> Sel
             if size > images_left {
                 return Err(String::from("Limite de 5 MiB de imagens por mensagem."));
             }
-            Ok((file, text, size))
+            let clip = file.video.map_or(0, |v| v.size);
+            if clip > videos_left {
+                return Err(String::from("Limite de 4 GiB de vídeos por mensagem."));
+            }
+            Ok((file, text, size, clip))
         };
         match load() {
-            Ok((file, text, size)) => {
+            Ok((file, text, size, clip)) => {
                 text_left -= text;
                 images_left -= size;
+                videos_left -= clip;
                 result.files.push(file);
             }
             Err(reason) => result.warnings.push(format!(
@@ -323,6 +363,7 @@ pub async fn save_diagram(
 #[tauri::command]
 pub async fn choose_attachments(
     store: State<'_, Store>,
+    staged: State<'_, video::Staged>,
     project: i64,
 ) -> Result<Selection, String> {
     let base = store.project_path(project)?;
@@ -334,11 +375,37 @@ pub async fn choose_attachments(
     else {
         return Ok(Selection::default());
     };
-    tauri::async_runtime::spawn_blocking(move || {
+    let mut selection = tauri::async_runtime::spawn_blocking(move || {
         selected_files(&base, chosen.iter().map(|file| file.path()))
     })
     .await
-    .map_err(|_| UNREADABLE.to_string())
+    .map_err(|_| UNREADABLE.to_string())?;
+    // Only a token reaches the window. The path stays in Rust.
+    for file in &mut selection.files {
+        if let (Some(source), Some(video)) = (file.source.take(), file.video.as_mut()) {
+            video.token = staged.add(source);
+        }
+    }
+    Ok(selection)
+}
+
+/// Puts the chosen videos in the conversation folder right before a send and
+/// returns the paths the agent will use, in the same order.
+#[tauri::command]
+pub async fn stage_videos(
+    store: State<'_, Store>,
+    staged: State<'_, video::Staged>,
+    project: i64,
+    subdir: Option<String>,
+    tokens: Vec<u64>,
+) -> Result<Vec<String>, String> {
+    let base = store.project_path(project)?;
+    let cwd = crate::files::directory(&base, &subdir.unwrap_or_default())?;
+    let staged = staged.inner().clone();
+    // A large copy runs off the async runtime.
+    tauri::async_runtime::spawn_blocking(move || video::stage(&staged, &cwd, &tokens))
+        .await
+        .map_err(|_| String::from("Não foi possível copiar o vídeo para a pasta da conversa."))?
 }
 
 #[cfg(target_os = "macos")]
@@ -490,5 +557,25 @@ mod tests {
             assert_eq!(selection.files.len(), 1);
             assert_eq!(selection.warnings.len(), 1);
         }
+    }
+    #[test]
+    fn video_over_image_limit_is_a_working_file_without_content() {
+        let dir = tempfile::tempdir().unwrap();
+        let base = dir.path().canonicalize().unwrap();
+        let clip = base.join("baixando.mov");
+        let mut data = vec![7u8; 6 * 1024 * 1024];
+        data[..12].copy_from_slice(b"\0\0\0\x14ftypqt  ");
+        std::fs::write(&clip, &data).unwrap();
+        let fake = base.join("falso.mov");
+        std::fs::write(&fake, vec![7u8; 6 * 1024 * 1024]).unwrap();
+        let selection = selected_files(&base, [clip.as_path(), fake.as_path()].into_iter());
+        assert_eq!(selection.files.len(), 1);
+        assert!(selection.warnings[0].contains("excede 5 MiB"));
+        let file = &selection.files[0];
+        assert_eq!(file.video.unwrap().size, data.len() as u64);
+        assert!(file.text.is_none() && file.image.is_none());
+        assert_eq!(file.source.as_ref().unwrap().path, clip);
+        let json = serde_json::to_string(file).unwrap();
+        assert!(!json.contains(base.to_str().unwrap()) && !json.contains("source"));
     }
 }

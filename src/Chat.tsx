@@ -30,6 +30,7 @@ import {
   Paperclip,
   FileSpreadsheet,
   FileText,
+  Film,
   Presentation,
   Mic,
   Folder,
@@ -120,6 +121,8 @@ type Attachment = {
   external: boolean;
   text: string | null;
   image: { mime: string; data: string } | null;
+  // Videos stay on disk: only Rust knows the path (ADR 105).
+  video?: { token: number; size: number } | null;
 };
 type AttachmentSelection = { files: Attachment[]; warnings: string[] };
 function attachmentLabel(path: string) {
@@ -129,7 +132,27 @@ function attachmentLabel(path: string) {
   if (/\.pdf$/i.test(path)) return "Texto do PDF";
   return "Texto";
 }
-function attachmentContent(f: Attachment) {
+const VIDEO_DEFAULT = "Pergunte o que fazer com o vídeo anexado.";
+function fileSize(bytes: number) {
+  const units = ["KB", "MB", "GB"];
+  let value = bytes / 1000;
+  let unit = 0;
+  while (value >= 1000 && unit < units.length - 1) {
+    value /= 1000;
+    unit++;
+  }
+  return (
+    value.toLocaleString("pt-BR", {
+      maximumFractionDigits: value < 10 ? 1 : 0,
+    }) +
+    " " +
+    units[unit]
+  );
+}
+// `placed` is the path in the conversation folder returned by stage_videos.
+function attachmentContent(f: Attachment, placed?: string) {
+  if (f.video)
+    return "\n\n[Vídeo anexado: " + JSON.stringify(placed ?? f.path) + "]";
   return f.image
     ? "\n\n[Imagem anexada: " + JSON.stringify(f.path) + "]"
     : "\n\n--- Arquivo anexado: " +
@@ -151,13 +174,15 @@ type Session = Measurement & {
   archived: boolean;
   status: Status;
 };
-type SentFile = { name: string; image: boolean };
-function SentDocument({ name }: { name: string }) {
-  const Icon = /\.(xlsx?|ods|csv)$/i.test(name)
-    ? FileSpreadsheet
-    : /\.pptx$/i.test(name)
-      ? Presentation
-      : FileText;
+type SentFile = { name: string; image: boolean; video?: boolean };
+function SentDocument({ name, video }: { name: string; video?: boolean }) {
+  const Icon = video
+    ? Film
+    : /\.(xlsx?|ods|csv)$/i.test(name)
+      ? FileSpreadsheet
+      : /\.pptx$/i.test(name)
+        ? Presentation
+        : FileText;
   return (
     <li title={name}>
       <Icon size={19} aria-hidden="true" />
@@ -668,7 +693,7 @@ const Message = memo(function Message({
         {!!documents?.length && (
           <ul className="sentDocuments" aria-label="Arquivos anexados">
             {documents.map((file, i) => (
-              <SentDocument key={i} name={file.name} />
+              <SentDocument key={i} name={file.name} video={file.video} />
             ))}
           </ul>
         )}
@@ -1051,15 +1076,29 @@ export function Chat({
       const images = compact
         ? []
         : attached.flatMap((f) => (f.image ? [f.image] : []));
+      const onlyVideos = attached.every((f) => f.video);
       const message =
         compact || prompt.trim() === "/compact"
           ? "/compact"
           : await skill.prepare(
               prompt.trim() || skill.active
                 ? prompt
-                : "Analise o material anexado.",
+                : onlyVideos
+                  ? VIDEO_DEFAULT
+                  : "Analise o material anexado.",
             );
       const sent = planning && message !== "/compact" ? "plan" : mode;
+      // Copy external videos into the conversation folder before the send.
+      const videos = compact ? [] : attached.filter((f) => f.video);
+      const placed = videos.length
+        ? await invoke<string[]>("stage_videos", {
+            project: project.id,
+            ...(folder ? { subdir: folder } : {}),
+            tokens: videos.map((f) => f.video!.token),
+          })
+        : [];
+      const content = (f: Attachment) =>
+        attachmentContent(f, f.video ? placed[videos.indexOf(f)] : undefined);
       const id = await invoke<number>("send_message", {
         ...(images.length ? { images } : {}),
         ...(switching && session?.task ? { task: session.task } : {}),
@@ -1075,7 +1114,7 @@ export function Chat({
         prompt:
           message === "/compact"
             ? message
-            : message + attached.map(attachmentContent).join(""),
+            : message + attached.map(content).join(""),
       });
       choose(agent);
       if (!key) bindTask(undefined);
@@ -1523,6 +1562,21 @@ export function Chat({
                     </button>
                   );
                   const note = file.external ? " · Fora do projeto" : "";
+                  if (file.video)
+                    return (
+                      <details key={fileKey} className="attachment">
+                        <summary>
+                          {file.path} · Vídeo · {fileSize(file.video.size)}
+                          {note}
+                        </summary>
+                        {remove}
+                        <pre>
+                          {file.external
+                            ? "Ao enviar, o BÓRAX copia o vídeo para anexos/ na pasta da conversa. O agente recebe o caminho do arquivo, não o vídeo."
+                            : "O agente recebe o caminho do arquivo, não o vídeo."}
+                        </pre>
+                      </details>
+                    );
                   return file.image ? (
                     <div className="imageDraft" key={fileKey}>
                       <Thumbnail image={file.image} label={file.path} />
@@ -1650,7 +1704,7 @@ export function Chat({
                   <button
                     className="icon"
                     disabled={busy || dictating}
-                    title="Anexar planilhas, Word, PowerPoint, PDF, texto ou imagens (⌘ ou Shift para selecionar vários)"
+                    title="Anexar planilhas, Word, PowerPoint, PDF, texto, imagens ou vídeos (⌘ ou Shift para selecionar vários)"
                     aria-label="Anexar arquivos"
                     onClick={() =>
                       perform(async () => {
@@ -1677,6 +1731,8 @@ export function Chat({
                             : 0;
                         let total = next.reduce((sum, f) => sum + bytes(f), 0);
                         let images = next.reduce((sum, f) => sum + size(f), 0);
+                        const clip = (f: Attachment) => f.video?.size ?? 0;
+                        let videos = next.reduce((sum, f) => sum + clip(f), 0);
                         let repeated = false;
                         for (const file of picked) {
                           if (
@@ -1691,17 +1747,19 @@ export function Chat({
                           }
                           if (
                             total + bytes(file) > 256 * 1024 ||
-                            images + size(file) > 5 * 1024 * 1024
+                            images + size(file) > 5 * 1024 * 1024 ||
+                            videos + clip(file) > 4 * 1024 ** 3
                           ) {
                             issues.push(
                               "Não anexado: " +
                                 file.path +
-                                " — limite de texto ou imagens atingido. Envie em outra mensagem.",
+                                " — limite de texto, imagens ou vídeos atingido. Envie em outra mensagem.",
                             );
                             continue;
                           }
                           total += bytes(file);
                           images += size(file);
+                          videos += clip(file);
                           next.push(file);
                         }
                         if (repeated)

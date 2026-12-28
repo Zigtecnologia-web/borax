@@ -1040,6 +1040,12 @@ fn dispatch(app: tauri::AppHandle, project: i64, session: i64, work: Option<Work
             let _ = app.emit_to("main", "chat-change", (project, session));
         };
         let voice = app.state::<crate::voice::Voice>();
+        let alerts = app.state::<crate::notifications::Alerts>();
+        let target = crate::notifications::Target {
+            project,
+            session,
+            agent: agent.name(),
+        };
         let label = agent_label(agent);
         let mut announced: Option<String> = None;
         turn.instructions = turn_instructions(voice.instructions());
@@ -1072,7 +1078,22 @@ fn dispatch(app: tauri::AppHandle, project: i64, session: i64, work: Option<Work
                 }
                 seen_blocks = progress.blocks.len();
                 store.record(id, progress, status, None)?;
+                let pending = progress.permission.as_ref().map(|r| {
+                    let kind = if r.fields.is_some() {
+                        crate::notifications::Kind::Question
+                    } else {
+                        crate::notifications::Kind::Approval
+                    };
+                    (kind, announced.as_deref() != Some(r.key.as_str()))
+                });
                 announce_request(&voice, label, id, progress, &mut announced);
+                alerts.progress(
+                    &app,
+                    id,
+                    target.clone(),
+                    pending.map(|(kind, _)| kind),
+                    pending.is_some_and(|(_, fresh)| fresh),
+                );
                 if let Some(job) = jobs.lock()?.controls.get_mut(&id) {
                     job.mode = progress.mode;
                 }
@@ -1107,6 +1128,7 @@ fn dispatch(app: tauri::AppHandle, project: i64, session: i64, work: Option<Work
         };
         notify();
         announce_end(&voice, label, id, &turn, status);
+        alerts.finish(&app, id, target, status);
         let Some(next) = next else {
             break;
         };

@@ -43,9 +43,11 @@ try {
                 case "agent_status":
                   return ["claude", "codex"].map((agent) => ({ agent, installed: true, authenticated: true, commands: {} }));
                 case "mcp_servers":
+                  if (window.empty) return [];
                   return [{ id: 3, config: { name: "Jira", executable: "npx", args: ["-y", "mcp-remote", "https://mcp.atlassian.com/v2/mcp"], timeout: 20 },
                     live: { status: "idle", project: 1, authentication: "completed", catalog: null, logs: [], last: null } }];
                 case "mcp_links":
+                  if (window.empty) return [];
                   return [{ project: 1, server: 3, enabled: true, settings: { values: {} }, rules: [] }];
                 case "mcp_connections":
                   return args.refresh || localStorage.getItem("checked")
@@ -62,24 +64,25 @@ try {
           };
         });
         await page.goto(server.resolvedUrls.local[0], { waitUntil: "domcontentloaded" });
-        await page.getByRole("button", { name: "Mais Estudo", exact: true }).click();
-        await page.locator("nav").getByText("MCP", { exact: true }).click();
+        const nav = (name) => page.locator("nav").getByText(name, { exact: true }).click();
+        const tab = (name) => page.getByRole("tab", { name, exact: true }).click();
+        await nav("MCP");
         await page.getByLabel("Projeto para conexão").selectOption("1");
-        await page.getByRole("heading", { name: "Conexões" }).waitFor();
-        const queried = () => page.evaluate(() => window.calls.some(([c, a]) => c === "mcp_connections" && a.refresh));
-        assert.equal(await queried(), false, "abrir a página não consulta os agentes");
-        await page.getByRole("button", { name: "Consultar agentes" }).first().click();
-        await page.getByText("BÓRAX · +2 suspensas").waitFor();
-        assert.equal(await page.getByRole("button", { name: "Gmail", exact: true }).count(), 1);
-        assert.equal(await page.getByRole("button", { name: "Slack", exact: true }).count(), 0);
-        await page.getByRole("button", { name: /6 conectores dos agentes sem autorização/ }).waitFor();
-        await page.getByRole("button", { name: "É outra conta" }).first().waitFor();
+        await page.getByText("Usando claude.ai", { exact: true }).first().waitFor();
+        assert.ok(await page.evaluate(() => window.calls.some(([c, a]) => c === "mcp_connections" && a.refresh)));
+        await tab("Claude");
+        assert.equal(await page.locator(".mcpCard").filter({ hasText: "Gmail" }).count(), 1);
+        assert.equal(await page.locator(".mcpCard").filter({ hasText: "Slack" }).count(), 0);
+        await page.getByRole("button", { name: /Disponíveis para conectar · 6/ }).waitFor();
+        await tab("BÓRAX");
+        await page.locator(".mcpCard").filter({ hasText: "Jira" }).waitFor();
         const overflow = await page.locator(".mcp").evaluate((el) => el.scrollWidth > el.clientWidth + 1);
         assert.equal(overflow, false, "sem rolagem horizontal em " + width);
         if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/conexoes-${engine.name()}-${width}.png`, fullPage: true });
         if (process.env.SHOTS) await page.locator(".mcpDetails").screenshot({ path: `${process.env.SHOTS}/jira-${engine.name()}-${width}.png` });
-        await page.getByRole("button", { name: "Gmail", exact: true }).click();
-        await page.getByText(/Conexão própria do agente/).waitFor();
+        await tab("Codex");
+        await page.locator(".mcpCard").filter({ hasText: "Gmail" }).click();
+        await page.getByText("Codex · ChatGPT").waitFor();
         if (process.env.SHOTS) await page.locator(".mcpDetails").screenshot({ path: `${process.env.SHOTS}/servico-${engine.name()}-${width}.png` });
         await page.locator("nav").getByText("Conversas", { exact: true }).click();
         const tools = page.getByRole("button", { name: /Ferramentas · 0 de 1/ });
@@ -93,6 +96,19 @@ try {
         await page.getByRole("button", { name: "Gerenciar conexões" }).click();
         await page.getByRole("heading", { name: "Conexões" }).waitFor();
         assert.ok(!(await page.evaluate(() => window.unexpected)));
+        // Instalação sem cadastros próprios, inclusive antes de abrir um projeto.
+        await page.addInitScript(() => { window.empty = true; localStorage.removeItem("checked"); });
+        await page.reload({ waitUntil: "domcontentloaded" });
+        await nav("MCP");
+        await page.getByText("Nenhum servidor cadastrado").waitFor();
+        await page.getByLabel("Projeto para conexão").selectOption("1");
+        await tab("Claude");
+        await page.locator(".mcpCard").filter({ hasText: "Gmail" }).waitFor();
+        await tab("Codex");
+        await page.locator(".mcpCard").filter({ hasText: "Microsoft Outlook Email" }).waitFor();
+        await tab("BÓRAX");
+        await page.getByText("Nenhum servidor cadastrado").waitFor();
+        assert.equal(await page.locator(".mcpDetails").count(), 0);
         await page.close();
       }
       console.log(engine.name(), "Conexões OK");

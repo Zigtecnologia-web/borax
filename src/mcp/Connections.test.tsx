@@ -120,6 +120,36 @@ function mock(checked: boolean) {
   });
 }
 
+it("mostra as abas e consulta os agentes sem cadastrar servidores", async () => {
+  api.mockImplementation(async (cmd, args) => {
+    if (cmd !== "mcp_connections") return [];
+    const { agent, refresh } = args as {
+      agent: "claude" | "codex";
+      refresh: boolean;
+    };
+    return refresh
+      ? { at: 1, entries: [snapshots[agent][0]], error: null }
+      : { at: 0, entries: [], error: null };
+  });
+  render(<McpManager projects={projects} />);
+  await screen.findByText("Nenhum servidor cadastrado");
+  const open = (name: string) =>
+    fireEvent.click(screen.getByRole("tab", { name }));
+  open("Claude");
+  screen.getByText(/Selecione um projeto para ver as conexões do Claude/);
+  expect(api.mock.calls.some(([cmd]) => cmd === "mcp_connections")).toBe(false);
+  fireEvent.change(screen.getByLabelText("Projeto para conexão"), {
+    target: { value: "1" },
+  });
+  await screen.findByTitle("via claude.ai");
+  open("Codex");
+  fireEvent.click(await screen.findByTitle("via ChatGPT"));
+  screen.getByRole("heading", { name: /Gmail/ });
+  open("BÓRAX");
+  screen.getByText("Nenhum servidor cadastrado");
+  expect(screen.queryByRole("heading", { name: /Gmail/ })).toBeNull();
+});
+
 it("separa as conexões em abas BÓRAX, Claude e Codex e busca em cada uma", async () => {
   mock(false);
   const { container } = render(<McpManager current={1} projects={projects} />);

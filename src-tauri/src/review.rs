@@ -438,6 +438,7 @@ fn request_label(prompt: &str) -> String {
     for marker in [
         "\n\n--- Arquivo anexado: ",
         "\n\n[Imagem anexada: ",
+        "\n\n[Vídeo anexado: ",
         "\n\nInstruções do prompt MCP:",
     ] {
         if let Some((user, _)) = text.split_once(marker) {

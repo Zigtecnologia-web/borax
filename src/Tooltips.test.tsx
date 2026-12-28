@@ -81,3 +81,18 @@ it("abre dentro da área do tema para usar as cores dele", () => {
   fireEvent.mouseOver(screen.getByLabelText("Atualizar"));
   expect(screen.getByRole("tooltip").closest(".studio")).not.toBeNull();
 });
+
+it("abre à direita dentro de data-tip-side=right", () => {
+  render(
+    <>
+      <nav data-tip-side="right">
+        <button aria-label="Conversas">
+          <svg />
+        </button>
+      </nav>
+      <Tooltips />
+    </>,
+  );
+  fireEvent.mouseOver(screen.getByLabelText("Conversas"));
+  expect(screen.getByRole("tooltip").dataset.side).toBe("right");
+});

@@ -1,5 +1,15 @@
 # Histórico
 
+## 1.4.5 · 27/12/2026
+
+- [Notificações do sistema](docs/adr/107-notificacoes-nativas.md): com o BÓRAX em segundo plano, o macOS, o Windows e o Linux avisam quando um agente pede aprovação ou faz uma pergunta, termina uma resposta ou falha. Clicar na notificação volta para a conversa. No macOS, o ícone no Dock mostra quantos pedidos aguardam você. Escolha os avisos em **Configurações → Notificações**.
+
+- [Menu recolhido em ícones](docs/adr/106-menu-recolhido-em-icones.md): ao ocultar a navegação, o menu lateral fica como uma faixa estreita com os ícones das páginas. Passe o mouse para ver o nome. O seletor **Página** do cabeçalho deixa de existir.
+
+- [Vídeos no chat](docs/adr/105-videos-como-arquivo-de-trabalho.md): o clipe aceita MOV, MP4, WebM, MKV e AVI de até 2 GiB. O vídeo não vai para o modelo: o BÓRAX copia o arquivo para anexos/ na pasta da conversa e o agente recebe o caminho para editá-lo, por exemplo com ffmpeg.
+
+- [Conexões](docs/adr/074-abas-de-conexoes.md) mantém as abas BÓRAX, Claude e Codex visíveis em instalações sem servidores MCP cadastrados. Selecione um projeto para consultar os agentes.
+
 ## 1.4.4 · 27/12/2026
 
 - [Dica padrão](docs/adr/104-dicas-padrao.md): todo botão só com ícone mostra o nome ao passar o mouse, com o mesmo visual em toda a interface, nas cores do tema.

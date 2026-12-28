@@ -22,7 +22,7 @@ import type { Project } from "../workspace";
 import { listen } from "@tauri-apps/api/event";
 import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import { Plus, Unplug, CircleCheck, CircleAlert } from "lucide-react";
+import { Plus, CircleCheck, CircleAlert } from "lucide-react";
 import "./mcp.css";
 import { NodeNotice } from "../NodeNotice";
 import { Logo } from "./Logo";
@@ -793,12 +793,6 @@ export function McpManager({
         />
       ) : !rows ? (
         !error && <p>Carregando servidores…</p>
-      ) : !rows.length ? (
-        <div className="mcpEmpty">
-          <Unplug size={30} />
-          <h2>Nenhum servidor cadastrado</h2>
-          <p>Adicione um servidor para usar suas ferramentas no chat.</p>
-        </div>
       ) : (
         <>
           {explore ? (
@@ -840,7 +834,8 @@ export function McpManager({
                   service ? "a" + service.key : server && "s" + server.id
                 }
                 select={(key) => {
-                  if (key.startsWith("s")) {
+                  if (!key) pick(undefined);
+                  else if (key.startsWith("s")) {
                     select(+key.slice(1));
                     pick(undefined);
                     start(undefined);

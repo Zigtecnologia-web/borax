@@ -1,6 +1,6 @@
 import { RefreshIcon } from "../RefreshIcon";
 import { useState } from "react";
-import { Search } from "lucide-react";
+import { Search, Unplug } from "lucide-react";
 import { chatAccess, type Link } from "./Access";
 import {
   agentIds,
@@ -157,7 +157,7 @@ export function ServiceList({
   project: number;
   connections: Connections;
   selected?: string;
-  select: (key: string) => void;
+  select: (key?: string) => void;
 }) {
   const [tab, setTab] = useState<Tab>("borax");
   const [query, setQuery] = useState("");
@@ -212,7 +212,7 @@ export function ServiceList({
               const first = rowsFor(t, servers, links, project, c).find(
                 (r) => !r.idle,
               );
-              if (first) select(first.key);
+              select(first?.key);
             }}
           >
             {tabs[t]}
@@ -255,7 +255,13 @@ export function ServiceList({
             </button>
           )}
         </div>
-        {agent && !project ? (
+        {!agent && !servers.length ? (
+          <div className="mcpEmpty">
+            <Unplug size={30} />
+            <h2>Nenhum servidor cadastrado</h2>
+            <p>Adicione um servidor ou consulte as abas Claude e Codex.</p>
+          </div>
+        ) : agent && !project ? (
           <p className="mcpEmptyList">
             Selecione um projeto para ver as conexões do {tabs[tab]}.
           </p>

@@ -27,6 +27,7 @@ try {
                   left: { visible: true, width: 224 },
                   right: { visible: true, width: 258 },
                 };
+              case "list_files": return { items: [] };
               case "list_projects":
                 return entries;
               case "mcp_servers":
@@ -151,9 +152,9 @@ try {
       await page.evaluate(()=>localStorage.setItem("ask","true"));
       await page.reload({waitUntil:"domcontentloaded"});
       await enter();
-      await page.getByRole("img",{name:"Disponível"}).waitFor();
-      assert.equal(await page.locator(".mcpList th").count(),5);
-      assert.equal(await page.getByText("Bloqueado",{exact:true}).count(),1);
+      await page.locator(".mcpSummary li").filter({ hasText: "26 ferramentas" }).waitFor();
+      assert.equal(await page.locator(".mcpCard").filter({ hasText: "Conectado" }).count(), 1);
+      assert.equal(await page.locator(".mcpSummary li").filter({ hasText: "Bloqueado" }).count(),1);
       if(process.env.SHOTS) await page.locator(".mcp").screenshot({path:"/tmp/mcp-simple-"+engine.name()+".png"});
       await advanced.click();
       await page.getByText("Claude Code · 26 de 26 · 26 com aprovação",{exact:true}).waitFor();

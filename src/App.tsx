@@ -22,7 +22,8 @@ import {
 import { ChatTabs, type ChatTabsState } from "./ChatTabs";
 import { AgentSetup } from "./AgentSetup";
 import { isReady, refreshAgents, stateOf, useAgents } from "./agentStatus";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
+import { listen } from "@tauri-apps/api/event";
 import { useState, type CSSProperties } from "react";
 import {
   House,
@@ -245,6 +246,28 @@ function Appearance({
         on={!prefs.hideBori}
         change={(visible) => update({ hideBori: !visible })}
       />
+      <h2>Notificações</h2>
+      <p>
+        Avisos do sistema quando o BÓRAX está em segundo plano. Mostram só o
+        nome da conversa; clicar volta para ela.
+      </p>
+      {(
+        [
+          ["approvals", "Aprovações e perguntas", "Também conta os pedidos no ícone do app."],
+          ["done", "Respostas concluídas", undefined],
+          ["failed", "Falhas na execução", undefined],
+        ] as const
+      ).map(([key, label, detail]) => (
+        <SettingsSwitch
+          key={key}
+          label={label}
+          detail={detail}
+          on={prefs.notifications?.[key] ?? true}
+          change={(on) =>
+            update({ notifications: { ...prefs.notifications, [key]: on } })
+          }
+        />
+      ))}
       <h2>Agentes</h2>
       <SettingsSwitch
         label="Usar chaves de API exportadas no shell"
@@ -324,6 +347,33 @@ export function App() {
   useEffect(() => {
     if (agentRows?.length && !anyReady) keepSetup(true);
   }, [agentRows, anyReady]);
+  // Notificação clicada: abre a conversa avisada, trocando de projeto se preciso (ADR 107).
+  const [chatOpen, bumpChatOpen] = useState(0);
+  const latest = useRef(ws);
+  latest.current = ws;
+  useEffect(() => {
+    const off = listen<{
+      project: number;
+      session: number;
+      agent: ChatPosition["agent"];
+    }>("notification-open", ({ payload }) => {
+      const show = () => {
+        chatPositions.set(payload.project, {
+          session: payload.session,
+          agent: payload.agent,
+        });
+        bumpChatOpen((n) => n + 1);
+        setPage("Conversas");
+      };
+      const ws = latest.current;
+      ws.leave(() =>
+        ws.current?.id === payload.project
+          ? show()
+          : void ws.open(payload.project, show),
+      );
+    });
+    return () => void off.then((stop) => stop());
+  }, [chatPositions]);
   useEffect(() => {
     const open = () => leave(() => setPage("Agentes"));
     window.addEventListener("borax:open-agents", open);
@@ -350,6 +400,30 @@ export function App() {
   const readingActions = ws.current
     ? { openFile: (path: string) => ws.show(path) }
     : {};
+  function agentDotTitle() {
+    return agentDot === "missing"
+      ? "Nenhum agente pronto"
+      : agentDot === "checking"
+        ? "Verificando agentes"
+        : "Agente pronto";
+  }
+  // Menu recolhido: só os ícones, com o nome na dica (ADR 106).
+  function railItem(label: Page) {
+    const Icon = pages[label];
+    return (
+      <button
+        key={label}
+        aria-label={label}
+        aria-current={label === page ? "page" : undefined}
+        onClick={() => navigate(label)}
+      >
+        <Icon aria-hidden="true" />
+        {label === "Agentes" && (
+          <span className="agentDot" data-state={agentDot} aria-hidden="true" />
+        )}
+      </button>
+    );
+  }
   function navItem(label: Page) {
     const Icon = pages[label];
     return (
@@ -365,13 +439,7 @@ export function App() {
               className="agentDot"
               data-state={agentDot}
               aria-hidden="true"
-              title={
-                agentDot === "missing"
-                  ? "Nenhum agente pronto"
-                  : agentDot === "checking"
-                    ? "Verificando agentes"
-                    : "Agente pronto"
-              }
+              title={agentDotTitle()}
             />
           )}
         </button>
@@ -380,13 +448,31 @@ export function App() {
     );
   }
   const style = {
-    "--left": left.visible ? left.width + "px" : "0px",
+    "--left": left.visible ? left.width + "px" : "56px",
     "--right": right.visible ? right.width + "px" : "0px",
   } as CSSProperties;
   return (
     <div className="studio" data-theme={prefs.theme} style={style}>
       <ReadingActionsContext.Provider value={readingActions}>
         <PageChecker />
+        {!left.visible && (
+          <aside className="sidebar rail" aria-label="Navegação">
+            <header>
+              <img src={mark} width="24" alt="BÓRAX" />
+            </header>
+            <nav data-tip-side="right">
+              <div className="navScroll">
+                {railItem("Início")}
+                {groups.map(({ id, title, items }) => (
+                  <div key={id} role="group" aria-label={title}>
+                    {items.map(railItem)}
+                  </div>
+                ))}
+              </div>
+              <div className="settingsLink">{railItem("Configurações")}</div>
+            </nav>
+          </aside>
+        )}
         {left.visible && (
           <aside className="sidebar">
             <header>
@@ -432,7 +518,6 @@ export function App() {
         )}
         <main>
           <header>
-            {!left.visible && <img src={mark} width="22" alt="BÓRAX" />}
             <IconButton
               icon={PanelLeft}
               label={left.visible ? "Ocultar navegação" : "Mostrar navegação"}
@@ -440,25 +525,7 @@ export function App() {
                 update({ left: { ...left, visible: !left.visible } })
               }
             />
-            {left.visible ? (
-              page
-            ) : (
-              <select
-                aria-label="Página"
-                value={page}
-                onChange={(e) => navigate(e.target.value as Page)}
-              >
-                <option>Início</option>
-                {groups.map(({ id, title, items }) => (
-                  <optgroup label={title} key={id}>
-                    {items.map((label) => (
-                      <option key={label}>{label}</option>
-                    ))}
-                  </optgroup>
-                ))}
-                <option>Configurações</option>
-              </select>
-            )}
+            {page}
             <UpdateControl />
             <VoiceControl
               voice={voice}
@@ -559,7 +626,7 @@ export function App() {
                         positions={chatPositions}
                         prefs={prefs}
                         update={update}
-                        key={ws.current.id}
+                        key={ws.current.id + ":" + chatOpen}
                         project={ws.current}
                         openConnections={() => navigate("MCP")}
                       />

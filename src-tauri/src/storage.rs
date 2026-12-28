@@ -57,10 +57,42 @@ pub struct Preferences {
         skip_serializing_if = "std::ops::Not::not"
     )]
     pub ignore_shell_keys: bool,
+    /// Quais eventos viram notificação do sistema (ADR 107).
+    #[serde(default, skip_serializing_if = "Notifications::is_default")]
+    pub notifications: Notifications,
     theme: Theme,
     density: Density,
     left: Panel,
     right: Panel,
+}
+
+/// Notificações nativas por tipo de evento; todas ligadas por padrão (ADR 107).
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Notifications {
+    #[serde(default = "on")]
+    pub approvals: bool,
+    #[serde(default = "on")]
+    pub done: bool,
+    #[serde(default = "on")]
+    pub failed: bool,
+}
+fn on() -> bool {
+    true
+}
+impl Default for Notifications {
+    fn default() -> Self {
+        Self {
+            approvals: true,
+            done: true,
+            failed: true,
+        }
+    }
+}
+impl Notifications {
+    fn is_default(&self) -> bool {
+        self == &Self::default()
+    }
 }
 
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
@@ -104,6 +136,7 @@ impl Default for Preferences {
             hide_bori: false,
             hide_changes: false,
             ignore_shell_keys: false,
+            notifications: Notifications::default(),
             theme: Theme::System,
             density: Density::Minimal,
             left: Panel {
@@ -351,6 +384,20 @@ mod tests {
         drop(store);
         assert_eq!(Store::open(&path).unwrap().load().unwrap(), prefs);
     }
+    #[test]
+    fn notifications_default_on_and_reject_unknown_kinds() {
+        let raw = serde_json::to_value(Preferences::default()).unwrap();
+        assert!(raw.get("notifications").is_none());
+        let mut partial = raw.clone();
+        partial["notifications"] = serde_json::json!({"done": false});
+        let prefs: Preferences = serde_json::from_value(partial).unwrap();
+        assert!(prefs.notifications.approvals && !prefs.notifications.done);
+        assert!(prefs.notifications.failed);
+        let mut unknown = raw;
+        unknown["notifications"] = serde_json::json!({"sound": true});
+        assert!(serde_json::from_value::<Preferences>(unknown).is_err());
+    }
+
     #[test]
     fn validates_model_preferences_without_requiring_a_live_catalog() {
         let mut raw = serde_json::to_value(Preferences::default()).unwrap();

@@ -9,6 +9,8 @@ export interface Preferences {
   hideBori?: boolean;
   hideChanges?: boolean;
   ignoreShellKeys?: boolean;
+  /** Eventos que viram notificação do sistema; ausente = todos (ADR 107). */
+  notifications?: { approvals?: boolean; done?: boolean; failed?: boolean };
   claude?: Mode;
   codex?: Mode;
   mcpProfile?: string;

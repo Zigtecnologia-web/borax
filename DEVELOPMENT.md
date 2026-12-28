@@ -74,9 +74,15 @@ Para executar a mesma matriz com WebKit, instale o navegador de teste com `npx p
 
 `npm run build && node tests/page-kit.mjs` testa o kit de páginas (ADR 091) no navegador. É uma verificação parcialmente simulada: um servidor local entrega cada página com o mesmo modelo de documento e o mesmo CSP de pages.rs. Confere os blocos (diagrama, gráficos, sequência) nos dois temas, as mensagens de clique, que scripts da página não rodam e que nenhum pedido de rede sai dela, e o relatório da verificação. `BROWSER=chromium` troca o motor. Na janela nativa, peça a um agente "mostre com show_page um diagrama do fluxo de envio de mensagem" e confira a página, o botão de ampliar e um clique em caixa com arquivo. Na janela nativa, peça a um agente um diagrama Mermaid e confira o desenho, o botão de código e a troca de tema.
 
+## Notificações
+
+A [ADR 107](docs/adr/107-notificacoes-nativas.md) é testada por `cargo test notifications`. A suíte usa fixtures sem acesso ao sistema e cobre o aviso único por pedido, o silêncio com a janela em foco, as preferências, o selo e a conversa aberta no retorno. App.test.tsx simula o evento `notification-open` e os interruptores. A exibição real é manual. No pacote instalado, inicie um turno com aprovação manual, mude para outro app e confira o banner e o selo do Dock. Clique no banner e confira que a conversa abre. Aprove, confira que o selo some e repita com uma resposta concluída. No Windows, teste com o instalador. No Linux, teste no GNOME e num ambiente sem servidor de notificação, onde só o ícone deve chamar atenção.
+
 ## Conversas e processos
 
 Na [ADR 068](docs/adr/068-anexos-enviados.md), os testes de attachments::display validam os nomes e a fila. O teste de chat.rs verifica a leitura compacta e o reenvio em SQLite temporário. Chat.test.tsx e tests/chat-images.mjs usam IPC simulado para os cartões e a galeria.
+
+Na [ADR 105](docs/adr/105-videos-como-arquivo-de-trabalho.md), os testes de attachments::video usam diretórios temporários reais para a cópia em anexos/, nomes repetidos, link simbólico e arquivo alterado. Chat.test.tsx simula o IPC de stage_videos. Para a conferência real, anexe um vídeo de mais de 5 MiB fora do projeto, peça ao Claude Code e ao Codex para acelerá-lo 2x e confira o arquivo em anexos/ e o resultado gerado.
 
 A [ADR 067](docs/adr/067-documentos-no-chat.md) cobre anexos. Rode `cargo test --locked --manifest-path src-tauri/Cargo.toml --test documents` para verificar a execução do leitor sobre amostras sintéticas em tests/fixtures/office. No macOS, a leitura de PDF e o OCR usam os frameworks locais. Depois do build, `node tests/chat-images.mjs` verifica a prévia e a seleção mista com IPC simulado. Nenhum desses testes envia arquivos a agentes.
 
@@ -174,11 +180,13 @@ Após o build, as prévias de composer verificam também o Terminal e a manuten�
 
 ## MCP global
 
+Para a [ADR 074](docs/adr/074-abas-de-conexoes.md), use um perfil isolado sem servidores cadastrados. Abra MCP e confira as abas BÓRAX, Claude e Codex. Sem projeto, as abas dos agentes devem orientar a seleção. Abra uma pasta temporária, confira os conectores autorizados em cada aba e volte à aba BÓRAX. A mensagem de cadastro vazio deve aparecer sem detalhes do agente anterior.
+
 Para a [ADR 071](docs/adr/071-conexoes-dos-agentes.md), execute os testes mcp::inventory e mcp::origins, Connections.test.tsx e, após o build, `node tests/connections.mjs` e `BROWSER=webkit node tests/connections.mjs`, com IPC simulado. O teste opcional `real_connections_are_listed` consulta Claude Code e Codex reais em pasta temporária, sem enviar mensagens.
 
 Para a [ADR 069](docs/adr/069-prioridade-mcp.md), execute os testes mcp:: e McpManager.test.tsx. Execute `node tests/mcp-origins.mjs` com os CLIs instalados. Com perfis temporários e tests/mcp-fixture.mjs, compare dois servidores antes e após passar deniedMcpServers por --settings no Claude e -c mcp_servers.jira.enabled=false no Codex. Confira mcpServerStatus/list, o servidor exclusivo e a ponte. Não envie mensagens reais.
 
-O teste McpManager.test.tsx cobre as exceções e o isolamento dos perfis. A prévia mcp-global.mjs simula 26 ferramentas e verifica as cinco colunas, a indicação de bloqueio e as quantidades em Avançado em janela estreita. Use SHOTS=1 para capturar a tela principal e as permissões.
+O teste McpManager.test.tsx cobre as exceções e o isolamento dos perfis. A prévia mcp-global.mjs simula 26 ferramentas e verifica o cartão da conexão, a indicação de bloqueio e as quantidades em Avançado em janela estreita. Use SHOTS=1 para capturar a tela principal e as permissões.
 
 Após o build, execute `node tests/mcp-global.mjs` para validar o interruptor por teclado, a troca de projeto, a reabertura e a desabilitação com IPC simulado em Chromium e WebKit. A suíte Rust inclui a migração de um cadastro exclusivo do esquema 7, o backup, o bloqueio por padrão e a restauração das regras após desabilitar, encerrar e reabrir.
 

@@ -1,4 +1,4 @@
-# BÓRAX · 1.4.4
+# BÓRAX · 1.4.5
 
 Aplicativo para conversar com Claude Code e OpenAI Codex em projetos locais.
 
@@ -22,7 +22,7 @@ Abra **Workspace → Tarefas**, escolha uma pasta e clique em **Nova tarefa**. E
 
 Se você usa a variante **BÓRAX Local**, abra sempre a cópia de `~/Applications`. Ela usa o mesmo histórico da prévia BÓRAX Fila. Encerre a prévia antes de abrir a instalação local. O macOS pode pedir acesso a Documentos na primeira utilização de um projeto dessa pasta.
 
-Para compilar a versão 1.4.4 localmente, siga as [instruções de desenvolvimento](#executar-em-desenvolvimento). No macOS, use `scripts/package-macos.sh` para gerar o pacote universal em `releases/`.
+Para compilar a versão 1.4.5 localmente, siga as [instruções de desenvolvimento](#executar-em-desenvolvimento). No macOS, use `scripts/package-macos.sh` para gerar o pacote universal em `releases/`.
 
 Conclua as tarefas e encerre o app com ⌘Q antes de trocar de versão. Evite abrir uma versão antiga no perfil já migrado. O BÓRAX não se atualiza automaticamente. Os botões de atualização em **Agentes** atualizam os CLIs.
 
@@ -34,6 +34,8 @@ Conclua as tarefas e encerre o app com ⌘Q antes de trocar de versão. Evite ab
 2. Clique em **Instalar** no Claude Code ou no Codex. O BÓRAX mostra o comando oficial e executa depois da sua confirmação. Acompanhe o progresso na própria janela.
 3. Clique em **Entrar**. O navegador abre para você entrar na sua conta. Volte ao BÓRAX ao terminar.
 4. Em **Conversas**, selecione uma pasta cadastrada ou use **Abrir projeto existente**. Para começar em uma pasta vazia, use **Novo projeto**.
+
+O botão de painel à esquerda do cabeçalho recolhe o menu lateral para uma faixa só com ícones. Passe o mouse sobre um ícone para ver o nome da página.
 
 Um agente conectado basta. Se o CLI já estiver instalado e autenticado, confira seu estado em **Agentes**. Os modelos e o acesso dependem da conta. Em **Configurações → Agentes**, escolha se o app pode usar chaves de API exportadas no shell. Nunca cole credenciais no chat.
 
@@ -59,6 +61,7 @@ Quando Claude Code ou Codex entrega imagens ou indica os arquivos na pasta da co
 - PDF com texto ou digitalizado. No macOS, páginas sem texto passam por reconhecimento local (OCR), até 12 por PDF. Confira os trechos marcados antes de enviar.
 - Documentos de até 5 MiB e até 240 KiB de texto extraído por arquivo. O chat envia o texto, sem o arquivo original. Se exceder os limites, divida o documento. Selecione até 64 arquivos por vez.
 - Imagens PNG, JPEG, GIF e WebP, até 5 MiB por mensagem. A interpretação depende do modelo selecionado.
+- Vídeos MOV, MP4, WebM, MKV e AVI, até 2 GiB por arquivo e 4 GiB por mensagem. O modelo não assiste ao vídeo. Ao enviar, o BÓRAX copia o arquivo para a pasta anexos/ da conversa e o agente recebe o caminho para trabalhar nele, por exemplo para acelerar ou cortar com ffmpeg. Um vídeo que já está na pasta da conversa não é copiado. Se o projeto usa Git, inclua anexos/ no .gitignore ([ADR 105](adr/105-videos-como-arquivo-de-trabalho.md)).
 
 As novas imagens ficam salvas com a mensagem no banco local, sem criptografia adicional. Você pode visualizá-las mesmo após mover o arquivo original. As conversas anteriores à atualização mantêm apenas os nomes das imagens. As imagens são transmitidas ao CLI ao enviar. O agente e seu serviço podem manter os conteúdos segundo as configurações da conta. Evite anexar dados sensíveis. Se enviar só anexos, o aplicativo pedirá uma análise do material.
 
@@ -72,6 +75,7 @@ Mensagens e atividades ficam em SQLite local sem criptografia adicional. Antes d
 - Quando o agente enviar uma pergunta estruturada, responda no formulário do chat. Pedidos de permissão têm controles próprios.
 - Use **Ditar mensagem** para inserir a fala no rascunho. Revise o texto antes de enviar. O macOS pode pedir acesso ao microfone e ao reconhecimento de fala.
 - Em **Configurações → Voz**, habilite a leitura, escolha o que ouvir e use **Testar voz**. A leitura de respostas usa o resumo enviado pelo agente. O menu de voz no cabeçalho permite interromper ou silenciar a fala.
+- Em **Configurações → Notificações**, escolha quais avisos do sistema receber com o BÓRAX em segundo plano: aprovações e perguntas, respostas concluídas e falhas. Clique na notificação para voltar à conversa. No macOS, o Dock mostra quantos pedidos aguardam você. Se nada aparecer, confira os Ajustes do Sistema › Notificações › BÓRAX ([ADR 107](adr/107-notificacoes-nativas.md)).
 - Em **Configurações → Mascote**, escolha se o Bori aparece no Início e no chat.
 
 ## Revisar o que mudou

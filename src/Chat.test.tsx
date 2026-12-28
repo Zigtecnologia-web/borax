@@ -423,6 +423,71 @@ it("reúne arquivos em uma mensagem e preserva a seleção ao cancelar ou repeti
   expect(sends).toHaveLength(1);
   expect(JSON.stringify(sends)).not.toMatch(/Não incluir|Substituição/);
 });
+it("anexa vídeo como arquivo de trabalho e envia só o caminho na pasta da conversa", async () => {
+  const base = vi.mocked(invoke).getMockImplementation()!;
+  vi.mocked(invoke).mockImplementation(async (cmd, args) => {
+    if (cmd === "choose_attachments")
+      return {
+        files: [
+          {
+            external: true,
+            path: "baixando.mov",
+            text: null,
+            image: null,
+            video: { token: 7, size: 48_000_000 },
+          },
+        ],
+        warnings: [],
+      };
+    if (cmd === "stage_videos") return ["anexos/baixando.mov"];
+    return base(cmd, args);
+  });
+  render(<Chat project={{ ...project, id: 68 }} />);
+  await screen.findByText("Converse sobre Exemplo");
+  fireEvent.click(screen.getByLabelText("Anexar arquivos"));
+  await screen.findByText(/baixando.mov · Vídeo · 48 MB · Fora do projeto/);
+  expect(invoke).not.toHaveBeenCalledWith("stage_videos", expect.anything());
+  fireEvent.click(screen.getByLabelText("Enviar mensagem"));
+  await waitFor(() =>
+    expect(invoke).toHaveBeenCalledWith(
+      "send_message",
+      expect.objectContaining({
+        prompt:
+          'Pergunte o que fazer com o vídeo anexado.\n\n[Vídeo anexado: "anexos/baixando.mov"]',
+      }),
+    ),
+  );
+  expect(invoke).toHaveBeenCalledWith("stage_videos", {
+    project: 68,
+    tokens: [7],
+  });
+  const send = vi
+    .mocked(invoke)
+    .mock.calls.find(([cmd]) => cmd === "send_message")!;
+  expect(send[1]).not.toHaveProperty("images");
+});
+it("mostra o vídeo enviado como cartão no histórico", async () => {
+  status = "done";
+  const base = vi.mocked(invoke).getMockImplementation()!;
+  vi.mocked(invoke).mockImplementation(async (cmd, args) =>
+    cmd === "get_turns"
+      ? [
+          {
+            id: 99,
+            prompt: "Acelere 2x",
+            attachments: [
+              { name: "anexos/baixando.mov", image: false, video: true },
+            ],
+            blocks: [{ kind: "assistant", text: "Pronto" }],
+            status: "done",
+          },
+        ]
+      : base(cmd, args),
+  );
+  render(<Chat project={project} />);
+  const card = await screen.findByTitle("anexos/baixando.mov");
+  expect(card.textContent).toBe("baixando.mov");
+});
 it("limpa o contexto local, preserva o histórico e mantém as permissões", async () => {
   status = "done";
   render(<Chat project={project} />);

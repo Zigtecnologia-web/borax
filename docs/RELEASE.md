@@ -1,5 +1,7 @@
-Abra até seis conversas do mesmo projeto em abas. Acompanhe as respostas e os pedidos de aprovação sem perder o rascunho ao trocar de aba. Fechar uma aba mantém a conversa no histórico.
+Receba notificações quando um agente pedir sua aprovação, fizer uma pergunta, concluir uma resposta ou encontrar um erro. Clique no aviso para voltar à conversa. Você pode escolher os avisos em **Configurações → Notificações**.
 
-Encontre conversas por título, mesmo sem digitar acentos, e navegue pelos resultados com o teclado. O histórico agora separa conversas em andamento, recentes e encerradas.
+Recolha o menu lateral e continue navegando pelos ícones. Passe o mouse sobre um ícone para ver o nome da página.
 
-As respostas exibem os símbolos do Claude Code e do Codex. Os botões com ícones ganharam dicas e o ícone de atualizar gira enquanto a operação estiver em curso.
+Anexe vídeos de até 2 GiB no chat para edição local. O agente recebe o caminho da cópia de trabalho, sem enviar o vídeo ao modelo.
+
+As abas BÓRAX, Claude e Codex ficam disponíveis em Conexões mesmo sem servidores MCP cadastrados.
