@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("../", import.meta.url));
 const read = (file) => readFileSync(resolve(root, file), "utf8");
 const readme = read("README.md");
+assert.ok(readme.includes('href="https://zigtecnologia-web.github.io/borax/"'), "Link do site no README");
 const guide = read("docs/GUIA.md");
 const macGuide = readme.split("## Instalação no macOS")[1];
 assert.ok(macGuide?.includes("https://github.com/Zigtecnologia-web/borax/releases/latest"));

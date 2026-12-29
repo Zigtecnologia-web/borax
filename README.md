@@ -5,6 +5,10 @@
   </picture>
 </p>
 
+<p align="center">
+  <a href="https://zigtecnologia-web.github.io/borax/"><strong>Conheça o BÓRAX e baixe o aplicativo ↗</strong></a>
+</p>
+
 O **BÓRAX** reúne Claude Code e OpenAI Codex em um aplicativo para trabalhar nos seus projetos locais. Em cada projeto, você pode organizar tarefas, conversar com os agentes e revisar o que mudou no código.
 
 [Baixar vídeo de demonstração do BÓRAX (MP4, 5,5 MB)](https://github.com/Zigtecnologia-web/borax/releases/download/v1.4.3/BORAX_video.mp4)

@@ -2,6 +2,8 @@
 
 ## Site · 29/12/2026
 
+- Link para o site no topo do README e na seção Sobre do repositório.
+
 - [Página do BÓRAX](https://zigtecnologia-web.github.io/borax/) com destaques, capturas do projeto fictício Trilhas e instaladores para macOS, Windows e Linux ([ADR 112](docs/adr/112-site-borax.md)).
 
 ## 1.4.7 · 29/12/2026
