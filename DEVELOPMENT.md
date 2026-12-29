@@ -26,7 +26,7 @@ scripts/package-macos.sh
 
 ## Lab e MCP nos três sistemas
 
-O workflow `platforms.yml` roda em cada pull request no macOS, no Ubuntu e no Windows ([ADR 111](docs/adr/111-lab-e-mcp-multiplataforma.md)). Os comandos equivalentes são:
+O workflow `platforms.yml` roda em cada pull request no macOS, no Ubuntu e no Windows ([ADR 111](docs/adr/111-lab-e-mcp-multiplataforma.md)). No executor macOS, o fluxo instala o Chromium headless com `npx --no-install playwright install chromium --only-shell`. No Windows e no Ubuntu usa o navegador do sistema. Os comandos equivalentes são:
 
 ```sh
 cargo test --locked --manifest-path src-tauri/Cargo.toml -- os:: lab:: mcp:: platform::

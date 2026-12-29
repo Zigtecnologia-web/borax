@@ -44,5 +44,8 @@ jobs:
       # Processos, canal MCP e regras do Lab, sem navegador.
       - run: |
           cargo test --locked --manifest-path src-tauri/Cargo.toml -- os:: lab:: mcp:: platform::
+      # No macOS sem sessão gráfica, use o mesmo Chromium headless do Lab.
+      - if: runner.os == 'macOS'
+        run: npx --no-install playwright install chromium --only-shell
       # Chromium real do executor: abre, navega, digita, mantém o login e encerra.
       - run: cargo test --locked --manifest-path src-tauri/Cargo.toml lab_chromium -- --ignored --test-threads=1
