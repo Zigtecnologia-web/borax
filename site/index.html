@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>BÓRAX — Desenvolvimento com IA, do código ao teste</title>
+    <meta
+      name="description"
+      content="Use Claude Code e Codex em seus projetos locais. Organize tarefas, revise alterações e compare telas no Device Lab do BÓRAX."
+    />
+    <meta name="theme-color" content="#100e19" />
+    <meta
+      property="og:title"
+      content="BÓRAX — Do código ao teste, com IA ao seu lado"
+    />
+    <meta
+      property="og:description"
+      content="Seu ambiente de desenvolvimento com Claude Code, Codex e Device Lab. Disponível para macOS, Windows e Linux."
+    />
+    <meta
+      property="og:image"
+      content="https://zigtecnologia-web.github.io/borax/assets/lab.webp"
+    />
+    <meta property="og:locale" content="pt_BR" />
+    <link rel="icon" href="assets/borax.svg" />
+    <link
+      rel="preload"
+      as="font"
+      href="assets/inter.woff2"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="style.css" />
+    <script src="site.js" defer></script>
+  </head>
+  <body>
+    <a class="skip" href="#conteudo">Ir para o conteúdo</a>
+    <header>
+      <div class="wrap bar">
+        <a class="brand" href="#inicio"
+          ><img alt="" src="assets/borax.svg" />BÓRAX</a
+        >
+        <nav id="links" aria-label="Principal">
+          <a href="#telas">Conheça o app</a><a href="#recursos">Recursos</a
+          ><a href="#duvidas">Dúvidas</a>
+        </nav>
+        <div class="actions">
+          <a
+            class="git"
+            href="https://github.com/Zigtecnologia-web/borax"
+            aria-label="Projeto no GitHub"
+            ><svg aria-hidden="true" class="icon">
+              <use href="assets/icons.svg#Github"></use>
+            </svg>
+            <span>GitHub</span></a
+          ><a class="small" href="#baixar"
+            ><svg aria-hidden="true" class="icon">
+              <use href="assets/icons.svg#Download"></use>
+            </svg>
+            Baixar</a
+          ><button
+            class="menu"
+            aria-label="Menu"
+            aria-controls="links"
+            aria-expanded="false"
+          >
+            <svg aria-hidden="true" class="icon">
+              <use href="assets/icons.svg#Menu"></use>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+    <main id="conteudo">
+      <section
+        id="inicio"
+        aria-label="Destaques do BÓRAX"
+        aria-roledescription="carrossel"
+      >
+        <div class="wrap hero">
+          <div class="copy">
+            <a
+              class="version"
+              href="https://github.com/Zigtecnologia-web/borax/releases/latest"
+              ><i></i> Versão 1.4.7 disponível
+              <svg aria-hidden="true" class="icon">
+                <use href="assets/icons.svg#ArrowUpRight"></use></svg
+            ></a>
+            <h1>Do código ao teste,<br /><em>com IA ao seu lado.</em></h1>
+            <p class="intro">
+              Reúna Claude Code e Codex em um só aplicativo. Organize tarefas,
+              revise o código e teste suas telas sem sair do projeto.
+            </p>
+            <div class="ctas">
+              <a class="primary" href="#baixar"
+                ><svg aria-hidden="true" class="icon">
+                  <use href="assets/icons.svg#Download"></use>
+                </svg>
+                Baixar BÓRAX</a
+              ><a class="more" href="#telas"
+                >Ver o app
+                <svg aria-hidden="true" class="icon">
+                  <use href="assets/icons.svg#ArrowRight"></use></svg
+              ></a>
+            </div>
+          </div>
+          <div class="scene">
+            <svg class="space" viewBox="0 0 600 500" aria-hidden="true">
+              <defs>
+                <linearGradient id="ring">
+                  <stop stop-color="#7855f7" />
+                  <stop offset=".48" stop-color="#d9b8ff" />
+                  <stop offset="1" stop-color="#6bb6f4" />
+                </linearGradient>
+                <radialGradient id="planet" cx=".3" cy=".2" r=".78">
+                  <stop stop-color="#d8cfff" />
+                  <stop offset=".5" stop-color="#9470fa" />
+                  <stop offset="1" stop-color="#392579" />
+                </radialGradient>
+                <path
+                  id="spark"
+                  d="M0-13 Q1-1 10 0 Q1 1 0 13 Q-1 1-10 0 Q-1-1 0-13"
+                />
+              </defs>
+              <g id="sky"></g>
+              <g fill="none" stroke="url(#ring)" stroke-width="1">
+                <ellipse
+                  cx="300"
+                  cy="248"
+                  rx="286"
+                  ry="117"
+                  transform="rotate(-25 300 248)"
+                  opacity=".55"
+                />
+                <ellipse
+                  cx="300"
+                  cy="248"
+                  rx="265"
+                  ry="162"
+                  transform="rotate(24 300 248)"
+                  opacity=".26"
+                />
+                <circle
+                  cx="300"
+                  cy="248"
+                  r="198"
+                  opacity=".29"
+                  stroke-dasharray="2 6"
+                />
+                <circle cx="300" cy="248" r="222" opacity=".14" />
+              </g>
+              <g fill="#d4bdff">
+                <use href="#spark" transform="translate(128 86) scale(1.2)" />
+                <use href="#spark" transform="translate(529 292)" />
+                <use href="#spark" transform="translate(171 389) scale(.7)" />
+                <use href="#spark" transform="translate(418 71) scale(.7)" />
+              </g>
+              <g fill="#7edcf1">
+                <use href="#spark" transform="translate(74 282) scale(.8)" />
+                <use href="#spark" transform="translate(448 390)" />
+              </g>
+              <circle cx="488" cy="108" r="11" fill="url(#planet)" />
+              <circle cx="79" cy="386" r="9" fill="url(#planet)" />
+              <circle cx="483" cy="326" r="4" fill="#8ee5fc" />
+              <circle cx="188" cy="51" r="3.5" fill="#a376ff" />
+            </svg>
+            <div class="stage"></div>
+            <img
+              class="bori"
+              src="assets/bori-welcome.webp"
+              alt="Bori, mascote do BÓRAX, dando um joinha"
+              fetchpriority="high"
+            />
+            <span class="glyph code"
+              ><svg aria-hidden="true" class="icon">
+                <use href="assets/icons.svg#CodeXml"></use></svg></span
+            ><span class="glyph terminal"
+              ><svg aria-hidden="true" class="icon">
+                <use href="assets/icons.svg#Terminal"></use></svg></span
+            ><span class="glyph branch"
+              ><svg aria-hidden="true" class="icon">
+                <use href="assets/icons.svg#GitBranch"></use></svg
+            ></span>
+          </div>
+          <div class="controls" aria-label="Controles dos destaques">
+            <button data-move="-1" aria-label="Destaque anterior">
+              <svg aria-hidden="true" class="icon">
+                <use href="assets/icons.svg#ArrowLeft"></use>
+              </svg>
+            </button>
+            <div class="dots">
+              <button aria-label="Visão geral" aria-current="true"></button
+              ><button aria-label="Agentes de IA"></button
+              ><button aria-label="Device Lab"></button>
+            </div>
+            <button data-move="1" aria-label="Próximo destaque">
+              <svg aria-hidden="true" class="icon">
+                <use href="assets/icons.svg#ArrowRight"></use>
+              </svg>
+            </button>
+            <button id="play" aria-label="Pausar transições">
+              <svg aria-hidden="true" class="icon">
+                <use href="assets/icons.svg#Pause"></use>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </section>
+      <section class="wrap gallery" id="telas" aria-label="Telas do aplicativo">
+        <div class="picker" role="group" aria-label="Escolha uma tela">
+          <button aria-pressed="true" data-screen="lab">
+            <svg aria-hidden="true" class="icon">
+              <use href="assets/icons.svg#MonitorSmartphone"></use>
+            </svg>
+            Device Lab
+          </button>
+          <button aria-pressed="false" data-screen="conversas">
+            <svg aria-hidden="true" class="icon">
+              <use href="assets/icons.svg#MessageSquareText"></use>
+            </svg>
+            Conversas
+          </button>
+          <button aria-pressed="false" data-screen="tarefas">
+            <svg aria-hidden="true" class="icon">
+              <use href="assets/icons.svg#ListChecks"></use>
+            </svg>
+            Tarefas
+          </button>
+        </div>
+        <figure>
+          <button class="preview" aria-label="Ampliar captura do aplicativo">
+            <img
+              src="assets/lab.webp"
+              alt="Device Lab com o projeto fictício Trilhas aberto em celular, tablet e notebook"
+              width="1920"
+              height="1200"
+            /><span
+              ><svg aria-hidden="true" class="icon">
+                <use href="assets/icons.svg#ZoomIn"></use></svg
+            ></span>
+          </button>
+          <figcaption aria-live="polite">
+            Compare a mesma página em até três dispositivos e sincronize a
+            navegação.
+          </figcaption>
+        </figure>
+      </section>
+      <section class="wrap block" id="recursos">
+        <div class="overline">Recursos</div>
+        <h2>Um projeto, do início à entrega.</h2>
+        <div class="features">
+          <article>
+            <svg aria-hidden="true" class="icon">
+              <use href="assets/icons.svg#ListChecks"></use>
+            </svg>
+            <h3>Organize as demandas</h3>
+            <p>
+              Crie tarefas ou importe histórias do Jira. Leve o contexto de cada
+              demanda para uma conversa com o agente.
+            </p>
+          </article>
+          <article>
+            <svg aria-hidden="true" class="icon">
+              <use href="assets/icons.svg#Braces"></use>
+            </svg>
+            <h3>Programe com IA</h3>
+            <p>
+              Escolha Claude Code ou Codex. Revise o plano, aprove ações e
+              acompanhe conversas em paralelo.
+            </p>
+          </article>
+          <article>
+            <svg aria-hidden="true" class="icon">
+              <use href="assets/icons.svg#GitBranch"></use>
+            </svg>
+            <h3>Revise o código</h3>
+            <p>
+              Compare arquivos antes e depois de cada pedido, consulte o Git e
+              gere uma sugestão de mensagem de commit.
+            </p>
+          </article>
+          <article>
+            <svg aria-hidden="true" class="icon">
+              <use href="assets/icons.svg#SquareTerminal"></use>
+            </svg>
+            <h3>Execute o projeto</h3>
+            <p>
+              Abra terminais em abas e acompanhe o estado e o consumo de
+              recursos dos contêineres no Docker Monitor.
+            </p>
+          </article>
+          <article>
+            <svg aria-hidden="true" class="icon">
+              <use href="assets/icons.svg#Unplug"></use>
+            </svg>
+            <h3>Conecte suas ferramentas</h3>
+            <p>
+              Com o MCP, escolha quais integrações cada agente pode usar em cada
+              projeto e teste as conexões.
+            </p>
+          </article>
+          <article>
+            <svg aria-hidden="true" class="icon">
+              <use href="assets/icons.svg#MonitorSmartphone"></use>
+            </svg>
+            <h3>Teste no Device Lab</h3>
+            <p>
+              Simule redes lentas, abra a aplicação no celular por QR Code e
+              grave uma demonstração em MP4.
+            </p>
+          </article>
+        </div>
+      </section>
+      <section id="baixar">
+        <div class="wrap block">
+          <div class="overline">Download</div>
+          <h2>Baixe o BÓRAX</h2>
+          <p>Escolha o instalador para o seu computador.</p>
+          <div class="downloads">
+            <a
+              href="https://github.com/Zigtecnologia-web/borax/releases/download/v1.4.7/BORAX-1.4.7-universal.dmg"
+              ><span><strong>macOS</strong>Apple Silicon e Intel · DMG</span
+              ><svg aria-hidden="true" class="icon">
+                <use href="assets/icons.svg#Download"></use></svg
+            ></a>
+            <a
+              href="https://github.com/Zigtecnologia-web/borax/releases/download/v1.4.7/BORAX-1.4.7-windows-x64.exe"
+              ><span><strong>Windows</strong>x64 · EXE · Experimental</span
+              ><svg aria-hidden="true" class="icon">
+                <use href="assets/icons.svg#Download"></use></svg
+            ></a>
+            <a
+              href="https://github.com/Zigtecnologia-web/borax/releases/download/v1.4.7/BORAX-1.4.7-linux-amd64.deb"
+              ><span
+                ><strong>Linux</strong>Debian e Ubuntu · AMD64 ·
+                Experimental</span
+              ><svg aria-hidden="true" class="icon">
+                <use href="assets/icons.svg#Download"></use></svg
+            ></a>
+          </div>
+          <p class="note">
+            O macOS pode bloquear a primeira abertura porque o app ainda não tem
+            notarização da Apple.
+            <a
+              href="https://github.com/Zigtecnologia-web/borax#instalação-no-macos"
+              >Guia de instalação ↗</a
+            >
+          </p>
+        </div>
+      </section>
+      <section class="wrap block faq" id="duvidas">
+        <div>
+          <div class="overline">Dúvidas</div>
+          <h2>Antes de começar</h2>
+        </div>
+        <div>
+          <details>
+            <summary>
+              Preciso ter uma conta de IA?
+              <svg aria-hidden="true" class="icon">
+                <use href="assets/icons.svg#Plus"></use>
+              </svg>
+            </summary>
+            <p>
+              Para conversar com os agentes, use sua conta do Claude Code ou do
+              Codex. O BÓRAX ajuda a configurar os programas oficiais. Modelos,
+              limites e custos dependem do seu plano com cada serviço.
+            </p>
+          </details>
+          <details>
+            <summary>
+              Como começo meu primeiro projeto?
+              <svg aria-hidden="true" class="icon">
+                <use href="assets/icons.svg#Plus"></use>
+              </svg>
+            </summary>
+            <p>
+              Crie um projeto ou abra uma pasta no computador. Entre em
+              Conversas, escolha o agente e descreva a primeira tarefa. Ative
+              Planejar se quiser revisar as etapas antes da execução.
+            </p>
+          </details>
+          <details>
+            <summary>
+              Onde ficam meus dados?
+              <svg aria-hidden="true" class="icon">
+                <use href="assets/icons.svg#Plus"></use>
+              </svg>
+            </summary>
+            <p>
+              O BÓRAX mantém o histórico e as preferências no computador. Os
+              serviços de IA e as integrações podem receber o conteúdo enviado.
+              Confira as permissões antes de usar cada ferramenta.
+            </p>
+          </details>
+          <details>
+            <summary>
+              O que muda entre os sistemas?
+              <svg aria-hidden="true" class="icon">
+                <use href="assets/icons.svg#Plus"></use>
+              </svg>
+            </summary>
+            <p>
+              O Device Lab usa Chromium nos três sistemas. No Windows, inicie o
+              servidor separadamente e cole a URL local. O WebKit de teste e o
+              Simulador do iOS estão disponíveis apenas no Mac, e o simulador
+              exige Xcode.
+            </p>
+          </details>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <div class="wrap bar">
+        <a class="brand" href="#inicio"
+          ><img src="assets/borax.svg" alt="" />BÓRAX</a
+        ><a
+          href="https://github.com/Zigtecnologia-web/borax/blob/master/docs/GUIA.md"
+          >Guia de uso ↗</a
+        ><a href="https://github.com/Zigtecnologia-web/borax/releases"
+          >Versões ↗</a
+        ><a href="https://github.com/Zigtecnologia-web/borax">GitHub ↗</a>
+      </div>
+    </footer>
+    <dialog aria-label="Captura ampliada">
+      <button class="close" aria-label="Fechar">@X</button><img alt="" />
+    </dialog>
+  </body>
+</html>

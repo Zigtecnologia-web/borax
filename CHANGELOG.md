@@ -1,5 +1,9 @@
 # Histórico
 
+## Site · 29/12/2026
+
+- [Página do BÓRAX](https://zigtecnologia-web.github.io/borax/) com destaques, capturas do projeto fictício Trilhas e instaladores para macOS, Windows e Linux ([ADR 112](docs/adr/112-site-borax.md)).
+
 ## 1.4.7 · 29/12/2026
 
 - [Device Lab e MCP no Linux e no Windows](docs/adr/111-lab-e-mcp-multiplataforma.md): o Lab abre o Chromium, baixa o navegador de teste e compartilha pelo QR Code, e os agentes recebem as ferramentas MCP e as páginas. Windows e Linux continuam experimentais. O WebKit de teste e o Simulador do iOS continuam só no macOS.
