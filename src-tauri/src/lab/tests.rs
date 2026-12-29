@@ -236,7 +236,7 @@ fn lab_chromium() {
     let done = quit.clone();
     let url_origin = url.clone();
     let worker = thread::spawn(move || {
-        run(
+        let result = run(
             b,
             url,
             profile(),
@@ -244,11 +244,18 @@ fn lab_chromium() {
             &done,
             keeper(&Jar::default(), &url_origin),
             |v| out.send(v).is_ok(),
-        )
+        );
+        if let Err(error) = &result {
+            let _ = out.send(json!({"kind":"error","value":error}));
+        }
+        result
     });
     let action = |v| tx.send(Message::Action(v)).unwrap();
     let wait = |kind: &str| {
-        let until = Instant::now() + Duration::from_secs(15);
+        // A inicialização do Lab tem prazo de 20 s. Aguarde o diagnóstico
+        // do próprio Lab mesmo na primeira abertura do Chrome no Windows.
+        let timeout = if kind == "loaded" { 25 } else { 15 };
+        let until = Instant::now() + Duration::from_secs(timeout);
         loop {
             let Ok(event) = events.recv_timeout(until.saturating_duration_since(Instant::now()))
             else {
@@ -259,7 +266,6 @@ fn lab_chromium() {
                     frame: event["frame"].as_u64().unwrap() as u32,
                 });
             }
-            assert_ne!(event["kind"], "error", "{event}");
             assert_ne!(event["kind"], "error", "{event}");
             if event["kind"] == kind {
                 return event;
