@@ -5,12 +5,14 @@ pub mod float;
 pub mod install;
 pub mod share;
 pub mod simulator;
+mod state;
 mod webkit;
 use base64::{engine::general_purpose::STANDARD, Engine as _};
 use browser::Browser;
 use console::Logs;
 use emulation::{Input, Metrics, AGENT};
 use serde_json::{json, Value};
+use state::{Jar, Keeper};
 use std::{
     collections::HashSet,
     sync::{
@@ -83,18 +85,22 @@ fn allowed(base: &Url, text: &str, document: bool) -> bool {
 enum Message {
     Event(Value),
     Action(Input),
+    /// Guarda o estado de login; a resposta é soltar o remetente.
+    Save(mpsc::Sender<()>),
     Closed,
 }
 struct Session {
     id: u32,
     /// 0 é o aparelho principal; 1 a 3, a comparação lado a lado.
     slot: u8,
+    origin: String,
+    opened: Arc<AtomicBool>,
     tx: SyncSender<Message>,
     quit: Arc<AtomicBool>,
     worker: thread::JoinHandle<()>,
 }
 #[derive(Default)]
-pub struct Lab(Mutex<Vec<Session>>);
+pub struct Lab(Mutex<Vec<Session>>, Jar);
 impl Session {
     fn stop(self) {
         self.quit.store(true, Ordering::Release);
@@ -141,6 +147,7 @@ pub fn lab_start(
     events: Channel<Value>,
     slot: Option<u8>,
     engine: Option<Engine>,
+    project: Option<i64>,
 ) -> Result<(), String> {
     let base = local(&address)?;
     metrics.validate()?;
@@ -155,11 +162,23 @@ pub fn lab_start(
     if slot == 0 {
         app.state::<float::Float>().clear();
     }
+    let origin = base.origin().ascii_serialization();
+    // Quem está aberto na mesma aplicação guarda o login antes da cópia.
+    let others: Vec<_> = guard
+        .iter()
+        .filter(|s| s.origin == origin && s.opened.load(Ordering::Acquire))
+        .map(|s| s.tx.clone())
+        .collect();
+    let jar = lab.1.clone();
+    let opened = Arc::new(AtomicBool::new(false));
     let (tx, rx) = mpsc::sync_channel(64);
     let quit = Arc::new(AtomicBool::new(false));
     let done = quit.clone();
     let sender = tx.clone();
+    let (app_origin, app_opened) = (origin.clone(), opened.clone());
     let worker = thread::spawn(move || {
+        state::collect(others);
+        let keeper = Keeper::new(jar, project, app_origin, app_opened);
         // Só o aparelho principal pode ir para a janela flutuante.
         let emit = |event: Value| {
             if slot == 0 {
@@ -170,10 +189,10 @@ pub fn lab_start(
         };
         let result = match engine.unwrap_or_default() {
             Engine::Chromium => {
-                Browser::launch(sender).and_then(|b| run(b, base, metrics, rx, &done, emit))
+                Browser::launch(sender).and_then(|b| run(b, base, metrics, rx, &done, keeper, emit))
             }
             Engine::Webkit => webkit::Webkit::launch(sender)
-                .and_then(|b| webkit::run(b, base, metrics, rx, &done, emit)),
+                .and_then(|b| webkit::run(b, base, metrics, rx, &done, keeper, emit)),
         };
         if let Err(reason) = result {
             let _ = events.send(json!({"kind":"error","value":reason}));
@@ -182,6 +201,8 @@ pub fn lab_start(
     guard.push(Session {
         id,
         slot,
+        origin,
+        opened,
         tx,
         quit,
         worker,
@@ -280,9 +301,13 @@ async fn save_media(
     std::fs::write(file.path(), bytes).map_err(|_| "Não foi possível gravar a captura.")?;
     Ok(true)
 }
+/// `forget` apaga também o login guardado: a próxima abertura começa do zero.
 #[tauri::command]
-pub fn lab_stop(lab: State<'_, Lab>, id: u32) {
+pub fn lab_stop(lab: State<'_, Lab>, id: u32, forget: Option<bool>) {
     lab.stop(Some(id));
+    if forget == Some(true) {
+        lab.1.clear();
+    }
 }
 
 fn run(
@@ -291,6 +316,7 @@ fn run(
     mut metrics: Metrics,
     rx: Receiver<Message>,
     quit: &AtomicBool,
+    mut keeper: Keeper,
     emit: impl Fn(Value) -> bool,
 ) -> Result<(), String> {
     let discover = browser.call("Target.getTargets", json!({}))?;
@@ -304,6 +330,9 @@ fn run(
     let mut soft = HashSet::new();
     let mut logs = Logs::default();
     let mut main_frame = String::new();
+    let mut restore = None;
+    let mut script = None;
+    let mut restoring = HashSet::new();
     let origin = base.origin().ascii_serialization();
     while !quit.load(Ordering::Acquire) {
         if deadline.is_some_and(|t| Instant::now() > t) {
@@ -317,6 +346,12 @@ fn run(
         let event = match msg {
             Message::Closed if quit.load(Ordering::Acquire) => break,
             Message::Closed => return Err(CLOSED.into()),
+            Message::Save(reply) => {
+                if keeper.opened() {
+                    save(&mut browser, &mut keeper, Some(reply))?;
+                }
+                continue;
+            }
             Message::Action(Input::Resize { metrics: m }) => {
                 m.validate()?;
                 metrics = m;
@@ -352,6 +387,7 @@ fn run(
                 if browser.session.is_empty() {
                     continue;
                 }
+                keeper.input(&input);
                 match input {
                     Input::Reload => {
                         deadline = Some(Instant::now() + Duration::from_secs(20));
@@ -372,6 +408,18 @@ fn run(
         let id = event["id"].as_u64();
         let result = &event["result"];
         let params = &event["params"];
+        if let Some(i) = id {
+            if keeper.got_cookies(i, result, 1.) || keeper.got_storage(i, result) {
+                continue;
+            }
+            // Um cookie recusado não impede a abertura.
+            if restoring.remove(&i) {
+                continue;
+            }
+            if restore == Some(i) {
+                script = result["identifier"].as_str().map(str::to_owned);
+            }
+        }
         if id.is_some_and(|i| soft.remove(&i)) {
             if event["error"].is_object() {
                 emit(json!({"kind":"notice","value":UNSUPPORTED}));
@@ -405,6 +453,15 @@ fn run(
                 "Page.addScriptToEvaluateOnNewDocument",
                 json!({"source":AGENT}),
             )?;
+            for cookie in keeper.cookies() {
+                restoring.insert(browser.call("Network.setCookie", cookie.chromium())?);
+            }
+            if let Some(source) = keeper.script() {
+                restore = Some(browser.call(
+                    "Page.addScriptToEvaluateOnNewDocument",
+                    json!({"source":source}),
+                )?);
+            }
             let (id, ids) = metrics.apply(&mut browser, &origin)?;
             safe = Some(id);
             soft.extend(ids);
@@ -568,6 +625,15 @@ fn run(
                     .as_str()
                     .unwrap_or_default()
                     .to_owned();
+                // O próximo documento só é liberado depois, em Fetch.requestPaused.
+                if keeper.navigated(params["frame"]["url"].as_str().unwrap_or_default()) {
+                    if let Some(script) = script.take() {
+                        browser.call(
+                            "Page.removeScriptToEvaluateOnNewDocument",
+                            json!({"identifier":script}),
+                        )?;
+                    }
+                }
                 if !emit(json!({"kind":"navigated","value":params["frame"]["url"]})) {
                     break;
                 }
@@ -596,6 +662,28 @@ fn run(
             _ => {}
         }
     }
+    if keeper.opened() && save(&mut browser, &mut keeper, None).is_ok() {
+        keeper.drain(&rx, |keeper, event| {
+            if let Some(id) = event["id"].as_u64() {
+                let _ = keeper.got_cookies(id, &event["result"], 1.)
+                    || keeper.got_storage(id, &event["result"]);
+            }
+        });
+    }
+    Ok(())
+}
+/// Pede os cookies e o armazenamento da página ao Chromium.
+fn save(
+    browser: &mut Browser,
+    keeper: &mut Keeper,
+    reply: Option<mpsc::Sender<()>>,
+) -> Result<(), String> {
+    let cookies = browser.call("Storage.getCookies", json!({}))?;
+    let storage = browser.call(
+        "Runtime.evaluate",
+        json!({"expression":state::READ,"returnByValue":true}),
+    )?;
+    keeper.begin(cookies, storage, reply);
     Ok(())
 }
 

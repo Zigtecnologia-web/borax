@@ -53,6 +53,14 @@ pub(super) fn profile() -> Metrics {
         env: Default::default(),
     }
 }
+fn keeper(jar: &Jar, url: &Url) -> Keeper {
+    Keeper::new(
+        jar.clone(),
+        None,
+        url.origin().ascii_serialization(),
+        Default::default(),
+    )
+}
 #[test]
 fn invalid_profile() {
     let mut p = profile();
@@ -226,7 +234,18 @@ fn lab_chromium() {
     let b = Browser::launch(tx.clone()).unwrap();
     let (out, events) = mpsc::channel();
     let done = quit.clone();
-    let worker = thread::spawn(move || run(b, url, profile(), rx, &done, |v| out.send(v).is_ok()));
+    let url_origin = url.clone();
+    let worker = thread::spawn(move || {
+        run(
+            b,
+            url,
+            profile(),
+            rx,
+            &done,
+            keeper(&Jar::default(), &url_origin),
+            |v| out.send(v).is_ok(),
+        )
+    });
     let action = |v| tx.send(Message::Action(v)).unwrap();
     let wait = |kind: &str| {
         let until = Instant::now() + Duration::from_secs(15);
@@ -441,16 +460,24 @@ fn conditions(engine: Engine, expected_env: &str) {
     let stop = done.clone();
     let url = f.url.clone();
     let sender = tx.clone();
+    let keeper = keeper(&Jar::default(), &url);
     let worker = thread::spawn(move || match engine {
-        Engine::Chromium => run(Browser::launch(sender).unwrap(), url, m, rx, &stop, |v| {
-            out.send(v).is_ok()
-        }),
+        Engine::Chromium => run(
+            Browser::launch(sender).unwrap(),
+            url,
+            m,
+            rx,
+            &stop,
+            keeper,
+            |v| out.send(v).is_ok(),
+        ),
         Engine::Webkit => webkit::run(
             webkit::Webkit::launch(sender).unwrap(),
             url,
             m,
             rx,
             &stop,
+            keeper,
             |v| out.send(v).is_ok(),
         ),
     });
@@ -600,4 +627,182 @@ fn lab_webkit_conditions() {
         Engine::Webkit,
         "/env/360/780/true/true/Asia/Tokyo/fr-FR/16px/Linux%20armv8l",
     );
+}
+
+/// Página que entra em /entrar, sai em /sair e informa o que encontrou.
+const LOGIN: &str = r#"<script>
+const p=location.pathname;
+if(p==='/entrar'){document.cookie='sid=c1; path=/; max-age=3600';document.cookie='tmp=c2; path=/';localStorage.setItem('token','l1');sessionStorage.setItem('aba','s1')}
+if(p==='/sair'){document.cookie='sid=; path=/; max-age=0';document.cookie='tmp=; path=/; max-age=0';localStorage.clear();sessionStorage.clear()}
+const has=(n)=>document.cookie.includes(n)?1:0;
+fetch('/estado'+p+'/'+[has('sid=c1'),has('tmp=c2'),localStorage.getItem('token'),sessionStorage.getItem('aba')].join('-'));
+</script>"#;
+
+/// Abre uma sessão real, visita as páginas na ordem e encerra. Cada passo
+/// espera a requisição com o estado visto pela página.
+fn visit(engine: Engine, jar: &Jar, f: &Fixture, steps: &[(&str, &str)]) {
+    let (tx, rx) = mpsc::sync_channel(64);
+    let (out, events) = mpsc::channel();
+    let done = Arc::new(AtomicBool::new(false));
+    let stop = done.clone();
+    let url = f.url.join(steps[0].0).unwrap();
+    let keeper = keeper(jar, &url);
+    let sender = tx.clone();
+    let worker = thread::spawn(move || {
+        let emit = |v: Value| v["kind"] == "frame" || out.send(v).is_ok();
+        match engine {
+            Engine::Chromium => {
+                let b = Browser::launch(sender).unwrap();
+                run(b, url, profile(), rx, &stop, keeper, emit)
+            }
+            Engine::Webkit => {
+                let b = webkit::Webkit::launch(sender).unwrap();
+                webkit::run(b, url, profile(), rx, &stop, keeper, emit)
+            }
+        }
+    });
+    for (i, (path, expected)) in steps.iter().enumerate() {
+        if i > 0 {
+            let url = f.url.join(path).unwrap().to_string();
+            tx.send(Message::Action(Input::Navigate { url })).unwrap();
+        }
+        let line = loop {
+            let line = f.seen.recv_timeout(Duration::from_secs(15)).expect(path);
+            if line.contains("/estado") {
+                break line;
+            }
+        };
+        assert!(
+            line.contains(&format!("/estado{path}/{expected} ")),
+            "{line}"
+        );
+        loop {
+            let e = events.recv_timeout(Duration::from_secs(15)).expect(path);
+            assert_ne!(e["kind"], "error", "{e}");
+            if e["kind"] == "loaded" {
+                break;
+            }
+        }
+    }
+    done.store(true, Ordering::Release);
+    let _ = tx.try_send(Message::Closed);
+    worker.join().unwrap().unwrap();
+}
+const IN: &str = "1-1-l1-s1";
+const OUT: &str = "0-0--";
+fn keeps_login(first: Engine, second: Engine) {
+    let f = fixture(LOGIN);
+    let jar = Jar::default();
+    visit(first, &jar, &f, &[("/", OUT), ("/entrar", IN)]);
+    // A sessão seguinte abre logada, e o logout nela não é desfeito.
+    visit(second, &jar, &f, &[("/", IN), ("/sair", OUT), ("/", OUT)]);
+    visit(first, &jar, &f, &[("/", OUT)]);
+    f.quit.store(true, Ordering::Release);
+    f.handle.join().unwrap();
+}
+
+#[test]
+#[ignore = "Chromium local e servidor de teste temporário"]
+fn lab_chromium_keeps_login() {
+    keeps_login(Engine::Chromium, Engine::Chromium);
+}
+
+#[test]
+#[ignore = "WebKit do Playwright e servidor de teste temporário"]
+fn lab_webkit_keeps_login() {
+    keeps_login(Engine::Webkit, Engine::Webkit);
+}
+
+#[test]
+#[ignore = "Chromium, WebKit e servidor de teste temporário"]
+fn lab_engines_share_login() {
+    keeps_login(Engine::Chromium, Engine::Webkit);
+    keeps_login(Engine::Webkit, Engine::Chromium);
+}
+
+/// Campo de CPF que só aceita dígitos por keydown e aplica a máscara.
+const MASK: &str = r#"<input id="f" style="position:fixed;inset:0;width:100%;height:100%">
+<script>
+const f=document.querySelector('#f');let digits='';
+f.addEventListener('keydown',(e)=>{e.preventDefault();if(/^[0-9]$/.test(e.key))digits+=e.key;if(e.key==='Backspace')digits=digits.slice(0,-1);
+f.value=digits.replace(/^(...)(...)/,'$1.$2.');fetch('/cpf/'+f.value+'/'+e.keyCode)});
+</script>"#;
+fn types_in_masked_field(engine: Engine) {
+    let f = fixture(MASK);
+    let (tx, rx) = mpsc::sync_channel(64);
+    let (out, events) = mpsc::channel();
+    let done = Arc::new(AtomicBool::new(false));
+    let (stop, url, sender) = (done.clone(), f.url.clone(), tx.clone());
+    let keeper = keeper(&Jar::default(), &url);
+    let worker = thread::spawn(move || {
+        let emit = |v: Value| v["kind"] == "frame" || out.send(v).is_ok();
+        match engine {
+            Engine::Chromium => {
+                let b = Browser::launch(sender).unwrap();
+                run(b, url, profile(), rx, &stop, keeper, emit)
+            }
+            Engine::Webkit => {
+                let b = webkit::Webkit::launch(sender).unwrap();
+                webkit::run(b, url, profile(), rx, &stop, keeper, emit)
+            }
+        }
+    });
+    let wait = |kind: &str| loop {
+        let e = events.recv_timeout(Duration::from_secs(15)).expect(kind);
+        assert_ne!(e["kind"], "error", "{e}");
+        if e["kind"] == kind {
+            break;
+        }
+    };
+    wait("loaded");
+    thread::sleep(Duration::from_millis(300));
+    for phase in ["down", "up"] {
+        tx.send(Message::Action(Input::Pointer {
+            phase: phase.into(),
+            x: 100.,
+            y: 100.,
+            pressed: phase == "down",
+        }))
+        .unwrap();
+    }
+    wait("focus");
+    for key in ["1", "2", "3", "4", "5", "6", "7", ".", "Backspace"] {
+        for down in [true, false] {
+            tx.send(Message::Action(Input::Key {
+                key: key.into(),
+                down,
+                modifiers: 0,
+            }))
+            .unwrap();
+        }
+    }
+    let mut lines = Vec::new();
+    // Os fetches do ponto e do Backspace podem chegar fora de ordem.
+    while !["/cpf/123.456.7/190 ", "/cpf/123.456./8 "]
+        .iter()
+        .all(|expected| lines.iter().any(|line: &String| line.contains(*expected)))
+    {
+        lines.push(
+            f.seen
+                .recv_timeout(Duration::from_secs(8))
+                .unwrap_or_else(|_| panic!("{lines:?}")),
+        );
+    }
+    done.store(true, Ordering::Release);
+    let _ = tx.try_send(Message::Closed);
+    worker.join().unwrap().unwrap();
+    f.quit.store(true, Ordering::Release);
+    f.handle.join().unwrap();
+}
+
+#[test]
+#[ignore = "Chromium local e servidor de teste temporário"]
+fn lab_chromium_types_in_masked_field() {
+    types_in_masked_field(Engine::Chromium);
+}
+
+#[test]
+#[ignore = "WebKit do Playwright e servidor de teste temporário"]
+fn lab_webkit_types_in_masked_field() {
+    types_in_masked_field(Engine::Webkit);
 }

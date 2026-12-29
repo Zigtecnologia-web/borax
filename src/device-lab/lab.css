@@ -986,7 +986,8 @@ html[data-view="device"] #root {
   font-weight: 550;
   cursor: pointer;
 }
-.labIncludeFrame input[type="checkbox"] {
+.labIncludeFrame input[type="checkbox"],
+.labSpeed input[type="radio"] {
   flex: none;
   min-width: 0;
   width: 16px;
@@ -994,6 +995,26 @@ html[data-view="device"] #root {
   margin: 0;
   padding: 0;
   accent-color: var(--color-accent);
+  cursor: pointer;
+}
+
+.labSpeed {
+  display: flex;
+  gap: 18px;
+  margin: 18px 0 0;
+  padding: 0;
+  border: 0;
+  font-size: 14px;
+}
+.labSpeed legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-weight: 550;
+}
+.labSpeed label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
   cursor: pointer;
 }
 
@@ -1383,6 +1404,7 @@ html[data-view="device"] #root {
 }
 .virtualKeyboard button {
   flex: 1;
+  justify-content: center;
   max-width: 10%;
   min-width: 0;
   padding: 0;
@@ -1411,6 +1433,9 @@ html[data-view="device"] #root {
 }
 .virtualKeyboard[data-os="android"] button[data-wide] {
   background: #c9cfdd;
+}
+.virtualKeyboard button[aria-pressed="true"] {
+  background: #fff;
 }
 .virtualKeyboard button:not(:disabled):active {
   background: #c6c9cf;

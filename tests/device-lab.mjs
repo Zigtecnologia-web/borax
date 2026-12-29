@@ -7,7 +7,7 @@ import { preview } from "vite";
 import assert from "node:assert/strict";
 
 const engine = process.env.BROWSER === "chromium" ? chromium : webkit;
-const server = await preview({ preview: { host: "127.0.0.1", port: 4186 } });
+const server = await preview({ preview: { host: "127.0.0.1", port: Number(process.env.PORT ?? 4186), strictPort: true } });
 const browser = await engine.launch();
 try {
   const page = await browser.newPage({
@@ -47,7 +47,7 @@ try {
             left: { visible: true, width: 224 },
             right: { visible: true, width: 258 },
           };
-        if (cmd === "list_projects") return [{id:1,name:"Loja",path:"/fixture/loja",favorite:false}];
+        if (cmd === "list_projects") return [{id:1,name:"Loja",path:"/fixture/loja",favorite:true}];
         if (cmd === "list_files") return {items:[],limited:false,unreadable:0};
         if (cmd === "detect_git" || cmd === "agent_status") return [];
         if (cmd === "dev_catalog") {
@@ -241,15 +241,15 @@ try {
   const cameraButton = page.getByLabel("Capturar tela", {exact:true});
   const photoModal = page.getByRole("dialog", {name: "Capturar a tela do aparelho?"});
   await cameraButton.click();
-  await photoModal.getByRole("checkbox").check();
+  await photoModal.getByRole("checkbox").uncheck();
   await page.keyboard.press("Escape");
   assert.ok(!await page.evaluate(() => window.photo));
   async function takePhoto(framed) {
     await page.evaluate(() => {window.photo = null;});
     await cameraButton.click();
     const checkbox = photoModal.getByRole("checkbox");
-    assert.equal(await checkbox.isChecked(), false);
-    if (framed) await checkbox.check();
+    assert.equal(await checkbox.isChecked(), true);
+    if (!framed) await checkbox.uncheck();
     await photoModal.getByText("Capturar", {exact:true}).click();
     await page.waitForFunction(() => !!window.photo);
     return page.evaluate(async () => {
@@ -262,13 +262,13 @@ try {
       const ctx = canvas.getContext("2d");
       ctx.drawImage(image,0,0);
       const pixel = (x,y) => [...ctx.getImageData(x,y,1,1).data];
-      return [image.width,image.height,pixel(0,0)[3],pixel(5,image.height/2),pixel(image.width/2,image.height/2)[3]];
+      return [image.width,image.height,pixel(0,0),pixel(5,image.height/2),pixel(image.width/2,image.height/2)[3]];
     });
   }
-  assert.deepEqual((await takePhoto(false)).slice(0,3), [402,778,255]);
+  assert.deepEqual((await takePhoto(false)).slice(0,2), [402,778]);
   await skin.selectOption("minimal");
   await page.getByRole("button", { name: "Titânio deserto" }).click();
-  assert.deepEqual(await takePhoto(true), [436,908,0,[207,172,141,255],255]);
+  assert.deepEqual(await takePhoto(true), [436,908,[0,0,0,255],[207,172,141,255],255]);
   await skin.selectOption("realistic");
   await page.getByRole("button", { name: "Titânio natural" }).click();
   const record = page.getByLabel("Gravar tela", { exact: true });
@@ -282,15 +282,21 @@ try {
   if (process.env.LAB_SHOT) await page.screenshot({ path: process.env.LAB_SHOT });
   await modal.getByText("Cancelar").click();
   assert.ok(!await page.evaluate(() => window.videoBytes));
-  for (const framed of [false,true]) {
+  const durations = [];
+  for (const [framed, speed] of [[false,1],[true,1],[false,2]]) {
     await page.evaluate(()=>{window.videoBytes=null;});
     await record.click();
-    assert.equal(await modal.getByRole("checkbox").isChecked(),false);
-    if (framed) await modal.getByRole("checkbox").check();
+    assert.equal(await modal.getByRole("checkbox").isChecked(),true);
+    if (!framed) await modal.getByRole("checkbox").uncheck();
+    assert.ok(await modal.getByRole("radio",{name:"1x"}).isChecked());
+    if (speed === 2) await modal.getByRole("radio",{name:"2x"}).check();
+    if (speed === 2 && process.env.SPEED_SHOT) await page.screenshot({ path: process.env.SPEED_SHOT });
     await modal.getByText("Iniciar gravação").click();
+    const started = Date.now();
     const stopRecording = page.getByLabel("Parar gravação");
-    await stopRecording.getByText("0:01").waitFor();
+    await stopRecording.getByText("0:02").waitFor();
     await stopRecording.click();
+    const recorded = (Date.now() - started) / 1000;
     await page.waitForFunction(()=>!!window.videoBytes);
     // Codificação e decodificação reais a partir do quadro simulado.
     const video = await page.evaluate(async () => {
@@ -307,22 +313,32 @@ try {
         await player.play();
         await new Promise(resolve => setTimeout(resolve, 400));
         player.pause();
+        const position = player.currentTime;
+        // O MP4 fragmentado pode não declarar a duração: meça pelo fim.
+        player.currentTime = 1e6;
+        await new Promise(resolve => { player.onseeked = resolve; });
+        const duration = player.currentTime;
+        player.currentTime = position;
+        await new Promise(resolve => { player.onseeked = resolve; });
         const canvas = document.createElement("canvas");
         canvas.width = player.videoWidth;
         canvas.height = player.videoHeight;
         const ctx = canvas.getContext("2d");
         ctx.drawImage(player,0,0);
         const corner = [...ctx.getImageData(3,3,1,1).data];
-        return [player.videoWidth, player.videoHeight, corner];
+        return [player.videoWidth, player.videoHeight, corner, duration];
       } finally {
         URL.revokeObjectURL(url);
       }
     });
     assert.deepEqual(video.slice(0,2),framed ? [436,908] : [402,778]);
+    durations.push([speed, recorded, video[3]]);
+    assert.ok(Math.abs(video[3] - recorded / speed) < 0.45, `Duração em ${speed}x: ${video[3]} de ${recorded}`);
     // Tolerância para a conversão de cores do H.264.
-    const expected = framed ? [232,232,236] : [112,86,178];
+    const expected = framed ? [0,0,0] : [112,86,178];
     assert.ok(expected.every((value,i) => Math.abs(video[2][i]-value)<15));
   }
+  console.log("Vídeo [velocidade, gravado, salvo]:", JSON.stringify(durations));
   await page.locator("nav").getByText("Início").click();
   await page.locator("nav").getByText("Device Lab").click();
   assert.equal(await address.inputValue(),"http://localhost:6222/test");
@@ -365,7 +381,7 @@ try {
           el.offsetHeight + (base ? base.offsetHeight : 0),
         ];
       });
-      assert.deepEqual(photo.slice(0,3),[body[0]+8,body[1]+8,0]);
+      assert.deepEqual(photo.slice(0,3),[body[0]+8,body[1]+8,[0,0,0,255]]);
       assert.equal(photo[4],255);
       const m = await page.evaluate(() => {
         const box = (s) => document.querySelector(s).getBoundingClientRect();
@@ -464,7 +480,38 @@ try {
   await page.waitForTimeout(400);
   assert.ok(await inside(".virtualKeyboard", ".glass"), "teclado dentro da tela");
   assert.equal(await page.evaluate(() => window.labMetrics.height), before - 336 + 34);
+  // O texto de cada tecla fica no centro dela.
+  const offCenter = () => page.locator(".virtualKeyboard button").evaluateAll((keys) => keys.filter((key) => {
+    const range = document.createRange();
+    range.selectNodeContents(key);
+    const text = range.getBoundingClientRect(), box = key.getBoundingClientRect();
+    return text.width && Math.abs(text.left + text.right - box.left - box.right) > 2;
+  }).map((key) => key.textContent));
+  assert.deepEqual(await offCenter(), []);
   await shot("teclado-iphone", ".labStage");
+  await page.locator(".virtualKeyboard").getByLabel("123", { exact: true }).click();
+  await page.locator(".virtualKeyboard").getByLabel("7", { exact: true }).click();
+  assert.deepEqual(await offCenter(), []);
+  await shot("teclado-numeros", ".labStage");
+  // A foto com moldura mostra as teclas da camada aberta, com o texto escuro.
+  await takePhoto(true);
+  const dark = await page.evaluate(async () => {
+    const image = new Image();
+    image.src = "data:image/png;base64," + window.photo;
+    await image.decode();
+    const canvas = document.createElement("canvas");
+    [canvas.width, canvas.height] = [image.width, image.height];
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(image, 0, 0);
+    // Primeira linha de teclas, longe das bordas do aparelho.
+    const { data } = ctx.getImageData(40, image.height - 300, image.width - 80, 60);
+    let n = 0;
+    for (let i = 0; i < data.length; i += 4) if (data[i] < 60 && data[i + 3] === 255) n++;
+    return n;
+  });
+  if (process.env.SHOTS)
+    await writeFile(`${process.env.SHOTS}/foto-teclado.png`, Buffer.from(await page.evaluate(() => window.photo), "base64"));
+  assert.ok(dark > 200, `teclas sem texto na foto: ${dark}`);
   await page.evaluate(() => window.lab.onmessage({ kind: "focus", value: false }));
   await page.locator(".virtualKeyboard").waitFor({ state: "detached" });
   // Console: erro marcado no botão e painel abaixo do aparelho.

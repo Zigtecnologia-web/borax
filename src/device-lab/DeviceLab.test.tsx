@@ -147,7 +147,11 @@ it("usa o mesmo botão para abrir e encerrar durante e após a carga", async () 
     expect(screen.getByLabelText("Abrir aplicação")).toBe(button);
   }
   expect(calls("lab_start")).toHaveLength(2);
-  expect(calls("lab_stop")).toHaveLength(2);
+  // Encerrar pelo botão também apaga o login guardado.
+  expect(calls("lab_stop").map(([, a]) => (a as any).forget)).toEqual([
+    true,
+    true,
+  ]);
 });
 
 it("mostra o erro, libera a sessão e ignora eventos antigos", async () => {
@@ -187,13 +191,11 @@ it("salva a captura sem moldura pelo Rust com o projeto ativo", async ({
   act(() => channels[0].onmessage!({ kind: "loaded" }));
   vi.mocked(invoke).mockResolvedValue(true);
   fireEvent.click(screen.getByLabelText("Capturar tela"));
-  expect(
-    (
-      screen.getByLabelText(
-        "Incluir moldura do dispositivo",
-      ) as HTMLInputElement
-    ).checked,
-  ).toBe(false);
+  const framed = screen.getByLabelText(
+    "Incluir moldura do dispositivo",
+  ) as HTMLInputElement;
+  expect(framed.checked).toBe(true);
+  fireEvent.click(framed);
   fireEvent.click(screen.getByText("Capturar"));
   expect(calls("lab_input").at(-1)![1]).toMatchObject({
     action: { type: "capture" },
@@ -214,6 +216,43 @@ it("salva a captura sem moldura pelo Rust com o projeto ativo", async ({
   screen.getByText("Captura salva.");
   act(() => vi.advanceTimersByTime(1));
   expect(screen.queryByText("Captura salva.")).toBeNull();
+});
+
+it("retira os avisos sozinho e mantém a falha da sessão", async ({
+  onTestFinished,
+}) => {
+  const xcode =
+    "O Simulador do iOS requer o Xcode completo, com um simulador de iPhone ou iPad.";
+  vi.mocked(invoke).mockImplementation(async (cmd) => {
+    if (cmd === "lab_open_simulator") throw xcode;
+    if (cmd === "lab_start") throw "Servidor fora do ar.";
+    return null;
+  });
+  render(<Lab />);
+  fireEvent.change(screen.getByLabelText("URL local"), {
+    target: { value: "http://localhost:3000" },
+  });
+  vi.useFakeTimers();
+  onTestFinished(() => {
+    vi.useRealTimers();
+  });
+  await act(async () =>
+    fireEvent.click(screen.getByLabelText("Abrir aplicação")),
+  );
+  screen.getByText("Servidor fora do ar.");
+  const simulator = () =>
+    act(async () =>
+      fireEvent.click(screen.getByLabelText("Abrir no Simulador do iOS")),
+    );
+  await simulator();
+  act(() => vi.advanceTimersByTime(4000));
+  // Repetir o aviso reinicia o prazo.
+  await simulator();
+  act(() => vi.advanceTimersByTime(5999));
+  screen.getByText(xcode);
+  act(() => vi.advanceTimersByTime(1));
+  expect(screen.queryByText(xcode)).toBeNull();
+  screen.getByText("Servidor fora do ar.");
 });
 
 it("compartilha na rede com QR Code e encerra ao parar e ao sair", async ({
@@ -830,8 +869,19 @@ it("compara três aparelhos e espelha rolagem e navegação do aparelho em uso",
     laptop.onmessage!({ kind: "navigated", value: "http://localhost:5173/b" }),
   );
   expect(mirrored("navigate")).toHaveLength(2);
+  // Trocar um aparelho mantém a sessão, e com ela a página e o login.
+  fireEvent.change(screen.getByLabelText("Aparelho 1 da comparação"), {
+    target: { value: "ipad-mini" },
+  });
+  await act(async () => {});
+  expect(calls("lab_start")).toHaveLength(4);
+  expect(calls("lab_input").at(-1)![1]).toMatchObject({
+    id: starts[0][1].id,
+    action: { type: "resize", metrics: { width: 744 } },
+  });
   fireEvent.click(screen.getByLabelText("Voltar a um aparelho"));
   await act(async () => {});
   const back = calls("lab_start").at(-1)![1] as Record<string, any>;
   expect(back).toMatchObject({ slot: 0, address: "http://localhost:5173" });
+  expect(calls("lab_stop").some(([, a]) => (a as any).forget)).toBe(false);
 });

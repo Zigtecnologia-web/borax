@@ -21,6 +21,9 @@ import {
   Save,
 } from "lucide-react";
 import type { Workspace } from "./workspace";
+import { fileLanguage } from "./codeSyntax";
+
+const MARKDOWN = ["md", "markdown", "mdown", "mkd", "mdx"];
 type Item = { path: string; name: string; folder: boolean };
 type Listing = { items: Item[]; limited: boolean; unreadable: number };
 type Repo = { path: string; branch: string | null };
@@ -292,6 +295,9 @@ export function Preview({ ws }: { ws: Workspace }) {
   const dirty = !!draft && draft.base !== draft.text;
   const conflict = !!draft && (Boolean(error) || draft.base !== data);
   const { guard } = ws;
+  // Código abre no visualizador com números de linha e busca (sem substituir).
+  const code = !MARKDOWN.includes(fileLanguage(ws.file));
+  const [search, openSearch] = useState(0);
 
   function start(text: string) {
     edit((last) => ({
@@ -410,14 +416,26 @@ export function Preview({ ws }: { ws: Workspace }) {
         ) : (
           data !== undefined &&
           !error && (
-            <button
-              className="action"
-              disabled={ws.busy}
-              onClick={() => start(data)}
-            >
-              <Pencil aria-hidden="true" />
-              Editar
-            </button>
+            <>
+              {code && !!data && (
+                <button
+                  className="action"
+                  title="Buscar no arquivo (⌘F)"
+                  onClick={() => openSearch((n) => n + 1)}
+                >
+                  <Search aria-hidden="true" />
+                  Buscar
+                </button>
+              )}
+              <button
+                className="action"
+                disabled={ws.busy}
+                onClick={() => start(data)}
+              >
+                <Pencil aria-hidden="true" />
+                Editar
+              </button>
+            </>
           )
         )}
         <CloseButton
@@ -482,6 +500,10 @@ export function Preview({ ws }: { ws: Workspace }) {
         <p>Carregando…</p>
       ) : !data ? (
         <p>Arquivo vazio.</p>
+      ) : code ? (
+        <Suspense fallback={<pre>{data}</pre>}>
+          <FileEditor readOnly path={ws.file} initial={data} search={search} />
+        </Suspense>
       ) : (
         <Suspense fallback={<pre>{data}</pre>}>
           <Document path={ws.file} source={data} />

@@ -160,11 +160,17 @@ export function DeviceLab({
     if (!visible) show(false);
   }, [showServers, visible]);
   const [status, setStatus] = useState<Status>("idle");
-  const [notice, setMessage] = useState<string | { captureSaved: true }>("");
-  const message = typeof notice === "string" ? notice : "Captura salva.";
+  /** Falha da sessão: fica na tela do aparelho até a próxima abertura. */
+  const [failure, setFailure] = useState("");
+  // Um objeto por aviso: repetir o mesmo texto reinicia o prazo.
+  const [notice, setNotice] = useState<{ text: string }>();
+  const setMessage = (text: string) => setNotice(text ? { text } : undefined);
   useEffect(() => {
-    if (typeof notice === "string") return;
-    const timer = window.setTimeout(() => setMessage(""), 3000);
+    if (!notice) return;
+    const timer = window.setTimeout(
+      () => setNotice(undefined),
+      notice.text.length > 40 ? 6000 : 3000,
+    );
     return () => window.clearTimeout(timer);
   }, [notice]);
   const [photoOpen, setPhotoOpen] = useState(false);
@@ -193,15 +199,20 @@ export function DeviceLab({
       ? invoke("lab_input", { id: session.current, action }).catch(() => {})
       : Promise.resolve();
 
-  function stop() {
+  /** O login fica guardado para a próxima sessão, salvo com `forget`. */
+  function stop(forget = false) {
     if (session.current)
-      void invoke("lab_stop", { id: session.current }).catch(() => {});
+      void invoke("lab_stop", {
+        id: session.current,
+        ...(forget && { forget }),
+      }).catch(() => {});
     session.current = 0;
     if (screen.current) screen.current.removeAttribute("src");
     setFocused(false);
     setPhotoOpen(false);
     setBusy(false);
     setStatus("idle");
+    setFailure("");
     setMessage("");
   }
   async function start(url = address.trim()) {
@@ -254,7 +265,7 @@ export function DeviceLab({
             .then((data) =>
               invoke<boolean>("lab_save", { data, project: project ?? null }),
             )
-            .then((saved) => saved && setMessage({ captureSaved: true }))
+            .then((saved) => saved && setMessage("Captura salva."))
             .catch((e) => setMessage(String(e)))
             .finally(() => setBusy(false));
           break;
@@ -263,7 +274,7 @@ export function DeviceLab({
           void invoke("lab_stop", { id }).catch(() => {});
           session.current = 0;
           setStatus("error");
-          setMessage(event.value ?? "Falha no Device Lab.");
+          setFailure(event.value ?? "Falha no Device Lab.");
           setBusy(false);
       }
     };
@@ -275,13 +286,14 @@ export function DeviceLab({
         events,
         slot: 0,
         engine: settings.engine,
+        project: project ?? null,
       });
       remember(url);
     } catch (e) {
       if (session.current !== id) return;
       session.current = 0;
       setStatus("error");
-      setMessage(String(e));
+      setFailure(String(e));
     }
   }
 
@@ -353,7 +365,7 @@ export function DeviceLab({
     finish: finish(settings),
     status,
     session: session.current,
-    message: status === "error" ? message.slice(0, 500) : "",
+    message: status === "error" ? failure.slice(0, 500) : "",
   };
   const floatKey = JSON.stringify(floatView);
   useEffect(() => {
@@ -511,7 +523,7 @@ export function DeviceLab({
           className="icon"
           aria-label={active ? "Encerrar sessão" : "Abrir aplicação"}
           disabled={!active && !address.trim()}
-          onClick={active ? stop : () => void start()}
+          onClick={active ? () => stop(true) : () => void start()}
         >
           {active ? <Square /> : <Play />}
         </LabButton>
@@ -727,7 +739,11 @@ export function DeviceLab({
         </LabDialog>
       )}
       {comparing ? (
-        <Compare settings={settings} address={shownUrl || address.trim()} />
+        <Compare
+          settings={settings}
+          address={shownUrl || address.trim()}
+          project={project ?? null}
+        />
       ) : (
         <DeviceFrame
           settings={live}
@@ -797,9 +813,9 @@ export function DeviceLab({
                   ))}
                 {status === "idle" && <BrowserDownload />}
                 {status === "loading" && <p>Carregando {address}…</p>}
-                {status === "error" && <p>{message}</p>}
+                {status === "error" && <p>{failure}</p>}
                 {status === "error" &&
-                  message.startsWith(
+                  failure.startsWith(
                     "O Device Lab precisa de um navegador",
                   ) && <BrowserDownload force />}
               </div>
@@ -813,9 +829,9 @@ export function DeviceLab({
           {servers.error}
         </p>
       )}
-      {!servers.error && message && status !== "error" && (
+      {!servers.error && notice && (
         <p className="labNotice" role="status">
-          {message}
+          {notice.text}
         </p>
       )}
     </div>

@@ -3,11 +3,12 @@ import {
   finish,
   keyboardHeight,
   metrics,
+  rotated,
   screen,
   typing,
   type Settings,
 } from "./registry";
-import { KEY_ROWS } from "./VirtualKeyboard";
+import { keyRows, shownFace, type Key } from "./VirtualKeyboard";
 import { shortUrl } from "./Desktop";
 
 type Context = CanvasRenderingContext2D;
@@ -219,30 +220,51 @@ function desktopBars(c: Context, s: Settings) {
   c.restore();
 }
 
-/** Teclado virtual aberto, como no DeviceFrame. */
+/** Teclado virtual aberto, com as medidas e as cores de lab.css. */
 function keyboard(c: Context, s: Settings) {
   if (!typing(s)) return;
   const { width: w, height: h } = screen(s);
   const kb = keyboardHeight(s);
   const ios = s.profile.platform === "ios";
+  const wide = rotated(s);
+  const gap = wide ? 6 : 10;
+  const bottom = s.profile.form === "tablet" ? 12 : !ios ? 20 : wide ? 10 : 34;
   c.save();
   c.fillStyle = ios ? "#d1d4da" : "#e8eaf0";
   c.fillRect(0, h - kb, w, kb);
-  const rows = [...KEY_ROWS, "   "];
-  const bottom = ios && s.profile.form === "phone" && !s.wide ? 34 : 14;
-  const area = kb - 38 - bottom;
-  const rowH = (area - 10 * rows.length) / rows.length;
-  rows.forEach((row, r) => {
-    const y = h - kb + 38 + r * (rowH + 10);
-    const keys = r === 3 ? [1, 5, 1] : [...row].map(() => 1);
-    const unit = (w - 8 - 6 * (keys.length - 1)) / Math.max(10, keys.length);
-    const total =
-      keys.reduce((a, k) => a + k * unit, 0) + 6 * (keys.length - 1);
-    let x = r === 3 ? 4 : (w - total) / 2;
-    for (const k of keys) {
-      const kw = r === 3 ? ((w - 8 - 12) * k) / 7 : unit * k;
-      c.fillStyle = "#fff";
-      box(c, x, y, kw, rowH, 6);
+  c.textAlign = "center";
+  c.textBaseline = "middle";
+  const rowH = (kb - 38 - bottom - 4 * gap) / 4;
+  keyRows(shownFace(), ios).forEach((row, r) => {
+    const y = h - kb + 38 + gap + r * (rowH + gap);
+    const inner = w - 8 - (r === 1 ? 0.1 * (w - 8) : 8);
+    const free = inner - 6 * (row.length - 1);
+    const flex = (k: Key) =>
+      k.wide === "space" ? 5 : k.wide === "shift" ? 1.4 : 1;
+    // Uma letra ocupa no máximo 10% da linha; as teclas largas ficam com a sobra.
+    const letters = row.filter((k) => !k.wide).length;
+    const sum = row.reduce((a, k) => a + flex(k), 0);
+    const letter = Math.min(free / sum, inner / 10);
+    const unit = (free - letters * letter) / (sum - letters || 1);
+    const size = (k: Key) => (k.wide ? flex(k) * unit : letter);
+    const total = row.reduce((a, k) => a + size(k), 0) + 6 * (row.length - 1);
+    let x = (w - total) / 2;
+    for (const k of row) {
+      const kw = size(k);
+      if (ios) {
+        c.fillStyle = "#898a8d";
+        box(c, x, y + 1, kw, rowH, 6);
+      }
+      c.fillStyle =
+        !k.wide || (k.wide === "space" && ios) || k.pressed
+          ? "#fff"
+          : ios
+            ? "#abb0ba"
+            : "#c9cfdd";
+      box(c, x, y, kw, rowH, ios ? 6 : 8);
+      c.fillStyle = "#000";
+      c.font = `${k.wide ? 15 : 22}px -apple-system, system-ui`;
+      c.fillText(k.label, x + kw / 2, y + rowH / 2);
       x += kw + 6;
     }
   });
@@ -462,6 +484,8 @@ export async function framedPng(data: string, s: Settings) {
   canvas.height = Math.round(size.height * density);
   const context = canvas.getContext("2d");
   if (!context) throw new Error("Não foi possível desenhar a moldura.");
+  context.fillStyle = "#000";
+  context.fillRect(0, 0, canvas.width, canvas.height);
   drawDevice(context, image, s);
   return canvas.toDataURL("image/png").split(",")[1];
 }

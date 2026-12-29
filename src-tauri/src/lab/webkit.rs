@@ -11,6 +11,7 @@ use super::{
     browser::Pipe,
     console::{self, Logs},
     emulation::{key_code, key_text, Input, Metrics, AGENT},
+    state::{self, Keeper},
     Message, CLOSED,
 };
 use base64::{engine::general_purpose::STANDARD, Engine as _};
@@ -285,7 +286,13 @@ fn apply_page(b: &mut Webkit, target: &str, m: &Metrics, soft: &mut Soft) -> Res
     Ok(last)
 }
 /// Prepara um alvo novo, inclusive o provisório de uma navegação.
-fn init_target(b: &mut Webkit, target: &str, m: &Metrics, soft: &mut Soft) -> Result<u64, String> {
+fn init_target(
+    b: &mut Webkit,
+    target: &str,
+    m: &Metrics,
+    soft: &mut Soft,
+    bootstrap: &str,
+) -> Result<u64, String> {
     for (method, params) in [
         ("Page.enable", json!({})),
         ("Network.enable", json!({})),
@@ -301,7 +308,7 @@ fn init_target(b: &mut Webkit, target: &str, m: &Metrics, soft: &mut Soft) -> Re
             json!({"enabled":true}),
         ),
         ("Runtime.addBinding", json!({"name":"__borax"})),
-        ("Page.setBootstrapScript", json!({"source":AGENT})),
+        ("Page.setBootstrapScript", json!({"source":bootstrap})),
     ] {
         b.page_to(target, method, params)?;
     }
@@ -331,6 +338,7 @@ pub(super) fn run(
     mut metrics: Metrics,
     rx: Receiver<Message>,
     quit: &AtomicBool,
+    mut keeper: Keeper,
     emit: impl Fn(Value) -> bool,
 ) -> Result<(), String> {
     let origin = base.origin().ascii_serialization();
@@ -356,6 +364,13 @@ pub(super) fn run(
     let mut documents: HashMap<String, bool> = HashMap::new();
     let mut main_frame = String::new();
     let mut gesture = Gesture::default();
+    // O WebKit guarda um só script inicial: o do Lab, com a reposição do login
+    // até a aplicação abrir.
+    let mut bootstrap = match keeper.script() {
+        Some(restore) => format!("{restore};{AGENT}"),
+        None => AGENT.to_owned(),
+    };
+    let mut restoring = None;
     limits(&metrics, &mut told, &emit);
 
     macro_rules! start_screencast {
@@ -388,6 +403,12 @@ pub(super) fn run(
         let event = match msg {
             Message::Closed if quit.load(Ordering::Acquire) => break,
             Message::Closed => return Err(CLOSED.into()),
+            Message::Save(reply) => {
+                if keeper.opened() {
+                    save(&mut b, &mut keeper, Some(reply))?;
+                }
+                continue;
+            }
             Message::Action(Input::Resize { metrics: m }) => {
                 m.validate()?;
                 metrics = m;
@@ -420,6 +441,7 @@ pub(super) fn run(
                 if b.target.is_empty() {
                     continue;
                 }
+                keeper.input(&input);
                 dispatch(
                     &mut b,
                     input,
@@ -436,6 +458,10 @@ pub(super) fn run(
         let id = event["id"].as_u64();
         let error = event["error"].is_object();
         if let Some(id) = id {
+            // Um cookie recusado não impede a abertura.
+            if keeper.got_cookies(id, &event["result"], 1000.) || restoring == Some(id) {
+                continue;
+            }
             if soft.outer.remove(&id) {
                 if error {
                     emit(json!({"kind":"notice","value":UNSUPPORTED}));
@@ -453,6 +479,13 @@ pub(super) fn run(
                     json!({"behavior":"deny","browserContextId":context}),
                 )?;
                 apply_context(&mut b, &metrics, &mut soft)?;
+                let cookies: Vec<Value> = keeper.cookies().iter().map(|c| c.webkit()).collect();
+                if !cookies.is_empty() {
+                    restoring = Some(b.browser(
+                        "Playwright.setCookies",
+                        json!({"browserContextId":context,"cookies":cookies}),
+                    )?);
+                }
                 page =
                     Some(b.browser("Playwright.createPage", json!({"browserContextId":context}))?);
             } else if Some(id) == page && error {
@@ -505,7 +538,7 @@ pub(super) fn run(
                     }
                     continue;
                 }
-                let last = init_target(&mut b, &target, &metrics, &mut soft)?;
+                let last = init_target(&mut b, &target, &metrics, &mut soft, &bootstrap)?;
                 if info["isPaused"] == true {
                     b.proxy("Target.resume", json!({"targetId":target}))?;
                 }
@@ -536,6 +569,9 @@ pub(super) fn run(
                 };
                 let target = params["targetId"].as_str().unwrap_or_default().to_owned();
                 if let Some(id) = inner["id"].as_u64() {
+                    if keeper.got_storage(id, &inner["result"]) {
+                        continue;
+                    }
                     if soft.inner.remove(&id) && inner["error"].is_object() {
                         emit(json!({"kind":"notice","value":UNSUPPORTED}));
                     }
@@ -632,6 +668,13 @@ pub(super) fn run(
                     }
                     "Page.frameNavigated" if p["frame"]["parentId"].is_null() => {
                         main_frame = p["frame"]["id"].as_str().unwrap_or_default().to_owned();
+                        // O próximo documento só é liberado depois, na interceptação.
+                        if keeper.navigated(p["frame"]["url"].as_str().unwrap_or_default())
+                            && bootstrap != AGENT
+                        {
+                            bootstrap = AGENT.to_owned();
+                            b.page_to(&target, "Page.setBootstrapScript", json!({"source":AGENT}))?;
+                        }
                         if !emit(json!({"kind":"navigated","value":p["frame"]["url"]})) {
                             break;
                         }
@@ -675,6 +718,38 @@ pub(super) fn run(
             _ => {}
         }
     }
+    if keeper.opened() && save(&mut b, &mut keeper, None).is_ok() {
+        keeper.drain(&rx, |keeper, event| {
+            if let Some(id) = event["id"].as_u64() {
+                keeper.got_cookies(id, &event["result"], 1000.);
+            } else if let Some(inner) = event["params"]["message"]
+                .as_str()
+                .and_then(|m| serde_json::from_str::<Value>(m).ok())
+            {
+                if let Some(id) = inner["id"].as_u64() {
+                    keeper.got_storage(id, &inner["result"]);
+                }
+            }
+        });
+    }
+    Ok(())
+}
+/// Pede os cookies do contexto e o armazenamento da página ao WebKit.
+fn save(
+    b: &mut Webkit,
+    keeper: &mut Keeper,
+    reply: Option<mpsc::Sender<()>>,
+) -> Result<(), String> {
+    let context = b.context.clone();
+    let cookies = b.browser(
+        "Playwright.getAllCookies",
+        json!({"browserContextId":context}),
+    )?;
+    let storage = b.page(
+        "Runtime.evaluate",
+        json!({"expression":state::READ,"returnByValue":true}),
+    )?;
+    keeper.begin(cookies, storage, reply);
     Ok(())
 }
 

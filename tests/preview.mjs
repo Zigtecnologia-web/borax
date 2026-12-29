@@ -126,12 +126,16 @@ try {
         if (file === "index.php")
           assert.ok(info.colors[3] && info.colors[3] !== info.colors[0]);
         if (file === "longo.js") {
-          await page.locator("pre code > span").last().scrollIntoViewIfNeeded();
           await page
-            .locator("pre code > span")
+            .locator(".preview .cm-scroller")
+            .evaluate((el) => (el.scrollTop = el.scrollHeight));
+          await page
+            .locator(".cm-lineNumbers .cm-gutterElement", { hasText: /^4001$/ })
+            .waitFor();
+          await page
+            .locator(".cm-line", { hasText: "const projeto" })
             .last()
             .locator(".hljs-keyword")
-            .first()
             .waitFor();
         }
       }
@@ -152,7 +156,13 @@ try {
             }),
           };
         }, [block, text]);
-        const reading = await appearance(".preview .codeBlock", "pre");
+        // O visualizador de código é o mesmo editor, só leitura, com números de linha.
+        await page.locator(".cm-lineNumbers").waitFor();
+        assert.equal(
+          await page.locator(".cm-content").getAttribute("aria-readonly"),
+          "true",
+        );
+        const reading = await appearance(".cm-editor", ".cm-scroller");
         await page.locator(".fileActions").getByText("Editar").click();
         await page.locator(".cm-content .hljs-keyword").first().waitFor();
         const editing = await appearance(".cm-editor", ".cm-scroller");

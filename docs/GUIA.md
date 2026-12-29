@@ -1,4 +1,4 @@
-# BÓRAX · 1.4.5
+# BÓRAX · 1.4.6
 
 Aplicativo para conversar com Claude Code e OpenAI Codex em projetos locais.
 
@@ -22,7 +22,7 @@ Abra **Workspace → Tarefas**, escolha uma pasta e clique em **Nova tarefa**. E
 
 Se você usa a variante **BÓRAX Local**, abra sempre a cópia de `~/Applications`. Ela usa o mesmo histórico da prévia BÓRAX Fila. Encerre a prévia antes de abrir a instalação local. O macOS pode pedir acesso a Documentos na primeira utilização de um projeto dessa pasta.
 
-Para compilar a versão 1.4.5 localmente, siga as [instruções de desenvolvimento](#executar-em-desenvolvimento). No macOS, use `scripts/package-macos.sh` para gerar o pacote universal em `releases/`.
+Para compilar a versão 1.4.6 localmente, siga as [instruções de desenvolvimento](#executar-em-desenvolvimento). No macOS, use `scripts/package-macos.sh` para gerar o pacote universal em `releases/`.
 
 Conclua as tarefas e encerre o app com ⌘Q antes de trocar de versão. Evite abrir uma versão antiga no perfil já migrado. O BÓRAX não se atualiza automaticamente. Os botões de atualização em **Agentes** atualizam os CLIs.
 
@@ -140,7 +140,7 @@ Use os modos de maior autonomia apenas em projetos confiáveis. A escolha não r
 
 - Em Início ou Projetos, clique em **Novo projeto**, informe o nome e clique em **Escolher local e criar**. Selecione a pasta pai e confirme no diálogo do macOS. O aplicativo cria uma pasta vazia, sem inicializar Git ou instalar dependências.
 - Para uma pasta que já existe, use **Abrir projeto existente** e escolha a própria pasta. Abrir a mesma raiz atualiza o último acesso. Use a estrela para favoritar.
-- Clique em um projeto recente ou favorito para ativá-lo. No painel direito, expanda pastas, pesquise por nome, atualize a árvore ou selecione um arquivo. Clique em **Editar** para mudar o texto. Use **Salvar** ou ⌘S para gravar e **Concluir** para voltar à leitura. **Fechar arquivo** encerra a prévia e mantém o projeto ativo.
+- Clique em um projeto recente ou favorito para ativá-lo. No painel direito, expanda pastas, pesquise por nome, atualize a árvore ou selecione um arquivo. Arquivos de código abrem com números de linha. **Buscar** ou ⌘F procura no arquivo, sem substituir. Clique em **Editar** para mudar o texto. Use **Salvar** ou ⌘S para gravar e **Concluir** para voltar à leitura. **Fechar arquivo** encerra a prévia e mantém o projeto ativo.
 - Na lista, o ícone de olho abre a pasta no Finder. Antes de remover o cadastro, feche os terminais do projeto, encerre as execuções e esvazie as filas. A pasta e os arquivos permanecem no disco.
 - A aba Git procura repositórios na raiz e nas pastas imediatamente abaixo, com a branch quando disponível. Se a raiz não for um repositório, a aba avisa e mantém disponíveis os repositórios detectados nas subpastas. Use o botão de pasta para repositórios mais profundos. Selecione o repositório, consulte as alterações e os 15 commits recentes, clique no arquivo para ver diferenças ou use **Ver arquivo**. O painel não altera o repositório.
 
@@ -175,7 +175,7 @@ Se o contexto local estiver desconectado, clique em **Iniciar Colima** ou **Inic
 
 ## Device Lab
 
-Inicie o servidor de desenvolvimento da sua aplicação no terminal. Escolha **Device Lab** no menu principal. Confira a URL sugerida, selecione outra porta ou digite o endereço local e toque em ▶. Escolha o aparelho, gire a tela e ajuste o zoom pela barra superior. O painel à direita mostra viewport, tela, densidade e User-Agent. Nele você escolhe o modo **Navegador**, com a página abaixo da barra de status, ou **Tela cheia (PWA)**, com a página sob as barras, além de toque, área segura e grade. Clique na câmera e confirme em **Capturar** para salvar um PNG. Tanto na foto quanto no vídeo, marque **Incluir moldura do dispositivo** para mostrar o aparelho e as barras do sistema. A área externa fica transparente na foto e cinza no vídeo. A opção **Somente tela** usa a moldura realista quando você pede para incluí-la na exportação. Deixe a caixa desmarcada para salvar só a aplicação. Para fazer um vídeo, clique em **Gravar tela** ao lado da câmera e confirme em **Iniciar gravação**. O botão mostra o tempo. Clique nele para parar e escolher onde salvar o MP4 sem áudio. O limite é de três minutos ou cerca de 48 MiB. Sair do Lab, destacar o aparelho ou encerrar a sessão também finaliza o vídeo. Cancelar o salvamento descarta a gravação. Use **Destacar aparelho** para acompanhar o teste enquanto trabalha em outra tela. Assim que o carregamento começa, o botão ▶ muda para ■ **Encerrar sessão**. Clique nele para fechar o navegador de teste ou pressione Enter no campo de URL para abrir outro endereço.
+Inicie o servidor de desenvolvimento da sua aplicação no terminal. Escolha **Device Lab** no menu principal. Confira a URL sugerida, selecione outra porta ou digite o endereço local e toque em ▶. Escolha o aparelho, gire a tela e ajuste o zoom pela barra superior. O painel à direita mostra viewport, tela, densidade e User-Agent. Nele você escolhe o modo **Navegador**, com a página abaixo da barra de status, ou **Tela cheia (PWA)**, com a página sob as barras, além de toque, área segura e grade. Clique na câmera e confirme em **Capturar** para salvar um PNG. Tanto na foto quanto no vídeo, **Incluir moldura do dispositivo** já vem marcado e mostra o aparelho e as barras do sistema. A área externa fica preta na foto e no vídeo. A opção **Somente tela** usa a moldura realista quando a moldura é incluída na exportação. Desmarque a caixa para salvar só a aplicação. Os avisos do Lab, como **Vídeo salvo.**, somem sozinhos em até seis segundos. Para fazer um vídeo, clique em **Gravar tela** ao lado da câmera e confirme em **Iniciar gravação**. Na confirmação, escolha a **Velocidade do vídeo**: em **2x**, o arquivo salvo tem metade do tempo gravado ([ADR 110](adr/110-velocidade-do-video.md)). O botão mostra o tempo real. Clique nele para parar e escolher onde salvar o MP4 sem áudio. O limite é de três minutos ou cerca de 48 MiB. Sair do Lab, destacar o aparelho ou encerrar a sessão também finaliza o vídeo. Cancelar o salvamento descarta a gravação. Use **Destacar aparelho** para acompanhar o teste enquanto trabalha em outra tela. Assim que o carregamento começa, o botão ▶ muda para ■ **Encerrar sessão**. O login da aplicação é mantido ao comparar aparelhos, trocar de aparelho ou de motor e voltar ao Lab. **Encerrar sessão** apaga esse login ([ADR 109](adr/109-login-entre-sessoes-do-lab.md)). Clique nele para fechar o navegador de teste ou pressione Enter no campo de URL para abrir outro endereço.
 
 O botão de QR Code na barra abre a modal **Abrir no celular**. Use **Copiar link** para copiar o endereço. **Fechar** ou **Esc** mantém o acesso ativo. Clique no mesmo botão da barra para reabrir a modal. **Parar** ou sair da página encerra o compartilhamento. Se o aparelho estiver recolhido, a transmissão pausa. Após cinco minutos fora do Lab, a sessão é encerrada. Ao voltar, o app reabre a URL com um perfil novo, sem o estado anterior da página.
 
@@ -192,7 +192,7 @@ npm run tauri dev
 
 Em Configurações, escolha o tema. A densidade da interface é sempre Minimalista. Arraste os divisores ou use as setas quando o divisor tiver foco. Os botões superiores recolhem os painéis. Com o menu oculto, use o seletor do cabeçalho para navegar.
 
-O perfil padrão usa `~/Library/Application Support/app.devstudio.local/studio.sqlite3`. O **BÓRAX Local** mantém o perfil anterior em `~/Library/Application Support/app.borax.dockerqa025/`. O esquema atual é o 16. Ao abrir um banco dos esquemas 5 a 15, o app preserva uma cópia da versão de origem ao lado do banco, como `studio.v11.sqlite3`, se ela ainda não existir. Proteja as cópias como o histórico original.
+O perfil padrão usa `~/Library/Application Support/app.devstudio.local/studio.sqlite3`. O **BÓRAX Local** mantém o perfil anterior em `~/Library/Application Support/app.borax.dockerqa025/`. O esquema atual é o 17. Ao abrir um banco dos esquemas 5 a 16, o app preserva uma cópia da versão de origem ao lado do banco, como `studio.v11.sqlite3`, se ela ainda não existir. Proteja as cópias como o histórico original.
 
 Consulte [desenvolvimento](../DEVELOPMENT.md), [arquitetura](../ARCHITECTURE.md), [especificação](SPEC.md), [análise dos CLIs](CLI.md) e [histórico](../CHANGELOG.md).
 

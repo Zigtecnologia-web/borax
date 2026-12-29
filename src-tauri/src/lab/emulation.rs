@@ -386,7 +386,18 @@ pub fn key_code(key: &str) -> u8 {
         "End" => 35,
         "PageDown" => 34,
         "PageUp" => 33,
-        _ if key.len() == 1 => key.as_bytes()[0].to_ascii_uppercase(),
+        // O código ASCII da pontuação coincide com o de outras teclas: o do ponto
+        // é o de Delete, e apagaria em vez de digitar.
+        "." => 190,
+        "," => 188,
+        "-" => 189,
+        "/" => 191,
+        ";" => 186,
+        "=" => 187,
+        " " => 32,
+        _ if key.len() == 1 && key.as_bytes()[0].is_ascii_alphanumeric() => {
+            key.as_bytes()[0].to_ascii_uppercase()
+        }
         _ => 0,
     }
 }

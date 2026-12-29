@@ -17,6 +17,7 @@ function Compared({
   index,
   settings,
   address,
+  project,
   mirror,
   register,
   lead,
@@ -24,18 +25,20 @@ function Compared({
   index: number;
   settings: Settings;
   address: string;
+  project: number | null;
   mirror: Mirror;
   register: (index: number, session: ReturnType<typeof useLabSession>) => void;
   lead: (index: number) => void;
 }) {
-  const session = useLabSession(settings, index + 1, {
+  const session = useLabSession(settings, index + 1, project, {
     scroll: (f) => mirror.scroll(index, f),
     navigated: (url) => mirror.navigated(index, url),
   });
   register(index, session);
+  // Trocar de aparelho reaplica o perfil na mesma sessão e preserva a página.
   useEffect(() => {
     void session.start(address);
-  }, [address, settings.profile.id, settings.engine]);
+  }, [address, settings.engine]);
   const active = session.status === "loading" || session.status === "ready";
   return (
     <div
@@ -81,9 +84,11 @@ function Compared({
 export function Compare({
   settings,
   address,
+  project,
 }: {
   settings: Settings;
   address: string;
+  project: number | null;
 }) {
   const [ids, setIds] = useState(COMPARED);
   const [mirrored, setMirrored] = useState(true);
@@ -140,6 +145,7 @@ export function Compare({
             key={i}
             index={i}
             address={address}
+            project={project}
             mirror={mirror}
             lead={(index) => (leader.current = index)}
             register={(index, session) => (sessions.current[index] = session)}

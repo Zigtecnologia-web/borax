@@ -181,7 +181,7 @@ impl Store {
         if path.is_file() {
             let db = Connection::open(path)?;
             let version: i64 = db.query_row("PRAGMA user_version", [], |r| r.get(0))?;
-            if matches!(version, 5..=15) {
+            if matches!(version, 5..=16) {
                 let backup = path.with_extension(format!("v{version}.sqlite3"));
                 if !backup.try_exists()? {
                     let tmp = tempfile::NamedTempFile::new_in(
@@ -202,7 +202,7 @@ impl Store {
         let mut db = Connection::open(path)?;
         let tx = db.transaction()?;
         let version: i64 = tx.query_row("PRAGMA user_version", [], |r| r.get(0))?;
-        if !(0..=16).contains(&version) {
+        if !(0..=17).contains(&version) {
             return Err("Versão de banco incompatível".into());
         }
         if version == 0 {
@@ -260,6 +260,9 @@ impl Store {
         }
         if version < 16 {
             tx.execute_batch(include_str!("../migrations/016.sql"))?;
+        }
+        if version < 17 {
+            tx.execute_batch(include_str!("../migrations/017.sql"))?;
         }
         // Checks cut short by a restart never finished.
         tx.execute("DELETE FROM turn_pages WHERE shown=0", [])?;
@@ -471,9 +474,38 @@ mod tests {
         let path = dir.path().join("test.sqlite");
         Connection::open(&path)
             .unwrap()
-            .execute_batch("PRAGMA user_version=16")
+            .execute_batch("PRAGMA user_version=18")
             .unwrap();
         assert!(Store::open(&path).is_err());
+    }
+    #[test]
+    fn migration_17_drops_the_discarded_quality_tables() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("test.sqlite");
+        drop(Store::open(&path).unwrap());
+        let db = Connection::open(&path).unwrap();
+        db.execute_batch(
+            "CREATE TABLE quality_runs(id INTEGER PRIMARY KEY);
+             CREATE INDEX quality_runs_root ON quality_runs(id);
+             CREATE TABLE quality_approvals(root TEXT);
+             PRAGMA user_version=16;",
+        )
+        .unwrap();
+        drop(db);
+        drop(Store::open(&path).unwrap());
+        let db = Connection::open(&path).unwrap();
+        let left: i64 = db
+            .query_row(
+                "SELECT count(*) FROM sqlite_master WHERE name LIKE 'quality%'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(left, 0);
+        let version: i64 = db
+            .query_row("PRAGMA user_version", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(version, 17);
     }
 }
 
@@ -499,7 +531,7 @@ fn desktop_keeps_pre_migration_snapshot() -> Result<(), StorageError> {
     drop(db);
     drop(Store::open_desktop(&path)?);
     drop(Store::open_desktop(&path)?);
-    for (file, version) in [(path, 16), (dir.path().join("studio.v6.sqlite3"), 6)] {
+    for (file, version) in [(path, 17), (dir.path().join("studio.v6.sqlite3"), 6)] {
         let db = Connection::open(file)?;
         assert_eq!(
             db.query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0))?,

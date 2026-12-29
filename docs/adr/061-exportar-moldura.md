@@ -2,9 +2,9 @@
 
 Decisão de 21/12/2026. Complementa as ADRs [052](052-video-device-lab.md) e [053](053-molduras-device-lab.md).
 
-Cada confirmação começa com **Incluir moldura do dispositivo** desmarcado. Sem a seleção, o PNG original do Chromium e o fluxo de vídeo da aplicação permanecem inalterados. Ao marcar, a captura usa a configuração do momento da confirmação. O vídeo acompanha as mudanças de aparelho e orientação dentro das dimensões iniciais. Em **Somente tela**, a opção usa a moldura realista na exportação e preserva a preferência do painel.
+Desde 29/12/2026, cada confirmação começa com **Incluir moldura do dispositivo** marcado, na foto e no vídeo. Antes, começava desmarcado. Sem a seleção, o PNG original do Chromium e o fluxo de vídeo da aplicação permanecem inalterados. Com a opção marcada, a captura usa a configuração do momento da confirmação. O vídeo acompanha as mudanças de aparelho e orientação dentro das dimensões iniciais. Em **Somente tela**, a opção usa a moldura realista na exportação e preserva a preferência do painel.
 
-O canvas desenha a moldura a partir do perfil e das métricas do Device Lab. A iluminação e os indicadores são aproximações dos efeitos CSS da prévia. O PNG mantém transparência ao redor do dispositivo. O MP4 usa fundo neutro e limita o lado maior a 1600 pixels com moldura. O fluxo continua usando os comandos Rust de gravação existentes, sem novas permissões.
+O canvas desenha a moldura a partir do perfil e das métricas do Device Lab. A iluminação e os indicadores são aproximações dos efeitos CSS da prévia. Desde 29/12/2026, o PNG e o MP4 usam fundo preto ao redor do dispositivo. Antes, o PNG era transparente e o MP4, cinza. O MP4 limita o lado maior a 1600 pixels com moldura. O fluxo continua usando os comandos Rust de gravação existentes, sem novas permissões.
 
 ## Aceite
 

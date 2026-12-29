@@ -1,5 +1,19 @@
 # Histórico
 
+## 1.4.6 · 29/12/2026
+
+- Fotos e vídeos do Device Lab já vêm com [Incluir moldura do dispositivo](docs/adr/061-exportar-moldura.md) marcado. Os avisos do Lab, como "Vídeo salvo.", somem sozinhos em vez de ficar na tela.
+
+- [Velocidade do vídeo](docs/adr/110-velocidade-do-video.md): antes de gravar no Device Lab, escolha 1x ou 2x. Em 2x, o MP4 salvo tem metade da duração, sem perda de qualidade.
+
+- [Login mantido no Device Lab](docs/adr/109-login-entre-sessoes-do-lab.md): comparar aparelhos, trocar um deles, mudar o motor ou voltar ao Lab não desloga mais a aplicação. **Encerrar sessão** apaga o login.
+
+- O [teclado virtual](docs/adr/083-ambiente-teclado-console.md) do Device Lab centraliza as letras, alterna números, símbolos e maiúsculas e digita em campos com máscara, como CPF. Fotos e vídeos com moldura mostram as teclas.
+
+- Fotos e vídeos do Device Lab com moldura usam [fundo preto](docs/adr/061-exportar-moldura.md) ao redor do aparelho.
+
+- [Visualizador de código](docs/adr/108-visualizador-de-codigo.md): arquivos de código abrem com números de linha e **Buscar** (⌘F), sem substituir. **Editar** continua com buscar e substituir.
+
 ## 1.4.5 · 27/12/2026
 
 - [Notificações do sistema](docs/adr/107-notificacoes-nativas.md): com o BÓRAX em segundo plano, o macOS, o Windows e o Linux avisam quando um agente pede aprovação ou faz uma pergunta, termina uma resposta ou falha. Clicar na notificação volta para a conversa. No macOS, o ícone no Dock mostra quantos pedidos aguardam você. Escolha os avisos em **Configurações → Notificações**.

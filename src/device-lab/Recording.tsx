@@ -1,6 +1,7 @@
 import { MediaDialog } from "./MediaDialog";
 import { drawDevice, frameSize } from "./media";
 import { metrics, type Settings } from "./registry";
+import { accelerate, type Speed } from "./speed";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { Video, Square, LoaderCircle } from "lucide-react";
@@ -40,7 +41,7 @@ function capture(
       // Durante a rotação, aguarde o primeiro quadro na nova orientação.
       const landscape = w > h;
       if (landscape !== view.width > view.height) return;
-      context.fillStyle = "#e8e8ec";
+      context.fillStyle = "#000";
       context.fillRect(0, 0, canvas.width, canvas.height);
       drawDevice(context, image, frame.current);
       return;
@@ -139,14 +140,14 @@ export function Recording({
     [session],
   );
 
-  async function finish(video: Blob | null) {
+  async function finish(video: Blob | null, speed: Speed) {
     stop.current = null;
     setState("saving");
     try {
       if (!video) throw new Error("Não foi possível gerar o vídeo.");
       const saved = await invoke<boolean>(
         "lab_save_video",
-        await video.arrayBuffer(),
+        accelerate(await video.arrayBuffer(), speed),
       );
       notice(saved ? "Vídeo salvo." : "Gravação descartada.");
     } catch (error) {
@@ -156,13 +157,13 @@ export function Recording({
     }
   }
 
-  function begin(framed: boolean) {
+  function begin(framed: boolean, speed: Speed) {
     if (!ready || !session || !screen.current || stop.current) return;
     try {
       stop.current = capture(
         screen.current,
         framed ? current : null,
-        finish,
+        (video) => finish(video, speed),
         tick,
       );
       notice("");

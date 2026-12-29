@@ -169,9 +169,25 @@ it("desenha Windows com abas, barra de tarefas e o teclado virtual no celular", 
     fireEvent.click(view.getByLabelText("q"));
     fireEvent.click(view.getByLabelText("⌫"));
     expect(send.mock.calls.map(([a]) => a)).toEqual([
-      { type: "text", text: "q" },
+      { type: "key", key: "q", down: true, modifiers: 0 },
+      { type: "key", key: "q", down: false, modifiers: 0 },
       { type: "key", key: "Backspace", down: true, modifiers: 0 },
       { type: "key", key: "Backspace", down: false, modifiers: 0 },
+    ]);
+    // Maiúscula vale para uma letra; 123, #+= e ABC trocam as teclas.
+    send.mockClear();
+    for (const label of ["⇧", "Q", "w", "123", "7", "#+=", "€", "ABC", "e"])
+      fireEvent.click(view.getByLabelText(label));
+    expect(
+      send.mock.calls
+        .filter(([a]) => a.down)
+        .map(([a]) => [a.key, a.modifiers]),
+    ).toEqual([
+      ["Q", 8],
+      ["w", 0],
+      ["7", 0],
+      ["€", 0],
+      ["e", 0],
     ]);
     // Sem sessão, as teclas ficam desativadas; com o teclado desligado, some.
     view.rerender(

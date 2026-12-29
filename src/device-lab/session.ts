@@ -26,6 +26,7 @@ export function nextSession() {
 export function useLabSession(
   settings: Settings,
   slot: number,
+  project: number | null,
   on: {
     scroll?: (fraction: number) => void;
     navigated?: (url: string) => void;
@@ -98,6 +99,7 @@ export function useLabSession(
         events,
         slot,
         engine: settings.engine,
+        project,
       });
     } catch (e) {
       if (id.current !== current) return;

@@ -1,7 +1,7 @@
-Receba notificações quando um agente pedir sua aprovação, fizer uma pergunta, concluir uma resposta ou encontrar um erro. Clique no aviso para voltar à conversa. Você pode escolher os avisos em **Configurações → Notificações**.
+No Device Lab, o login continua ativo ao comparar aparelhos, trocar de motor ou voltar ao Lab. Use **Encerrar sessão** para apagar o login.
 
-Recolha o menu lateral e continue navegando pelos ícones. Passe o mouse sobre um ícone para ver o nome da página.
+Escolha 1x ou 2x antes de gravar. Em 2x, o vídeo salvo dura metade do tempo. Fotos e vídeos incluem a moldura por padrão, com fundo preto ao redor do aparelho.
 
-Anexe vídeos de até 2 GiB no chat para edição local. O agente recebe o caminho da cópia de trabalho, sem enviar o vídeo ao modelo.
+O teclado virtual aceita campos com máscara, como CPF, e aparece nas capturas com moldura.
 
-As abas BÓRAX, Claude e Codex ficam disponíveis em Conexões mesmo sem servidores MCP cadastrados.
+No visualizador de código, use ⌘F para buscar texto e consulte os números de linha. Para substituir texto, selecione **Editar**.

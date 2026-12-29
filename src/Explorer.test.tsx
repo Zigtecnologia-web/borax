@@ -88,3 +88,37 @@ it("atualiza a pasta expandida e a prévia, agrupando eventos do projeto ativo",
   await screen.findByText("src/novo.ts", {}, { timeout: 3000 });
   expect((search as HTMLInputElement).value).toBe("novo");
 });
+
+function OpenFile() {
+  const ws = useProjects(true, () => {});
+  if (!ws.current) return <button onClick={() => ws.open(1)}>Abrir</button>;
+  if (!ws.file)
+    return (
+      <button onClick={() => ws.show("app/Http/UserController.php")}>
+        Ver arquivo
+      </button>
+    );
+  return <Preview ws={ws} />;
+}
+
+it("abre código só leitura com números de linha e busca sem substituir", async () => {
+  vi.mocked(invoke).mockImplementation(async (cmd) => {
+    if (cmd === "list_projects") return [{ id: 1, name: "Projeto" }];
+    if (cmd === "read_file")
+      return "<?php\nclass UserController {\n  function x() { return User::query()->first(); }\n}\n";
+  });
+  const { container } = render(<OpenFile />);
+  fireEvent.click(screen.getByText("Abrir"));
+  fireEvent.click(await screen.findByText("Ver arquivo"));
+  const content = await screen.findByLabelText(
+    "Visualizar app/Http/UserController.php",
+  );
+  expect(content.getAttribute("aria-readonly")).toBe("true");
+  expect(container.querySelector(".cm-lineNumbers")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: /Buscar/ }));
+  expect(container.querySelector(".cm-search")).toBeTruthy();
+  // Só leitura: a busca não oferece substituir.
+  expect(container.querySelector(".cm-search [name=replace]")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Fechar arquivo" }));
+  expect(screen.getByText("Ver arquivo")).toBeTruthy();
+});

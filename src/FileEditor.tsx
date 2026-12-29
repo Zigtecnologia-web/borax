@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef } from "react";
 import { basicSetup } from "codemirror";
 import { EditorView, keymap } from "@codemirror/view";
 import { EditorState, StateEffect, Compartment } from "@codemirror/state";
+import { openSearchPanel } from "@codemirror/search";
 import { indentWithTab } from "@codemirror/commands";
 import { LanguageDescription } from "@codemirror/language";
 import { languages } from "@codemirror/language-data";
@@ -26,11 +27,22 @@ const labels = EditorState.phrases.of({
 type Props = {
   path: string;
   initial: string;
-  onChange: (text: string) => void;
-  locked: boolean;
+  onChange?: (text: string) => void;
+  locked?: boolean;
+  /** Só leitura: numeração e busca, sem alterar nem substituir. */
+  readOnly?: boolean;
+  /** Cada mudança do número abre o painel de busca. */
+  search?: number;
 };
 
-export default function FileEditor({ path, initial, onChange, locked }: Props) {
+export default function FileEditor({
+  path,
+  initial,
+  onChange = () => {},
+  locked = false,
+  readOnly = false,
+  search = 0,
+}: Props) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
   const readonly = useRef(new Compartment());
@@ -52,9 +64,9 @@ export default function FileEditor({ path, initial, onChange, locked }: Props) {
         ),
         keymap.of([indentWithTab]),
         editorSyntax(path),
-        readonly.current.of(EditorState.readOnly.of(false)),
+        readonly.current.of(EditorState.readOnly.of(readOnly)),
         EditorView.contentAttributes.of({
-          "aria-label": "Editar " + path,
+          "aria-label": (readOnly ? "Visualizar " : "Editar ") + path,
           spellcheck: "false",
         }),
         EditorView.updateListener.of((update) => {
@@ -91,8 +103,13 @@ export default function FileEditor({ path, initial, onChange, locked }: Props) {
   }, [path, initial]);
   useLayoutEffect(() => {
     view.current?.dispatch({
-      effects: readonly.current.reconfigure(EditorState.readOnly.of(locked)),
+      effects: readonly.current.reconfigure(
+        EditorState.readOnly.of(locked || readOnly),
+      ),
     });
-  }, [locked]);
+  }, [locked, readOnly]);
+  useLayoutEffect(() => {
+    if (search && view.current) openSearchPanel(view.current);
+  }, [search]);
   return <div ref={host} className="fileEditor" />;
 }
