@@ -109,8 +109,18 @@ impl Pipe {
             .envs(os::system_env())
             .env("HOME", profile.path());
         if cfg!(windows) {
-            for key in ["USERPROFILE", "LOCALAPPDATA", "APPDATA", "TEMP", "TMP"] {
-                cmd.env(key, profile.path());
+            // O Chrome consulta as pastas conhecidas do Windows antes de
+            // aceitar o perfil isolado. AppData precisa existir em USERPROFILE.
+            cmd.env("USERPROFILE", profile.path());
+            for (key, folder) in [
+                ("LOCALAPPDATA", "AppData/Local"),
+                ("APPDATA", "AppData/Roaming"),
+                ("TEMP", "AppData/Local/Temp"),
+                ("TMP", "AppData/Local/Temp"),
+            ] {
+                let path = profile.path().join(folder);
+                std::fs::create_dir_all(&path).map_err(|_| failure)?;
+                cmd.env(key, path);
             }
         } else {
             cmd.env("PATH", "/usr/bin:/bin");
@@ -273,7 +283,7 @@ impl Browser {
                 .into_iter()
                 .map(String::from)
                 .chain([
-                    format!("--user-data-dir={}", profile.display()),
+                    format!("--user-data-dir={}", profile.join("browser-data").display()),
                     "about:blank".into(),
                 ])
                 .collect()

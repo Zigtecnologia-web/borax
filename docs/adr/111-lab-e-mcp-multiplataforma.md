@@ -1,6 +1,6 @@
 # 111 · Device Lab e MCP no macOS, Linux e Windows
 
-**Estado**: implementada em 29/12/2026. No Linux, a conexão com o Chromium foi conferida em container. Falta executar no Windows e na janela nativa do Linux.
+**Estado**: implementada em 29/12/2026. Os testes com Chromium real passaram no macOS, no Ubuntu e no Windows. A validação manual da janela nativa no Windows e no Linux continua pendente.
 
 ## Contexto
 
@@ -11,6 +11,7 @@ O Device Lab e a ponte MCP dependiam de recursos do macOS. No Windows, os dois d
 - **Diferenças num só lugar.** `src-tauri/src/os.rs` reúne pasta pessoal, cache, ambiente mínimo do Windows, sorteio seguro e `Tree`, o processo que morre com todos os descendentes. No macOS e no Linux, `Tree` usa um grupo de processos. No Windows, usa um Job Object: o processo nasce suspenso, entra no Job e só então roda, para nenhum filho escapar. O Job também se encerra se o BÓRAX cair.
 - **Chromium sem porta aberta.** macOS e Linux continuam com os descritores 3 e 4. O Windows usa dois pipes anônimos informados em `--remote-debugging-io-pipes`, opção do próprio Chromium. A escrita passa por uma thread com fila limitada, porque um pipe anônimo não tem limite de tempo.
 - **Navegador.** A ordem é a mesma nos três: Playwright, navegador de teste do BÓRAX e navegador instalado. O Windows aceita Chrome, Chromium e Edge. O Linux aceita Chrome, Chromium e Edge de pacote. O snap fica de fora por não alcançar o perfil temporário. O instalador baixa o pacote oficial de cada sistema.
+- **Perfil temporário.** No Windows, o processo recebe um USERPROFILE temporário com AppData/Local, AppData/Roaming e AppData/Local/Temp já criadas. Sem essa estrutura o Chrome instalado recusou a conexão no teste real, mesmo com --user-data-dir explícito. Os dados do Chromium ficam em browser-data dentro do mesmo diretório temporário.
 - **Canal MCP.** `mcp/channel.rs` mantém o socket Unix numa pasta 0700 no macOS e no Linux. No Windows, usa um named pipe com nome sorteado, uma única conexão, sem acesso remoto e com permissão só para o dono. O padrão do Windows deixaria outros usuários lerem o pipe.
 - **Servidores MCP no Windows.** `npx` e `npm` são encontrados como `.cmd`, e o processo recebe as pastas do usuário e do sistema de que o Node precisa.
 - **QR Code.** No Windows, o IP vem da rota de saída. No Linux, Wi-Fi e Ethernet vêm antes das redes do Docker.
