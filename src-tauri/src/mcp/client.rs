@@ -233,6 +233,18 @@ pub async fn run(
             if let Some(home) = std::env::var_os("HOME") {
                 cmd.env("HOME", home);
             }
+            // npx e Node precisam das pastas do usuário no Windows. As escolhas
+            // do cadastro continuam valendo sobre elas.
+            if cfg!(windows) {
+                let user = ["USERPROFILE", "APPDATA", "LOCALAPPDATA", "TEMP", "TMP"]
+                    .into_iter()
+                    .filter_map(|key| Some((key, std::env::var_os(key)?)));
+                for (key, value) in crate::os::system_env().into_iter().chain(user) {
+                    if !c.settings.values.contains_key(key) {
+                        cmd.env(key, value);
+                    }
+                }
+            }
         });
         #[cfg(unix)]
         cmd.wrap(rmcp::transport::child_process::process_wrap::tokio::ProcessGroup::leader());

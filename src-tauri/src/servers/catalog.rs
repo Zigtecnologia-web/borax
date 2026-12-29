@@ -394,6 +394,7 @@ mod tests {
         std::fs::create_dir_all(path).unwrap();
         std::fs::write(path.join("package.json"), data).unwrap();
     }
+    #[cfg(unix)]
     #[test]
     fn discovery_respects_links_and_remembers_the_environment() {
         let temp = tempfile::tempdir().unwrap();

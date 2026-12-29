@@ -24,6 +24,15 @@ rustup target add aarch64-apple-darwin x86_64-apple-darwin
 scripts/package-macos.sh
 ```
 
+## Lab e MCP nos três sistemas
+
+O workflow `platforms.yml` roda em cada pull request no macOS, no Ubuntu e no Windows ([ADR 111](docs/adr/111-lab-e-mcp-multiplataforma.md)). Os comandos equivalentes são:
+
+```sh
+cargo test --locked --manifest-path src-tauri/Cargo.toml -- os:: lab:: mcp:: platform::
+cargo test --locked --manifest-path src-tauri/Cargo.toml lab_chromium -- --ignored --test-threads=1
+```
+
 ## Conferência da documentação
 
 Execute `node tests/docs.mjs` na raiz. O teste compara a versão do [guia](docs/GUIA.md) e da [especificação](docs/SPEC.md) com package.json, o esquema com a última migração e a tabela de páginas com o menu de App.tsx. Também verifica links locais nos guias principais. Para mudanças de comportamento, confira a tela e o comando Rust correspondente. A [especificação original](docs/SPEC-v1.md) permanece como registro histórico.

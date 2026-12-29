@@ -9,6 +9,7 @@ mod jira_avatar;
 mod lab;
 mod mcp;
 mod notifications;
+mod os;
 mod overview;
 mod pages;
 mod platform;

@@ -40,7 +40,11 @@ const APP: &str = "Playwright.app/Contents/MacOS/Playwright";
 /// Pastas com o WebKit: a do BÓRAX e a do Playwright, da revisão mais nova
 /// para a mais antiga. Cada uma contém Playwright.app e os frameworks.
 pub fn executable() -> Option<PathBuf> {
-    let home = PathBuf::from(std::env::var_os("HOME")?);
+    // Fora do macOS o pacote tem outra estrutura e ainda não é usado (ADR 111).
+    if !cfg!(target_os = "macos") {
+        return None;
+    }
+    let home = crate::os::home()?;
     let mut found: Vec<(u32, PathBuf)> = Vec::new();
     for (dir, prefix) in [
         (home.join("Library/Caches/BORAX/webkit"), ""),

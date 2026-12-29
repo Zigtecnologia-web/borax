@@ -834,6 +834,7 @@ mod tests {
         fs::write(path, text).unwrap();
     }
 
+    #[cfg(unix)]
     #[test]
     fn reads_project_and_harness_without_leaking_secrets() {
         let tmp = tempfile::tempdir().unwrap();

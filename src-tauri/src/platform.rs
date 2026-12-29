@@ -40,15 +40,25 @@ pub async fn open_link(href: String) -> Result<(), String> {
     if confirm != rfd::MessageDialogResult::Ok {
         return Ok(());
     }
-    #[cfg(target_os = "macos")]
-    if std::process::Command::new("/usr/bin/open")
-        .arg(url.as_str())
+    browse(url.as_str())
+}
+/// Abre no navegador padrão, sem passar por um shell. Quem chama já validou
+/// que o endereço é HTTP ou HTTPS.
+pub(crate) fn browse(url: &str) -> Result<(), String> {
+    let (program, args): (_, &[&str]) = if cfg!(target_os = "macos") {
+        ("/usr/bin/open", &[])
+    } else if cfg!(windows) {
+        ("rundll32.exe", &["url.dll,FileProtocolHandler"])
+    } else {
+        ("xdg-open", &[])
+    };
+    std::process::Command::new(program)
+        .args(args)
+        .arg(url)
         .status()
         .is_ok_and(|s| s.success())
-    {
-        return Ok(());
-    }
-    Err("Falha ao abrir o navegador.".into())
+        .then_some(())
+        .ok_or("Falha ao abrir o navegador.".into())
 }
 #[test]
 fn limits_link_protocols() {

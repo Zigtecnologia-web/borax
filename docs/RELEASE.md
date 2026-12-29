@@ -1,7 +1,5 @@
-No Device Lab, o login continua ativo ao comparar aparelhos, trocar de motor ou voltar ao Lab. Use **Encerrar sessão** para apagar o login.
+O Device Lab agora funciona com Chromium no Windows e no Linux. Abra uma URL local, baixe o navegador de teste ou use o QR Code para conferir a página no celular. No Windows, inicie o servidor separadamente e informe a URL no Lab.
 
-Escolha 1x ou 2x antes de gravar. Em 2x, o vídeo salvo dura metade do tempo. Fotos e vídeos incluem a moldura por padrão, com fundo preto ao redor do aparelho.
+Os agentes também podem usar ferramentas MCP e exibir páginas nos três sistemas.
 
-O teclado virtual aceita campos com máscara, como CPF, e aparece nas capturas com moldura.
-
-No visualizador de código, use ⌘F para buscar texto e consulte os números de linha. Para substituir texto, selecione **Editar**.
+O suporte a Windows e Linux é experimental. O WebKit de teste, o Simulador do iOS e o armazenamento de credenciais MCP continuam disponíveis apenas no macOS.

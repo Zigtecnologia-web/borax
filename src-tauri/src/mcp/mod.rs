@@ -1,4 +1,5 @@
 pub mod access;
+mod channel;
 mod client;
 mod config;
 pub mod inventory;

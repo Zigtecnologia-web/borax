@@ -3,11 +3,7 @@
 use super::{access, config, Config, Store};
 use serde::Deserialize;
 use serde_json::{json, Value};
-use std::{
-    collections::BTreeSet,
-    path::{Path, PathBuf},
-    process::Command,
-};
+use std::{collections::BTreeSet, path::Path, process::Command};
 use tauri::State;
 
 const ERROR: &str =
@@ -73,7 +69,7 @@ impl Inventory {
         Ok(())
     }
     fn load(agent: &str, cwd: &Path) -> Result<Self, String> {
-        let home = PathBuf::from(std::env::var_os("HOME").ok_or(ERROR)?);
+        let home = crate::os::home().ok_or(ERROR)?;
         let mut result = Self::default();
         let mut paths = vec![];
         match agent {

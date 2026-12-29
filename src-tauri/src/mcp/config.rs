@@ -1,7 +1,7 @@
 use crate::{agents::process, storage::Store};
 use rusqlite::params;
 use serde::{Deserialize, Serialize};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -90,7 +90,7 @@ impl Config {
         if exe.is_empty()
             || exe.trim() != exe
             || exe.starts_with('-')
-            || (exe.contains('/') && !exe.starts_with('/'))
+            || (exe.contains(std::path::is_separator) && !Path::new(exe).is_absolute())
         {
             return Err("Informe o nome ou caminho absoluto do executável.".into());
         }

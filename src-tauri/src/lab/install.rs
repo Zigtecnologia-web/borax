@@ -1,5 +1,6 @@
 //! Download do chrome-headless-shell oficial (Chrome for Testing) para quem
 //! não tem Chrome. Exige confirmação na interface e grava só no cache do app.
+use super::browser::SHELL;
 use serde_json::Value;
 use std::{
     io::Write,
@@ -13,16 +14,22 @@ const INDEX: &str =
 const HOST: &str = "storage.googleapis.com";
 const FAILED: &str = "Não foi possível baixar o navegador de teste. Confira a conexão.";
 
+/// Nome do pacote do Chrome for Testing. No Windows em ARM roda o de x64.
 pub fn platform() -> &'static str {
-    if cfg!(target_arch = "aarch64") {
-        "mac-arm64"
+    let arm = cfg!(target_arch = "aarch64");
+    if cfg!(windows) {
+        "win64"
+    } else if cfg!(target_os = "macos") {
+        ["mac-x64", "mac-arm64"][usize::from(arm)]
     } else {
-        "mac-x64"
+        ["linux64", "linux-arm64"][usize::from(arm)]
     }
 }
 pub fn root() -> Option<PathBuf> {
     Some(
-        PathBuf::from(std::env::var_os("HOME")?).join("Library/Caches/BORAX/chrome-headless-shell"),
+        crate::os::cache()?
+            .join("BORAX")
+            .join("chrome-headless-shell"),
     )
 }
 /// Executáveis já baixados, do mais novo para o mais antigo.
@@ -38,15 +45,16 @@ pub fn installed(root: &Path) -> Vec<PathBuf> {
                 .split('.')
                 .map(|p| p.parse().ok())
                 .collect::<Option<Vec<u64>>>()?;
-            let exe = e.path().join(format!(
-                "chrome-headless-shell-{}/chrome-headless-shell",
-                platform()
-            ));
+            let exe = e.path().join(package_exe());
             exe.is_file().then_some((version, exe))
         })
         .collect();
     found.sort_by(|a, b| b.0.cmp(&a.0));
     found.into_iter().map(|f| f.1).collect()
+}
+/// Caminho do executável dentro do pacote.
+fn package_exe() -> String {
+    format!("chrome-headless-shell-{}/{SHELL}", platform())
 }
 /// Versão e URL do pacote para esta arquitetura, só no host oficial.
 pub fn pick(index: &Value) -> Result<(String, String), String> {
@@ -71,9 +79,6 @@ pub fn pick(index: &Value) -> Result<(String, String), String> {
 
 #[tauri::command]
 pub async fn lab_install_browser(progress: Channel<String>) -> Result<(), String> {
-    if !cfg!(target_os = "macos") {
-        return Err("Instalador disponível apenas no macOS.".into());
-    }
     let root = root().ok_or(FAILED)?;
     let client = reqwest::Client::builder().build().map_err(|_| FAILED)?;
     let _ = progress.send("Consultando a versão estável…".into());
@@ -88,8 +93,16 @@ pub async fn lab_install_browser(progress: Channel<String>) -> Result<(), String
         .map_err(|_| FAILED)
         .and_then(|t| serde_json::from_str(&t).map_err(|_| FAILED))?;
     let (version, url) = pick(&index)?;
-    let exe = format!("chrome-headless-shell-{}/chrome-headless-shell", platform());
-    fetch(&client, &url, &root, &version, &exe, FAILED, &progress).await
+    fetch(
+        &client,
+        &url,
+        &root,
+        &version,
+        &package_exe(),
+        FAILED,
+        &progress,
+    )
+    .await
 }
 
 /// Baixa um zip, extrai numa pasta temporária ao lado do destino e só então o
@@ -137,16 +150,7 @@ async fn fetch(
     let target = root.join(name);
     let exe = exe.to_owned();
     tauri::async_runtime::spawn_blocking(move || {
-        let ok = Command::new("/usr/bin/ditto")
-            .args(["-x", "-k"])
-            .arg(&zip)
-            .arg(&unpacked)
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status()
-            .is_ok_and(|s| s.success());
-        if !ok || !unpacked.join(&exe).is_file() {
+        if !extract(&zip, &unpacked) || !unpacked.join(&exe).is_file() {
             return Err(failed.to_owned());
         }
         let _ = std::fs::remove_dir_all(&target);
@@ -157,6 +161,28 @@ async fn fetch(
     drop(stage);
     let _ = progress.send("Pronto.".into());
     Ok(())
+}
+
+/// O ditto preserva links e atributos do Playwright.app.
+#[cfg(target_os = "macos")]
+fn extract(zip: &Path, target: &Path) -> bool {
+    Command::new("/usr/bin/ditto")
+        .args(["-x", "-k"])
+        .arg(zip)
+        .arg(target)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+        .is_ok_and(|s| s.success())
+}
+/// Recusa caminhos fora do destino e mantém a permissão de execução.
+#[cfg(not(target_os = "macos"))]
+fn extract(zip: &Path, target: &Path) -> bool {
+    std::fs::File::open(zip)
+        .ok()
+        .and_then(|f| zip::ZipArchive::new(f).ok())
+        .is_some_and(|mut z| z.extract(target).is_ok())
 }
 
 const WEBKIT_FAILED: &str = "Não foi possível baixar o WebKit de teste. Confira a conexão.";
@@ -197,7 +223,7 @@ fn macos_major() -> Option<u32> {
 #[tauri::command]
 pub async fn lab_install_webkit(progress: Channel<String>) -> Result<(), String> {
     if !cfg!(target_os = "macos") {
-        return Err("Instalador disponível apenas no macOS.".into());
+        return Err("O WebKit de teste está disponível apenas no macOS. Use o Chromium.".into());
     }
     let root = PathBuf::from(std::env::var_os("HOME").ok_or(WEBKIT_FAILED)?)
         .join("Library/Caches/BORAX/webkit");
@@ -231,7 +257,7 @@ mod tests {
             p = platform()
         );
         let index = json!({"channels":{"Stable":{"version":"1.2.3","downloads":{"chrome-headless-shell":[
-            {"platform":"linux64","url":"https://example.com/x.zip"},
+            {"platform":"outro","url":"https://example.com/x.zip"},
             {"platform":platform(),"url":url}
         ]}}}});
         assert_eq!(pick(&index).unwrap(), ("1.2.3".into(), url));
@@ -263,7 +289,7 @@ mod tests {
                 .join(v)
                 .join(format!("chrome-headless-shell-{}", platform()));
             std::fs::create_dir_all(&dir).unwrap();
-            std::fs::write(dir.join("chrome-headless-shell"), "").unwrap();
+            std::fs::write(dir.join(SHELL), "").unwrap();
         }
         let found = installed(tmp.path());
         assert_eq!(found.len(), 2);

@@ -1,5 +1,9 @@
 # Histórico
 
+## 1.4.7 · 29/12/2026
+
+- [Device Lab e MCP no Linux e no Windows](docs/adr/111-lab-e-mcp-multiplataforma.md): o Lab abre o Chromium, baixa o navegador de teste e compartilha pelo QR Code, e os agentes recebem as ferramentas MCP e as páginas. Windows e Linux continuam experimentais. O WebKit de teste e o Simulador do iOS continuam só no macOS.
+
 ## 1.4.6 · 29/12/2026
 
 - Fotos e vídeos do Device Lab já vêm com [Incluir moldura do dispositivo](docs/adr/061-exportar-moldura.md) marcado. Os avisos do Lab, como "Vídeo salvo.", somem sozinhos em vez de ficar na tela.

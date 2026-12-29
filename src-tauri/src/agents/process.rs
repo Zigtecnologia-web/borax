@@ -370,21 +370,31 @@ pub(super) fn needs_node(p: &Path) -> bool {
             .is_some_and(|line| String::from_utf8_lossy(line).contains("node"))
 }
 fn find_in(path: &OsString, name: &str) -> Vec<PathBuf> {
-    #[cfg(windows)]
-    let name = if Path::new(name).extension().is_none() {
+    find_any(path, &[native(name)])
+}
+fn native(name: &str) -> String {
+    if cfg!(windows) && Path::new(name).extension().is_none() {
         format!("{name}.exe")
     } else {
         name.to_owned()
-    };
+    }
+}
+fn find_any(path: &OsString, names: &[String]) -> Vec<PathBuf> {
     let mut seen = std::collections::HashSet::new();
     env::split_paths(path)
-        .map(|dir| dir.join(Path::new(&name)))
+        .flat_map(|dir| names.iter().map(move |name| dir.join(name)))
         .filter(|p| is_executable(p))
         .filter(|p| seen.insert(p.canonicalize().unwrap_or_else(|_| p.clone())))
         .collect()
 }
+/// No Windows, npm e npx são scripts .cmd. Os agentes continuam exigindo o
+/// executável nativo, em `choose`.
 pub(crate) fn locate(name: &str) -> Option<PathBuf> {
-    find_in(&path(), name).into_iter().next()
+    let mut names = vec![native(name)];
+    if names[0] != name {
+        names.push(format!("{name}.cmd"));
+    }
+    find_any(&path(), &names).into_iter().next()
 }
 /// Primeira cópia que consegue rodar: um script do npm sem Node no PATH é
 /// ignorado em favor de uma instalação nativa mais adiante.
@@ -717,7 +727,7 @@ impl Drop for Process {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, unix))]
 mod tests {
     use super::*;
     use std::os::unix::fs::PermissionsExt;

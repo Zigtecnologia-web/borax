@@ -15,7 +15,7 @@ pub(super) fn developer_instructions(user: Option<&str>, extra: &str) -> String 
 fn codex_home() -> Option<std::path::PathBuf> {
     std::env::var_os("CODEX_HOME")
         .map(std::path::PathBuf::from)
-        .or_else(|| std::env::var_os("HOME").map(|h| std::path::Path::new(&h).join(".codex")))
+        .or_else(|| crate::os::home().map(|h| h.join(".codex")))
 }
 fn user_developer_instructions() -> Option<String> {
     let home = codex_home()?;

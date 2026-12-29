@@ -295,6 +295,7 @@ pub async fn git_diff(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(unix)]
     #[test]
     fn missing_developer_tools_is_detected_without_running_git() {
         use std::os::unix::fs::PermissionsExt;

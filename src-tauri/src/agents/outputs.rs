@@ -164,6 +164,7 @@ mod tests {
         assert_eq!(turn.blocks[0].kind, "assistant");
         assert_eq!(turn.blocks[1].kind, "image_notice");
     }
+    #[cfg(unix)]
     #[test]
     fn references_are_scoped_and_deduplicated() {
         let dir = tempfile::tempdir().unwrap();

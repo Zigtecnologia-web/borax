@@ -1,6 +1,6 @@
 # BÓRAX · Especificação funcional
 
-Referência do código 1.4.6 em 29/12/2026, para macOS. A versão identifica a árvore de desenvolvimento. Consulte o [guia de uso](GUIA.md) para instalação e operação, a [arquitetura](../ARCHITECTURE.md) para os contratos internos e o [roteiro de testes](../DEVELOPMENT.md) para reproduzir as verificações.
+Referência do código 1.4.7 em 29/12/2026, com macOS como referência e suporte experimental a Windows e Linux. A [ADR 111](adr/111-lab-e-mcp-multiplataforma.md) detalha o Device Lab e a ponte MCP nos três sistemas. A versão identifica a árvore de desenvolvimento. Consulte o [guia de uso](GUIA.md) para instalação e operação, a [arquitetura](../ARCHITECTURE.md) para os contratos internos e o [roteiro de testes](../DEVELOPMENT.md) para reproduzir as verificações.
 
 A [especificação original do Dev Studio](SPEC-v1.md) registra a intenção inicial. O [histórico de entregas](../ROADMAP.md) e os [planos de produto](PLANO-PRODUTO.md) incluem propostas e resultados de versões anteriores.
 

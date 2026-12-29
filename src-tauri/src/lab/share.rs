@@ -5,7 +5,6 @@ use qrcode::{Color, EcLevel, QrCode};
 use serde::Serialize;
 use std::{
     collections::HashSet,
-    ffi::CStr,
     fmt::Write as _,
     io::{self, Read, Write},
     net::{IpAddr, Ipv4Addr, Shutdown, SocketAddr, TcpListener, TcpStream, ToSocketAddrs},
@@ -180,14 +179,7 @@ fn open(address: &str, ip: IpAddr) -> Result<(Shared, Running), String> {
 }
 
 fn token() -> Result<String, String> {
-    let mut bytes = [0u8; 24];
-    std::fs::File::open("/dev/urandom")
-        .and_then(|mut f| f.read_exact(&mut bytes))
-        .map_err(|_| "Não foi possível gerar o token de acesso.")?;
-    Ok(bytes.iter().fold(String::new(), |mut s, b| {
-        let _ = write!(s, "{b:02x}");
-        s
-    }))
+    crate::os::token::<24>().map_err(|_| "Não foi possível gerar o token de acesso.".into())
 }
 fn same(a: &str, b: &str) -> bool {
     a.len() == b.len()
@@ -214,12 +206,19 @@ pub(super) fn qr(text: &str) -> Result<String, String> {
     ))
 }
 
-/// IPv4 privado de uma interface ativa. Wi-Fi e Ethernet (en*) vêm antes de
-/// pontes; túneis de VPN ficam por último.
+/// IPv4 privado da rota de saída. Conectar um soquete UDP só consulta a tabela
+/// de rotas: nada é enviado ao endereço, reservado para documentação.
 #[cfg(windows)]
 fn lan() -> Option<Ipv4Addr> {
-    None
+    let socket = std::net::UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0)).ok()?;
+    socket.connect((Ipv4Addr::new(192, 0, 2, 1), 9)).ok()?;
+    match socket.local_addr().ok()?.ip() {
+        IpAddr::V4(ip) => choose(vec![(String::new(), ip)]),
+        IpAddr::V6(_) => None,
+    }
 }
+/// IPv4 privado de uma interface ativa. Wi-Fi e Ethernet vêm antes de pontes;
+/// túneis de VPN e redes de containers ficam por último.
 #[cfg(unix)]
 fn lan() -> Option<Ipv4Addr> {
     let mut found = Vec::new();
@@ -242,7 +241,9 @@ fn lan() -> Option<Ipv4Addr> {
             {
                 let sin = &*(ifa.ifa_addr as *const libc::sockaddr_in);
                 let ip = Ipv4Addr::from(u32::from_be(sin.sin_addr.s_addr));
-                let name = CStr::from_ptr(ifa.ifa_name).to_string_lossy().into_owned();
+                let name = std::ffi::CStr::from_ptr(ifa.ifa_name)
+                    .to_string_lossy()
+                    .into_owned();
                 found.push((name, ip));
             }
             cur = ifa.ifa_next;
@@ -253,8 +254,15 @@ fn lan() -> Option<Ipv4Addr> {
 }
 pub(super) fn choose(list: Vec<(String, Ipv4Addr)>) -> Option<Ipv4Addr> {
     let rank = |name: &str| match name {
-        n if n.starts_with("en") => 0,
+        // en* no macOS; en*, eth* e wl* no Linux.
+        n if ["en", "eth", "wl"].iter().any(|p| n.starts_with(p)) => 0,
         n if n.starts_with("bridge") => 1,
+        n if ["docker", "br-", "veth", "virbr"]
+            .iter()
+            .any(|p| n.starts_with(p)) =>
+        {
+            3
+        }
         _ => 2,
     };
     list.into_iter()
@@ -734,6 +742,12 @@ mod tests {
         ];
         assert_eq!(choose(list), Some(ip("192.168.0.12")));
         assert_eq!(choose(vec![("en0".into(), ip("169.254.1.2"))]), None);
+        // No Linux, a rede do Docker também é privada, mas o celular não a vê.
+        let list = vec![
+            ("docker0".into(), ip("172.17.0.1")),
+            ("wlp2s0".into(), ip("192.168.0.20")),
+        ];
+        assert_eq!(choose(list), Some(ip("192.168.0.20")));
     }
 
     #[test]

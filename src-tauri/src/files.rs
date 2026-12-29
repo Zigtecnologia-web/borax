@@ -400,6 +400,7 @@ pub async fn open_external(store: State<'_, Store>, id: i64, path: String) -> Re
 mod tests {
     use super::*;
     use std::fs;
+    #[cfg(unix)]
     #[test]
     fn manual_edits_and_agent_writes_can_alternate() {
         use cap_std::fs::MetadataExt;
@@ -424,6 +425,7 @@ mod tests {
         assert_eq!(dir.read_dir("src").unwrap().count(), 1);
     }
 
+    #[cfg(unix)]
     #[test]
     fn save_rejects_invalid_targets_and_content() {
         let project = tempfile::tempdir().unwrap();

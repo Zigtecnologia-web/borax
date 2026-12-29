@@ -782,6 +782,7 @@ mod tests {
         assert_eq!(data.files[0].after.as_ref().unwrap().text, "new");
         assert_eq!(fs::read_to_string(f.path.join("a.ts")).unwrap(), "later");
     }
+    #[cfg(unix)]
     #[test]
     fn skips_ignored_sensitive_and_linked_files() {
         let f = Fixture::new();

@@ -1,12 +1,10 @@
 // The CLI sees only this turn's filtered SDK server, never the upstream command or credentials.
 use super::{
     access::{self, Operation},
-    Live, Manager, Status, Store,
+    channel, Live, Manager, Status, Store,
 };
 use rmcp::{model::*, service::RequestContext, RoleServer, ServerHandler, ServiceExt};
 use serde_json::{json, Value};
-#[cfg(unix)]
-use std::os::unix::net::UnixStream;
 use std::{io, path::Path, process::Command};
 use tauri::{Emitter, Manager as _};
 use tokio::sync::watch;
@@ -18,17 +16,8 @@ pub fn relay() -> bool {
     if args.next().as_deref() != Some(std::ffi::OsStr::new(FLAG)) {
         return false;
     }
-    #[cfg(unix)]
     if let Some(path) = args.next() {
-        if let Ok(mut socket) = UnixStream::connect(path) {
-            if let Ok(mut writer) = socket.try_clone() {
-                std::thread::spawn(move || {
-                    let _ = io::copy(&mut io::stdin().lock(), &mut writer);
-                    let _ = writer.shutdown(std::net::Shutdown::Write);
-                });
-                let _ = io::copy(&mut socket, &mut io::stdout().lock());
-            }
-        }
+        let _ = channel::pump(&path.to_string_lossy(), io::stdin(), io::stdout());
     }
     true
 }
@@ -146,7 +135,7 @@ impl ServerHandler for Broker {
     }
 }
 pub struct Bridge {
-    _dir: tempfile::TempDir,
+    _address: channel::Address,
     end: watch::Sender<bool>,
     command: String,
     args: Vec<String>,
@@ -158,9 +147,7 @@ impl Drop for Bridge {
     }
 }
 fn conflict(agent: &str, cwd: &Path) -> Result<(), String> {
-    let home = std::env::var_os("HOME")
-        .map(std::path::PathBuf::from)
-        .ok_or("Pasta pessoal indisponível.")?;
+    let home = crate::os::home().ok_or("Pasta pessoal indisponível.")?;
     let paths = match agent {
         "claude" => vec![
             crate::agents::process::config_dir("claude")
@@ -259,69 +246,46 @@ impl Bridge {
         } else {
             conflict(agent, cwd)?;
         }
-        #[cfg(windows)]
-        return if routes.is_empty() {
-            Ok(None)
-        } else {
-            Err("Ponte MCP indisponível no Windows.".into())
+        let Some(window) = app.get_webview_window("main") else {
+            return if routes.is_empty() {
+                Ok(None)
+            } else {
+                Err("Janela indisponível.".into())
+            };
         };
-        #[cfg(unix)]
-        {
-            let Some(window) = app.get_webview_window("main") else {
-                return if routes.is_empty() {
-                    Ok(None)
-                } else {
-                    Err("Janela indisponível.".into())
-                };
-            };
-            let dir = tempfile::Builder::new()
-                .prefix("borax-")
-                .permissions(std::os::unix::fs::PermissionsExt::from_mode(0o700))
-                .tempdir_in("/tmp")
-                .map_err(|_| "Falha ao isolar a sessão MCP.")?;
-            let path = dir.path().join("session");
-            let socket = std::os::unix::net::UnixListener::bind(&path)
-                .map_err(|_| "Falha ao abrir canal MCP.")?;
-            socket
-                .set_nonblocking(true)
-                .map_err(|_| "Canal indisponível.")?;
-            let (end, mut closed) = watch::channel(false);
-            let broker = Broker {
-                store: store.inner().clone(),
-                app: Some(window),
-                project,
-                agent: agent.into(),
-                pages: turn.map(|t| crate::pages::Pages::new(app, store.inner().clone(), t)),
-                routes,
-                closed: closed.clone(),
-            };
-            let command = std::env::current_exe()
-                .map_err(|_| "Executável indisponível.")?
-                .to_string_lossy()
-                .into_owned();
-            tauri::async_runtime::spawn(async move {
-                let Ok(listener) = tokio::net::UnixListener::from_std(socket) else {
+        let (address, listener) = channel::open().map_err(|_| "Falha ao abrir canal MCP.")?;
+        let (end, mut closed) = watch::channel(false);
+        let broker = Broker {
+            store: store.inner().clone(),
+            app: Some(window),
+            project,
+            agent: agent.into(),
+            pages: turn.map(|t| crate::pages::Pages::new(app, store.inner().clone(), t)),
+            routes,
+            closed: closed.clone(),
+        };
+        let command = std::env::current_exe()
+            .map_err(|_| "Executável indisponível.")?
+            .to_string_lossy()
+            .into_owned();
+        tauri::async_runtime::spawn(async move {
+            let serve = async move {
+                let Ok(stream) = listener.accept().await else {
                     return;
                 };
-                let serve = async move {
-                    let Ok((stream, _)) = listener.accept().await else {
-                        return;
-                    };
-                    drop(listener);
-                    if let Ok(service) = broker.serve(stream.into_split()).await {
-                        let _ = service.waiting().await;
-                    }
-                };
-                tokio::select! {_=closed.changed()=>{},_=serve=>{}}
-            });
-            Ok(Some(Self {
-                _dir: dir,
-                end,
-                command,
-                args: vec![FLAG.into(), path.to_string_lossy().into_owned()],
-                pages: turn.is_some(),
-            }))
-        }
+                if let Ok(service) = broker.serve(stream).await {
+                    let _ = service.waiting().await;
+                }
+            };
+            tokio::select! {_=closed.changed()=>{},_=serve=>{}}
+        });
+        Ok(Some(Self {
+            end,
+            command,
+            args: vec![FLAG.into(), address.path.clone()],
+            _address: address,
+            pages: turn.is_some(),
+        }))
     }
     pub fn apply(&self, cmd: &mut Command, agent: &str) {
         if agent == "claude" {
@@ -447,12 +411,12 @@ mod integration {
             pages: None,
             closed,
         };
-        let (a, b) = tokio::net::UnixStream::pair().unwrap();
-        let server =
-            tokio::spawn(
-                async move { broker.serve(a.into_split()).await.unwrap().waiting().await },
-            );
-        let client = ().serve(b.into_split()).await.unwrap();
+        let (a, b) = tokio::io::duplex(64 * 1024);
+        let server = tokio::spawn(async move {
+            let service = broker.serve(tokio::io::split(a)).await.unwrap();
+            service.waiting().await
+        });
+        let client = ().serve(tokio::io::split(b)).await.unwrap();
         assert_eq!(client.list_all_tools().await.unwrap().len(), 1);
         assert!(live.lock().unwrap().listed.contains_key("codex"));
         let result = client

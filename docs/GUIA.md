@@ -1,8 +1,10 @@
-# BÓRAX · 1.4.6
+# BÓRAX · 1.4.7
 
 Aplicativo para conversar com Claude Code e OpenAI Codex em projetos locais.
 
 [Releases](https://github.com/Zigtecnologia-web/borax/releases) · macOS universal (.dmg), Windows x64 (.exe) e Linux Debian/Ubuntu amd64 (.deb). O macOS é a plataforma de referência. Windows e Linux são experimentais. Consulte as [limitações por plataforma](adr/096-releases.md#limites) e o [guia de publicação](../DEVELOPMENT.md#releases-pelo-github-actions).
+
+No Windows e no Linux, use o Device Lab com Chromium. No Windows, inicie o servidor do projeto por fora e cole a URL no Lab. Se o Ubuntu bloquear o navegador de teste, use o Google Chrome instalado por pacote. A [ponte MCP](adr/111-lab-e-mcp-multiplataforma.md) funciona nos três sistemas. O armazenamento de credenciais MCP, o WebKit de teste e o Simulador do iOS exigem macOS.
 
 **Para conversar, selecione uma pasta.** Se ela já existe, use **Abrir projeto existente**. Você pode fazer perguntas sem criar uma pasta nova ou inicializar o Git. O chat sempre pertence a um projeto.
 
@@ -22,7 +24,7 @@ Abra **Workspace → Tarefas**, escolha uma pasta e clique em **Nova tarefa**. E
 
 Se você usa a variante **BÓRAX Local**, abra sempre a cópia de `~/Applications`. Ela usa o mesmo histórico da prévia BÓRAX Fila. Encerre a prévia antes de abrir a instalação local. O macOS pode pedir acesso a Documentos na primeira utilização de um projeto dessa pasta.
 
-Para compilar a versão 1.4.6 localmente, siga as [instruções de desenvolvimento](#executar-em-desenvolvimento). No macOS, use `scripts/package-macos.sh` para gerar o pacote universal em `releases/`.
+Para compilar a versão 1.4.7 localmente, siga as [instruções de desenvolvimento](#executar-em-desenvolvimento). No macOS, use `scripts/package-macos.sh` para gerar o pacote universal em `releases/`.
 
 Conclua as tarefas e encerre o app com ⌘Q antes de trocar de versão. Evite abrir uma versão antiga no perfil já migrado. O BÓRAX não se atualiza automaticamente. Os botões de atualização em **Agentes** atualizam os CLIs.
 

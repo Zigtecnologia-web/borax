@@ -26,15 +26,7 @@ pub fn page(target: &str) -> Option<&'static str> {
 #[tauri::command]
 pub fn mcp_agent_page(target: String) -> Result<(), String> {
     let url = page(&target).ok_or("Destino inválido.")?;
-    #[cfg(target_os = "macos")]
-    if std::process::Command::new("/usr/bin/open")
-        .arg(url)
-        .status()
-        .is_ok_and(|s| s.success())
-    {
-        return Ok(());
-    }
-    Err("Falha ao abrir o navegador.".into())
+    crate::platform::browse(url)
 }
 
 /// Servidor local do Codex: `codex mcp login <nome>` abre o navegador e

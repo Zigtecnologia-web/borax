@@ -2,7 +2,7 @@
 name = "dev-studio"
 description = "BÓRAX desktop workspace for Claude Code and Codex"
 authors = ["Zigtecnologia-web"]
-version = "1.4.6"
+version = "1.4.7"
 edition = "2021"
 
 [build-dependencies]
@@ -52,6 +52,9 @@ objc2-avf-audio = { version="0.3.2", default-features=false, features= ["std", "
 objc2-av-foundation = { version="0.3.2", default-features=false, features= ["std", "block2", "AVCaptureDevice", "AVMediaFormat"] }
 objc2-pdf-kit = { version="0.3.2", default-features=false, features= ["std", "PDFDocument", "PDFPage", "objc2-app-kit"] }
 objc2-vision = { version="0.3.2", default-features=false, features= ["std", "VNRequest", "VNRecognizeTextRequest", "VNRequestHandler", "VNObservation"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Authorization", "Win32_Security_Cryptography", "Win32_System_Diagnostics_ToolHelp", "Win32_System_JobObjects", "Win32_System_Pipes", "Win32_System_Threading"] }
 
 [dev-dependencies]
 tauri = { version = "2", features = ["test"] }

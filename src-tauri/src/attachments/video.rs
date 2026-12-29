@@ -249,7 +249,7 @@ pub(crate) fn stage(staged: &Staged, cwd: &Path, tokens: &[u64]) -> Result<Vec<S
     Ok(out)
 }
 
-#[cfg(test)]
+#[cfg(all(test, unix))]
 mod tests {
     use super::*;
 

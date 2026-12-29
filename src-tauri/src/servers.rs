@@ -112,7 +112,12 @@ pub struct Snapshot {
     instances: Vec<Instance>,
 }
 fn lsof(args: &[&str]) -> Result<String, String> {
-    let out = Command::new("/usr/sbin/lsof")
+    let program = if cfg!(target_os = "macos") {
+        "/usr/sbin/lsof"
+    } else {
+        "/usr/bin/lsof"
+    };
+    let out = Command::new(program)
         .args(["-nP", "-a", "-F0pcn"])
         .args(args)
         .output()
@@ -508,6 +513,7 @@ pub async fn dev_script(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(unix)]
     #[test]
     #[ignore = "requer npm e o Vite instalado em node_modules"]
     fn vite_occupied_port() {

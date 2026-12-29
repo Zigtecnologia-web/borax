@@ -12,6 +12,8 @@ O macOS continua como plataforma de referência. A assinatura ad hoc verifica a 
 
 No Windows, a gravação atômica do editor, os snapshots de Alterações, a ponte de ferramentas MCP e páginas, o Device Lab e a gestão de grupos de processos de servidores dependem de mecanismos Unix. Até haver implementações equivalentes, as operações ficam indisponíveis para preservar o isolamento. O chat pode usar executáveis nativos no PATH sem a ponte.
 
+A [ADR 111](111-lab-e-mcp-multiplataforma.md) substitui este limite para o Device Lab com Chromium, a ponte de ferramentas MCP, as páginas e o download do navegador de teste.
+
 ## Aceite
 
 - Uma tag externa à master não aciona a matriz. Uma tag de um commit anterior da master também é válida.
