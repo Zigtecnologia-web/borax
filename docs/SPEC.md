@@ -27,6 +27,8 @@ O botão de [atualizações](adr/097-atualizacoes.md) fica junto à voz, indica 
 
 ## Central de tarefas
 
+Em desenvolvimento, **Tarefas → Jira** abre em **MCP** e oferece **Jira Cloud** ao lado. A [prévia direta](adr/113-jira-cloud.md) depende do serviço de autorização e consulta demandas sem gravá-las. O fluxo de importação e publicação descrito abaixo continua pelo MCP.
+
 A [Central](adr/077-tarefas.md) agrupa as tarefas por atenção, atraso, hoje, próximas, sem data e concluídas. A busca considera título, descrição e chave Jira. Os filtros separam situação, status do Jira, origem e agente da conversa atual. O [filtro de status](adr/085-equipe-e-status-jira.md) agrupa os status usados por categoria e aceita vários ao mesmo tempo. Sem o painel direito, o clique na tarefa abre os detalhes em uma janela de diálogo.
 
 **Preparar conversa** preenche um rascunho. O vínculo só é efetivado ao enviar. Uma resposta finalizada aparece para revisão até a conclusão da tarefa. Uma nova conversa substitui o atalho anterior e conserva a sessão antiga em Conversas. A remoção do cadastro mantém as tarefas para a mesma pasta.

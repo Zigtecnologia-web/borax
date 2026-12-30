@@ -21,6 +21,8 @@ A [ADR 029](docs/adr/029-identidade-local.md) separa a identidade da instalaçã
 
 ## Tarefas
 
+A [ADR 113](docs/adr/113-jira-cloud.md) descreve a consulta opcional por OAuth. JiraCatalog.ts compartilha a leitura de conta e projetos. JiraCloudPanel.tsx e JiraCloud.ts usam os comandos de jira_cloud no Rust. O serviço de autorização fica em services/jira-oauth. Nenhum vínculo MCP ou esquema SQLite muda.
+
 A [ADR 077](docs/adr/077-tarefas.md) descreve a retenção por pasta. tasks.rs valida list_tasks e save_task. A migração 014 cria tasks e task_sessions. A versão da tarefa é conferida e incrementada na mesma transação da criação do turno. As sessões antigas mantêm seus vínculos, e a de maior ID é a atual. Tasks.tsx acompanha chat-change e TaskJira.tsx usa mcp_chat para o catálogo, jira_read para leituras e mcp_execute com confirmação nativa para publicações. jira_apply persiste o vínculo e o lote em transação única e devolve as chaves ignoradas pela validação. JiraTeam.tsx monta a JQL da equipe, descobre os colegas pelo accountId e pagina a lista remota sem gravá-la. TaskStatus.tsx deriva o filtro de status dos dados sincronizados ([ADR 085](docs/adr/085-equipe-e-status-jira.md)). O perfil MCP selecionado precisa ter permissão para cada ferramenta.
 
 ## Projetos e arquivos

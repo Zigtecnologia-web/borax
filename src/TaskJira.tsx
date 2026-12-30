@@ -1,3 +1,16 @@
+import {
+  array,
+  obj,
+  str,
+  validKey,
+  filterProjects,
+  jiraAccount,
+  projectPage,
+  type JiraProject,
+  type Row,
+} from "./JiraCatalog";
+export { filterProjects, jiraAccount, projectPage } from "./JiraCatalog";
+import { JiraCloudPanel } from "./JiraCloudPanel";
 import { people, peoplePhotos, JiraPhotos } from "./JiraPeople";
 import { SubtaskForm } from "./JiraWorkflow";
 import { useEffect, useState, useRef } from "react";
@@ -38,21 +51,6 @@ type Tool = {
   schema?: { properties?: Record<string, unknown> };
 };
 type Site = { id: string; url: string };
-type Row = Record<string, unknown>;
-function obj(v: unknown): Row {
-  if (!v || typeof v !== "object" || Array.isArray(v))
-    throw Error("Resposta inesperada do Jira.");
-  return v as Row;
-}
-function str(v: unknown, field = "campo obrigatório") {
-  if (typeof v !== "string" || !v.trim())
-    throw Error(`O Jira não retornou ${field}.`);
-  return v;
-}
-function array(v: unknown) {
-  if (!Array.isArray(v)) throw Error("Lista ausente na resposta do Jira.");
-  return v.map(obj);
-}
 export function decode(v: unknown) {
   const r = obj(v);
   if (r.isError) throw Error("Operação recusada pelo Jira.");
@@ -81,14 +79,6 @@ export function decode(v: unknown) {
     return envelope.data;
   }
   return payload;
-}
-export function jiraAccount(value: unknown) {
-  const u = obj(value);
-  const id = str(
-    u.account_id ?? u.accountId,
-    "o identificador da conta (accountId)",
-  );
-  return { id, name: String(u.name ?? u.displayName ?? id) };
 }
 export function jiraSites(value: unknown) {
   const resources = Array.isArray(value) ? value : obj(value).resources;
@@ -217,33 +207,6 @@ export function fromIssue(
       synced: new Date().toISOString(),
     },
   };
-}
-type JiraProject = { key: string; name: string };
-const validKey = /^[A-Z][A-Z0-9_]{0,49}$/;
-export function projectPage(payload: unknown, offset: number) {
-  const data = obj(payload);
-  const values = array(data.values ?? data.projects);
-  if (data.startAt != null && data.startAt !== offset)
-    throw Error("O Jira retornou uma página fora de ordem.");
-  const items = values.map((row) => {
-    const key = str(row.key, "a sigla do projeto");
-    if (!validKey.test(key))
-      throw Error("O Jira retornou uma sigla de projeto inválida.");
-    return { key, name: str(row.name, "o nome do projeto") };
-  });
-  const end = offset + values.length;
-  const more =
-    data.isLast === false ||
-    (data.isLast == null && typeof data.total === "number" && end < data.total);
-  if (more && !items.length)
-    throw Error("A página de projetos está incompleta. Tente novamente.");
-  return { items, next: more ? end : null };
-}
-export function filterProjects(items: JiraProject[], query: string) {
-  const normalize = (s: string) =>
-    s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
-  const q = normalize(query.trim());
-  return items.filter((p) => normalize(p.name + " " + p.key).includes(q));
 }
 const search = "searchJiraIssuesUsingJql",
   identity = "atlassianUserInfo",
@@ -649,6 +612,7 @@ export function JiraPanel({
   preferred: ChatPosition["agent"];
 }) {
   const j = task?.body.jira;
+  const [direct, setDirect] = useState(false);
   const [agent, profile] = useState(linked?.agent ?? preferred),
     [tools, catalog] = useState<Tool[]>([]),
     [server, select] = useState(j?.server ?? linked?.server ?? 0),
@@ -955,8 +919,33 @@ export function JiraPanel({
   }
   return (
     <>
-      <h2>{j ? j.key + " · Jira" : "Importar do Jira"}</h2>
-      <fieldset disabled={busy}>
+      <h2>
+        {j
+          ? j.key + " · Jira"
+          : direct
+            ? "Consultar Jira Cloud"
+            : "Importar do Jira"}
+      </h2>
+      {!j && (
+        <div className="taskTabs" role="group" aria-label="Conexão Jira">
+          <button
+            aria-pressed={!direct}
+            disabled={busy}
+            onClick={() => setDirect(false)}
+          >
+            MCP
+          </button>
+          <button
+            aria-pressed={direct}
+            disabled={busy}
+            onClick={() => setDirect(true)}
+          >
+            Jira Cloud
+          </button>
+        </div>
+      )}
+      {direct && <JiraCloudPanel key={project} project={project} />}
+      <fieldset disabled={busy} hidden={direct}>
         <label>
           Permissões MCP
           <select
@@ -1185,7 +1174,9 @@ export function JiraPanel({
           </>
         )}
       </fieldset>
-      <p role="status">{busy ? "Aguardando MCP…" : notice}</p>
+      <p hidden={direct} role="status">
+        {busy ? "Aguardando MCP…" : notice}
+      </p>
     </>
   );
 }

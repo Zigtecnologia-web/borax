@@ -1,6 +1,7 @@
 import { preview } from "vite";
 import { webkit, chromium } from "playwright";
 import assert from "node:assert/strict";
+const shots = !process.env.NO_SHOTS;
 const server = await preview({ preview: { host: "127.0.0.1", port: 4198 } });
 try {
   for (const engine of [chromium, webkit]) {
@@ -95,8 +96,8 @@ try {
                 return [
                   {
                     id: 1,
-                    name: "Mais Estudo",
-                    path: "/projetos/mais-estudo",
+                    name: "Trilhas Demo",
+                    path: "/projetos/trilhas-demo",
                     favorite: true,
                   },
                 ];
@@ -120,6 +121,17 @@ try {
               case "agent_models":
               case "get_turns":
                 return [];
+              case "jira_cloud_available":
+                return true;
+              case "jira_cloud_connect":
+                return { session: "fixture", sites: [{ id: "demo", name: "Demo", url: "https://demo.atlassian.net" }] };
+              case "jira_cloud_read":
+                if (p.query.type === "account") return { accountId: "demo", displayName: "Ana" };
+                if (p.query.type === "projects") return { values: [{ key: "APP", name: "Trilhas" }], isLast: true };
+                return { issues: [{ key: "APP-78", id: "78", fields: { summary: "Revisar mapa", status: { name: "Aberta" } } }], isLast: true };
+              case "jira_cloud_disconnect":
+                window.cloudClosed = true;
+                return;
               case "mcp_chat":
                 return [
                   "atlassianUserInfo",
@@ -221,7 +233,7 @@ try {
                   },
                   executeRead: {
                     values: [
-                      { key: "ME", name: "Mais Estudo" },
+                      { key: "ME", name: "Trilhas Demo" },
                       { key: "EDU", name: "Educação" },
                       { key: "APP", name: "Aplicativo móvel" },
                     ],
@@ -340,7 +352,7 @@ try {
       );
       await page.mouse.move(0, 0);
       await page.evaluate(() => document.fonts.ready);
-      if (engine === chromium)
+      if (shots && engine === chromium)
         await page.screenshot({ path: "docs/preview/tarefas.png" });
       const tools = page.locator(".taskTools");
       const search = tools.getByLabel("Buscar tarefas");
@@ -373,7 +385,7 @@ try {
             .evaluate((el) => getComputedStyle(el).boxShadow),
           "none",
         );
-        if (engine === webkit)
+        if (shots && engine === webkit)
           await page.screenshot({
             path: "docs/preview/filtros-" + width + ".png",
             clip: await tools.evaluate((el) => {
@@ -402,7 +414,7 @@ try {
         0,
       );
       await page.getByText("Subtarefas · 0/1", { exact: true }).waitFor();
-      if (engine === chromium)
+      if (shots && engine === chromium)
         await page.screenshot({ path: "docs/preview/historia-jira.png" });
       await page.getByText("Horas locais · 0h 0min").click();
       await page.getByLabel("Minutos", { exact: true }).fill("75");
@@ -421,7 +433,7 @@ try {
       await page
         .getByLabel(/Checklist · um/)
         .fill("Selecionar uma turma\nValidar resultados");
-      if (engine === chromium)
+      if (shots && engine === chromium)
         await page.screenshot({ path: "docs/preview/tarefa-nova.png" });
       await btn("Salvar tarefa").click();
       await page.getByLabel("Buscar tarefas").fill("Conferir");
@@ -461,16 +473,26 @@ try {
       await btn("Fechar").click();
       await btn("Jira").click();
       await page.getByRole("combobox", { name: "Servidor" }).selectOption("8");
+      const dialog = page.locator("dialog.taskModal");
+      await dialog.getByText("Jira Cloud", { exact: true }).click();
+      await btn("Conectar Jira Cloud").click();
+      await dialog.getByText("Trilhas", { exact: true }).click();
+      await btn("Consultar minhas demandas").click();
+      await dialog.getByText("APP-78").waitFor();
+      assert.ok(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth));
+      await dialog.getByText("MCP", { exact: true }).click();
+      await page.waitForFunction(() => window.cloudClosed);
+      assert.equal(await page.getByRole("combobox", { name: "Servidor" }).inputValue(), "8");
       await btn("Consultar conta e sites").click();
       const input = page.getByPlaceholder("Buscar por nome ou sigla");
       await input.fill("educacao");
       await page.getByRole("button", { name: /Educação/ }).waitFor();
       await input.fill("");
-      await page.getByRole("button", { name: /Mais Estudo ME/ }).click();
-      if (engine === chromium)
+      await page.getByRole("button", { name: /Trilhas Demo ME/ }).click();
+      if (shots && engine === chromium)
         await page.screenshot({ path: "docs/preview/jira-projetos.png" });
       await btn("Vincular e carregar minhas tarefas").click();
-      await page.locator("dialog").waitFor({ state: "detached" });
+      await dialog.waitFor({ state: "detached" });
       await page.getByText("2 em aberto no Jira").waitFor();
       await page.locator("nav").getByText("Início", { exact: true }).click();
       await page.locator("nav").getByText("Tarefas", { exact: true }).click();
@@ -492,7 +514,7 @@ try {
         await page.evaluate(() => window.jqls.at(-1)),
         /^project = "ME" AND \(assignee = "colega:1" OR reporter = "colega:1"\) AND statusCategory != Done ORDER BY updated DESC$/,
       );
-      if (engine === chromium)
+      if (shots && engine === chromium)
         await page.screenshot({ path: "docs/preview/tarefas-equipe.png" });
       await remoteRows.filter({ hasText: "ME-143" }).click();
       await page.locator(".taskDetail").getByText("Somente leitura").waitFor();
@@ -503,7 +525,7 @@ try {
         () => document.activeElement?.getAttribute("aria-label") === "Buscar status",
       );
       await page.getByLabel("Buscar status").fill("andam");
-      if (engine === chromium)
+      if (shots && engine === chromium)
         await page.screenshot({ path: "docs/preview/tarefas-status.png", clip: { x: 250, y: 330, width: 800, height: 260 } });
       assert.equal(
         await page.locator(".taskStatusMenu").first().getByRole("checkbox").count(),

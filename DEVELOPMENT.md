@@ -48,6 +48,8 @@ Vitest usa IPC simulado. Cargo testa arquivos SQLite temporários reais. As suí
 
 ## Tarefas
 
+Para a prévia Jira Cloud, siga a [configuração de homologação](services/jira-oauth/README.md). Após o build, execute `NO_SHOTS=1 node tests/tasks.mjs` para verificar as duas opções no Chromium e no WebKit sem gravar capturas. O IPC e o Jira são simulados. Os testes Rust de jira_cloud usam sockets reais de loopback com respostas fictícias.
+
 Após o build, execute `node tests/tasks.mjs`. Chromium e WebKit usam IPC, agentes e Jira simulados. O roteiro mede a barra de filtros em 850 e 1360 pixels, verifica o foco externo da busca e a navegação por Tab. Também gera capturas da Central em docs/preview, cria, conclui e reabre tarefas, confere a importação paginada, o fechamento da janela, a atualização na reabertura, o comentário simulado e o envio com vínculo. Vitest verifica agrupamento e respostas MCP. Cargo usa SQLite temporário real para testar isolamento, persistência, conflito e vínculo transacional sem iniciar agentes.
 
 O roteiro também escolhe um colega na faixa de pessoas, confere a JQL por accountId, a segunda página carregada pela rolagem, os detalhes somente leitura, o filtro de status na JQL e na lista local e a volta para Minhas. JiraTeam.test.ts cobre a JQL, a descoberta da equipe, a categoria do status e o lote tolerante. Para a conferência real, abra Tarefas no Mais Estudo, crie ou atribua uma demanda de teste e confira a chegada em até 5 minutos. Depois escolha um colega e role até Fim da lista.
