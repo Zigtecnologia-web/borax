@@ -33,6 +33,10 @@ cargo test --locked --manifest-path src-tauri/Cargo.toml -- os:: lab:: mcp:: pla
 cargo test --locked --manifest-path src-tauri/Cargo.toml lab_chromium -- --ignored --test-threads=1
 ```
 
+## Jira pelos agentes
+
+Após o build, execute `NO_SHOTS=1 node tests/tasks.mjs` e repita com `JIRA_SOURCE=claude` e `JIRA_SOURCE=codex`. O teste usa IPC simulado. Para testar os CLIs instalados com HOME temporário, Node e servidor MCP fictício, execute `cargo test --locked --manifest-path src-tauri/Cargo.toml jira_agent_fixture -- --ignored`. Não há consulta à Atlassian.
+
 ## Conferência da documentação
 
 Execute `node tests/docs.mjs` na raiz. O teste compara a versão do [guia](docs/GUIA.md) e da [especificação](docs/SPEC.md) com package.json, o esquema com a última migração e a tabela de páginas com o menu de App.tsx. Também verifica links locais nos guias principais. Para mudanças de comportamento, confira a tela e o comando Rust correspondente. A [especificação original](docs/SPEC-v1.md) permanece como registro histórico.

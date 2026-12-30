@@ -356,6 +356,9 @@ pub async fn mcp_execute(
     manager: State<'_, Manager>,
     op: Operation,
 ) -> Result<Value, String> {
+    if op.id < 0 {
+        return super::jira::call(app, op, false, true).await;
+    }
     execute(Some(&app), &store, live(&manager, op.id)?, op, true).await
 }
 
@@ -486,6 +489,9 @@ pub async fn jira_read(
 ) -> Result<Value, String> {
     if !jira_read_allowed(&op) {
         return Err(BLOCK.into());
+    }
+    if op.id < 0 {
+        return super::jira::call(app, op, background, false).await;
     }
     let state = live(&manager, op.id)?;
     if background && policy(&store, &op)? != "allow" {

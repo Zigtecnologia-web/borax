@@ -1,6 +1,10 @@
 import { preview } from "vite";
 import { webkit, chromium } from "playwright";
 import assert from "node:assert/strict";
+const source = process.env.JIRA_SOURCE ?? "borax";
+assert.ok(["borax", "claude", "codex"].includes(source));
+const id = { borax: 8, claude: -4503599627370497, codex: -4503599627370498 }[source];
+const shots = !process.env.NO_SHOTS && source === "borax";
 const server = await preview({ preview: { host: "127.0.0.1", port: 4198 } });
 try {
   for (const engine of [chromium, webkit]) {
@@ -11,7 +15,7 @@ try {
       });
       page.setDefaultTimeout(5000);
       page.on("pageerror", (e) => console.error(e));
-      await page.addInitScript(() => {
+      await page.addInitScript(({ source, id: serverId }) => {
         const date = (offset = 0) => {
           const d = new Date();
           d.setDate(d.getDate() + offset);
@@ -63,7 +67,7 @@ try {
                       ? "https://avatar-management--avatars.us-west-2.prod.public.atl-paas.net/user/48"
                       : "",
                   issue: String(i + 1),
-                  server: 8,
+                  server: serverId,
                   account: "user",
                   cloud: "cloud",
                   url: "https://example.org/browse/ME-" + (142 + i),
@@ -95,8 +99,8 @@ try {
                 return [
                   {
                     id: 1,
-                    name: "Mais Estudo",
-                    path: "/projetos/mais-estudo",
+                    name: "Trilhas Demo",
+                    path: "/projetos/trilhas-demo",
                     favorite: true,
                   },
                 ];
@@ -121,6 +125,8 @@ try {
               case "get_turns":
                 return [];
               case "mcp_chat":
+              case "jira_agent_tools":
+                if (cmd === "mcp_chat" ? source !== "borax" : source !== p.agent) return [];
                 return [
                   "atlassianUserInfo",
                   "getAccessibleAtlassianResources",
@@ -133,7 +139,7 @@ try {
                   "transitionJiraIssue",
                 ].map((key) => ({
                   key,
-                  id: 8,
+                  id: serverId,
                   server: "Jira · Demonstração",
                   schema: {
                     properties: {
@@ -155,6 +161,8 @@ try {
                 return;
               case "jira_read":
               case "mcp_execute": {
+                if (p.op.id !== serverId || (source !== "borax" && p.op.agent !== source))
+                  throw Error("Origem incorreta");
                 if (
                   [
                     "addCommentToJiraIssue",
@@ -221,7 +229,7 @@ try {
                   },
                   executeRead: {
                     values: [
-                      { key: "ME", name: "Mais Estudo" },
+                      { key: "ME", name: "Trilhas Demo" },
                       { key: "EDU", name: "Educação" },
                       { key: "APP", name: "Aplicativo móvel" },
                     ],
@@ -273,7 +281,7 @@ try {
             }
           },
         };
-      });
+      }, { source, id });
       await page.goto(server.resolvedUrls.local[0]);
       const btn = (name) => page.getByRole("button", { name, exact: true });
       await page
@@ -340,12 +348,12 @@ try {
       );
       await page.mouse.move(0, 0);
       await page.evaluate(() => document.fonts.ready);
-      if (engine === chromium)
+      if (shots && engine === chromium)
         await page.screenshot({ path: "docs/preview/tarefas.png" });
       const tools = page.locator(".taskTools");
       const search = tools.getByLabel("Buscar tarefas");
-      const source = tools.getByLabel("Origem");
-      await source.selectOption("Jira");
+      const originFilter = tools.getByLabel("Origem");
+      await originFilter.selectOption("Jira");
       await search.fill("303");
       for (const width of [1360, 850]) {
         await page.setViewportSize({ width, height: 900 });
@@ -373,7 +381,7 @@ try {
             .evaluate((el) => getComputedStyle(el).boxShadow),
           "none",
         );
-        if (engine === webkit)
+        if (shots && engine === webkit)
           await page.screenshot({
             path: "docs/preview/filtros-" + width + ".png",
             clip: await tools.evaluate((el) => {
@@ -396,13 +404,13 @@ try {
         true,
       );
       await search.fill("");
-      await source.selectOption("Todas");
+      await originFilter.selectOption("Todas");
       assert.equal(
         await page.locator(".taskRow:has(.jiraSign) .taskCheck").count(),
         0,
       );
       await page.getByText("Subtarefas · 0/1", { exact: true }).waitFor();
-      if (engine === chromium)
+      if (shots && engine === chromium)
         await page.screenshot({ path: "docs/preview/historia-jira.png" });
       await page.getByText("Horas locais · 0h 0min").click();
       await page.getByLabel("Minutos", { exact: true }).fill("75");
@@ -421,7 +429,7 @@ try {
       await page
         .getByLabel(/Checklist · um/)
         .fill("Selecionar uma turma\nValidar resultados");
-      if (engine === chromium)
+      if (shots && engine === chromium)
         await page.screenshot({ path: "docs/preview/tarefa-nova.png" });
       await btn("Salvar tarefa").click();
       await page.getByLabel("Buscar tarefas").fill("Conferir");
@@ -460,17 +468,23 @@ try {
       await page.getByText(/Jira confirmou/).waitFor();
       await btn("Fechar").click();
       await btn("Jira").click();
-      await page.getByRole("combobox", { name: "Servidor" }).selectOption("8");
+      const selector = page.getByRole("combobox", { name: "Servidor" });
+      await selector.waitFor();
+      await page.waitForFunction(
+        (id) => document.querySelector("dialog.taskModal option:checked[value='" + id + "']"),
+        id,
+      );
+      assert.equal(await selector.inputValue(), String(id));
       await btn("Consultar conta e sites").click();
       const input = page.getByPlaceholder("Buscar por nome ou sigla");
       await input.fill("educacao");
       await page.getByRole("button", { name: /Educação/ }).waitFor();
       await input.fill("");
-      await page.getByRole("button", { name: /Mais Estudo ME/ }).click();
-      if (engine === chromium)
+      await page.getByRole("button", { name: /Trilhas Demo ME/ }).click();
+      if (shots && engine === chromium)
         await page.screenshot({ path: "docs/preview/jira-projetos.png" });
       await btn("Vincular e carregar minhas tarefas").click();
-      await page.locator("dialog").waitFor({ state: "detached" });
+      await page.locator("dialog.taskModal").waitFor({ state: "detached" });
       await page.getByText("2 em aberto no Jira").waitFor();
       await page.locator("nav").getByText("Início", { exact: true }).click();
       await page.locator("nav").getByText("Tarefas", { exact: true }).click();
@@ -492,7 +506,7 @@ try {
         await page.evaluate(() => window.jqls.at(-1)),
         /^project = "ME" AND \(assignee = "colega:1" OR reporter = "colega:1"\) AND statusCategory != Done ORDER BY updated DESC$/,
       );
-      if (engine === chromium)
+      if (shots && engine === chromium)
         await page.screenshot({ path: "docs/preview/tarefas-equipe.png" });
       await remoteRows.filter({ hasText: "ME-143" }).click();
       await page.locator(".taskDetail").getByText("Somente leitura").waitFor();
@@ -503,7 +517,7 @@ try {
         () => document.activeElement?.getAttribute("aria-label") === "Buscar status",
       );
       await page.getByLabel("Buscar status").fill("andam");
-      if (engine === chromium)
+      if (shots && engine === chromium)
         await page.screenshot({ path: "docs/preview/tarefas-status.png", clip: { x: 250, y: 330, width: 800, height: 260 } });
       assert.equal(
         await page.locator(".taskStatusMenu").first().getByRole("checkbox").count(),

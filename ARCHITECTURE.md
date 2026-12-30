@@ -118,6 +118,8 @@ A [ADR 020](docs/adr/020-continuidade.md) descreve a persistência por agente, o
 
 A [ADR 063](docs/adr/063-ambiente-device-lab.md) detalha o ambiente por projeto. Em `src-tauri/src/servers/catalog.rs`, `dev_catalog` descobre aplicações, `dev_link` gerencia pastas autorizadas pelo seletor nativo e `dev_save` salva escolhas em SQLite. A consulta de portas é independente da varredura de arquivos. O hook `useEnvironment.ts` coordena a fila e confere o grupo de cada instância antes de abrir a URL.
 
+A [ADR 113](docs/adr/113-jira-mcp-agentes.md) descreve a descoberta de servidores Jira em Tarefas. mcp/jira.rs consulta os processos isolados dos agentes. access.rs encaminha as operações aprovadas e tasks.rs preserva a identidade da demanda durante a troca explícita de conexão.
+
 ## Cadastro MCP global
 
 O resumo em Access.tsx aplica as regras do vínculo ao catálogo da conexão para cada agente. A autorização continua em access.rs e runtime.rs, conforme a [ADR 066](docs/adr/066-acesso-ferramentas-mcp.md).

@@ -1,5 +1,9 @@
 # Histórico
 
+## Em desenvolvimento
+
+- Tarefas encontra servidores Jira compatíveis no BÓRAX, Claude Code e Codex. A importação usa a sessão MCP escolhida e não requer serviço próprio. [ADR 113](docs/adr/113-jira-mcp-agentes.md).
+
 ## Site · 29/12/2026
 
 - Link para o site no topo do README e na seção Sobre do repositório.

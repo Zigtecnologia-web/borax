@@ -3,6 +3,7 @@ mod channel;
 mod client;
 mod config;
 pub mod inventory;
+pub mod jira;
 pub mod login;
 pub mod origins;
 pub mod resume;

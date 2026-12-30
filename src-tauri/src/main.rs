@@ -134,6 +134,7 @@ fn main() {
             app.manage(servers::Servers::default());
             app.manage(terminal::Terminals::default());
             app.manage(mcp::Manager::default());
+            app.manage(mcp::jira::Agents::default());
             app.manage(chat::Jobs::default());
             app.manage(attachments::video::Staged::default());
             app.manage(lab::Lab::default());
@@ -173,6 +174,7 @@ fn main() {
             mcp::access::mcp_rule,
             mcp::access::mcp_execute,
             mcp::access::jira_read,
+            mcp::jira::jira_agent_tools,
             tasks::jira_binding,
             jira_avatar::jira_avatar,
             tasks::task_time,
@@ -285,6 +287,7 @@ fn main() {
 fn shutdown(app: &tauri::AppHandle) {
     app.state::<voice::Voice>().shutdown();
     app.state::<dictation::Microphone>().cancel();
+    app.state::<mcp::jira::Agents>().stop_all();
     app.state::<mcp::Manager>().stop_all();
     app.state::<chat::Jobs>().stop_all();
     app.state::<lab::Lab>().stop(None);

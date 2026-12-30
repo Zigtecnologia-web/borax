@@ -153,7 +153,7 @@ fn prepare(mut body: Body) -> Result<(String, String), String> {
             || j.epic_name.contains(char::is_control)
             || j.children.len() > 5000
             || j.children.iter().any(|v| v.len() > 128)
-            || j.server <= 0
+            || !crate::mcp::jira::valid_id(j.server)
             || [
                 &j.account, &j.cloud, &j.issue, &j.key, &j.status, &j.url, &j.updated, &j.synced,
             ]
@@ -299,7 +299,7 @@ fn apply(
     previous: Option<Binding>,
     items: Vec<Body>,
 ) -> Result<Vec<String>, String> {
-    if b.server <= 0
+    if !crate::mcp::jira::valid_id(b.server)
         || !matches!(b.agent.as_str(), "claude" | "codex")
         || !b.url.starts_with("https://")
         || [&b.code, &b.cloud, &b.account, &b.name, &b.url, &b.synced]
@@ -328,8 +328,18 @@ fn apply(
         })
         .optional()
         .map_err(err)?;
+    // Somente na troca explícita do conector para o mesmo projeto remoto.
+    let replacing = previous.as_ref().filter(|old| {
+        old.server != b.server
+            && (old.server < 0 || b.server < 0)
+            && old.cloud == b.cloud
+            && old.account == b.account
+            && old.url == b.url
+            && old.code == b.code
+    });
     let expected = previous
-        .map(|v| serde_json::to_string(&v))
+        .as_ref()
+        .map(serde_json::to_string)
         .transpose()
         .map_err(|_| STALE)?;
     if prior != expected {
@@ -349,15 +359,26 @@ fn apply(
             return Err("Demanda fora do projeto Jira vinculado.".into());
         }
         let key = j.key.clone();
+        let prior_origin = replacing
+            .map(|old| serde_json::json!([old.server, j.cloud, j.account, j.issue]).to_string());
         let Ok((data, origin)) = prepare(body) else {
             skipped.push(key);
             continue;
         };
+        if let Some(old) = prior_origin {
+            // Mantém o id da tarefa, horas e conversas. Se já existem as duas
+            // origens, conserva ambas sem mesclar históricos distintos.
+            tx.execute(
+                "UPDATE OR IGNORE tasks SET origin=? WHERE root=? AND origin=?",
+                params![origin, root, old],
+            )
+            .map_err(err)?;
+        }
         // Merge only remote fields, retaining local state even if edited while the request ran.
         tx.execute("INSERT INTO tasks(root,origin,body) VALUES(?,?,?)
  ON CONFLICT(root,origin) WHERE origin<>'' DO UPDATE SET
  body=json_set(excluded.body,'$.planned',json_extract(tasks.body,'$.planned'),'$.steps',json(tasks.body->'$.steps')),
- version=tasks.version+1 WHERE tasks.body->>'$.jira.updated' IS NOT excluded.body->>'$.jira.updated' OR tasks.body->>'$.jira.key' IS NOT excluded.body->>'$.jira.key' OR tasks.body->>'$.jira.completed' IS NOT excluded.body->>'$.jira.completed' OR tasks.body->>'$.jira.status' IS NOT excluded.body->>'$.jira.status' OR tasks.body->>'$.jira.category' IS NOT excluded.body->>'$.jira.category' OR tasks.body->>'$.jira.children' IS NOT excluded.body->>'$.jira.children' OR tasks.body->>'$.jira.parent' IS NOT excluded.body->>'$.jira.parent' OR tasks.body->>'$.jira.epic' IS NOT excluded.body->>'$.jira.epic' OR tasks.body->>'$.jira.epicName' IS NOT excluded.body->>'$.jira.epicName' OR tasks.body->>'$.jira.reporter' IS NOT excluded.body->>'$.jira.reporter' OR tasks.body->>'$.jira.reporterAvatar' IS NOT excluded.body->>'$.jira.reporterAvatar' OR tasks.body->>'$.jira.avatar' IS NOT excluded.body->>'$.jira.avatar' OR tasks.body->>'$.jira.assignee' IS NOT excluded.body->>'$.jira.assignee'",params![root,origin,data]).map_err(err)?;
+ version=tasks.version+1 WHERE tasks.body->>'$.jira.server' IS NOT excluded.body->>'$.jira.server' OR tasks.body->>'$.jira.updated' IS NOT excluded.body->>'$.jira.updated' OR tasks.body->>'$.jira.key' IS NOT excluded.body->>'$.jira.key' OR tasks.body->>'$.jira.completed' IS NOT excluded.body->>'$.jira.completed' OR tasks.body->>'$.jira.status' IS NOT excluded.body->>'$.jira.status' OR tasks.body->>'$.jira.category' IS NOT excluded.body->>'$.jira.category' OR tasks.body->>'$.jira.children' IS NOT excluded.body->>'$.jira.children' OR tasks.body->>'$.jira.parent' IS NOT excluded.body->>'$.jira.parent' OR tasks.body->>'$.jira.epic' IS NOT excluded.body->>'$.jira.epic' OR tasks.body->>'$.jira.epicName' IS NOT excluded.body->>'$.jira.epicName' OR tasks.body->>'$.jira.reporter' IS NOT excluded.body->>'$.jira.reporter' OR tasks.body->>'$.jira.reporterAvatar' IS NOT excluded.body->>'$.jira.reporterAvatar' OR tasks.body->>'$.jira.avatar' IS NOT excluded.body->>'$.jira.avatar' OR tasks.body->>'$.jira.assignee' IS NOT excluded.body->>'$.jira.assignee'",params![root,origin,data]).map_err(err)?;
     }
     tx.execute("INSERT INTO preferences(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",params![key,raw]).map_err(err)?;
     tx.commit().map_err(err)?;
@@ -466,6 +487,21 @@ fn jira_batch_merges_and_rolls_back() {
     assert!(rows
         .iter()
         .any(|r| r["body"]["jira"]["key"] == "ME-4" && r["body"]["jira"]["category"] == "new"));
+    let mut switched = binding("7");
+    switched.server = -(1_i64 << 52);
+    let mut same = item("ME-1", "2");
+    same.jira.as_mut().unwrap().server = switched.server;
+    apply(&store, id, switched, Some(binding("6")), vec![same]).unwrap();
+    let after = list(&store, id).unwrap();
+    assert_eq!(after.len(), 2);
+    let original = rows
+        .iter()
+        .find(|r| r["body"]["jira"]["key"] == "ME-1")
+        .unwrap();
+    let kept = after.iter().find(|r| r["id"] == original["id"]).unwrap();
+    assert_eq!(kept["body"]["jira"]["server"], -(1_i64 << 52));
+    assert_eq!(kept["body"]["steps"][0]["done"], true);
+    assert_eq!(kept["body"]["planned"], "2026-12-23");
 }
 
 #[tauri::command]

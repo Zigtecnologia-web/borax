@@ -30,7 +30,9 @@ export type Jira = {
   updated: string;
   synced: string;
 };
+type Agent = ChatPosition["agent"];
 type Tool = {
+  agent?: Agent;
   id: number;
   server: string;
   key: string;
@@ -155,17 +157,21 @@ function epicOf(f: Row) {
   if (!p || typeof p !== "object") return { epic: "", epicName: "" };
   const parent = obj(p);
   const pf =
-    parent.fields && typeof parent.fields === "object" ? obj(parent.fields) : {};
+    parent.fields && typeof parent.fields === "object"
+      ? obj(parent.fields)
+      : {};
   const type =
     pf.issuetype && typeof pf.issuetype === "object" ? obj(pf.issuetype) : {};
   const key = typeof parent.key === "string" ? parent.key : "";
   const epic =
     /^[A-Z][A-Z0-9_]*-\d+$/i.test(key) &&
-    (type.hierarchyLevel === 1 || /^(epic|épico|epico)$/i.test(fieldName(type)));
+    (type.hierarchyLevel === 1 ||
+      /^(epic|épico|epico)$/i.test(fieldName(type)));
   return epic
     ? {
         epic: key,
-        epicName: typeof pf.summary === "string" ? pf.summary.slice(0, 512) : "",
+        epicName:
+          typeof pf.summary === "string" ? pf.summary.slice(0, 512) : "",
       }
     : { epic: "", epicName: "" };
 }
@@ -299,6 +305,12 @@ export function issuePage(
     throw Error("O Jira não enviou a próxima página. Tente novamente.");
   return { items, skipped, token };
 }
+function jiraTools(project: number, binding: JiraBinding, background: boolean) {
+  const { agent, server } = binding;
+  return server < 0
+    ? invoke<Tool[]>("jira_agent_tools", { project, agent, background })
+    : invoke<Tool[]>("mcp_chat", { project, agent });
+}
 export const issueFields = fields;
 export async function jiraRead(
   binding: JiraBinding,
@@ -327,17 +339,23 @@ export async function searchIssues(
   binding: JiraBinding,
   project: number,
   jql: string,
-  options: { token?: string; size?: number; background: boolean; fields?: string[] },
+  options: {
+    token?: string;
+    size?: number;
+    background: boolean;
+    fields?: string[];
+  },
 ) {
   const cache = [project, binding.server, binding.agent].join(":");
   let full = views.get(cache);
   if (!full) {
     // Só memoriza quando a busca está no catálogo. Antes de o servidor conectar o catálogo vem vazio,
     // e memorizar "sem view" deixaria a busca na visão compacta, sem accountId, até reiniciar.
-    const job = invoke<Tool[]>("mcp_chat", { project, agent: binding.agent }).then(
+    const job = jiraTools(project, binding, options.background).then(
       (tools) => {
         const tool = tools.find(
-          (t) => t.id === binding.server && t.kind === "tools" && t.key === search,
+          (t) =>
+            t.id === binding.server && t.kind === "tools" && t.key === search,
         );
         if (!tool && views.get(cache) === job) views.delete(cache);
         return !!tool?.schema?.properties?.view;
@@ -386,14 +404,15 @@ export async function photosOf(
     } else missing.push(id);
   }
   if (!missing.length) return found;
-  const tools = await invoke<Tool[]>("mcp_chat", {
-    project,
-    agent: binding.agent,
-  }).catch(() => [] as Tool[]);
+  const tools = await jiraTools(project, binding, background).catch(
+    () => [] as Tool[],
+  );
   if (
     !tools.some(
       (t) =>
-        t.id === binding.server && t.kind === "tools" && t.key === "getPeopleInfo",
+        t.id === binding.server &&
+        t.kind === "tools" &&
+        t.key === "getPeopleInfo",
     )
   )
     return found;
@@ -408,7 +427,8 @@ export async function photosOf(
   );
   for (const id of missing) {
     // Sem foto também fica memorizado, para não consultar de novo a cada página.
-    if (photoCache.size >= 512) photoCache.delete(photoCache.keys().next().value!);
+    if (photoCache.size >= 512)
+      photoCache.delete(photoCache.keys().next().value!);
     photoCache.set(id, fetched.get(id) ?? "");
     const url = fetched.get(id);
     if (url) found.set(id, url);
@@ -427,7 +447,11 @@ export async function fillPhotos(
   items: { body: Body; fields: Row }[],
   background: boolean,
 ) {
-  const wanted: { jira: Jira; field: "avatar" | "reporterAvatar"; id: string }[] = [];
+  const wanted: {
+    jira: Jira;
+    field: "avatar" | "reporterAvatar";
+    id: string;
+  }[] = [];
   for (const { body, fields: f } of items) {
     const j = body.jira!;
     for (const role of ["assignee", "reporter"] as const) {
@@ -435,7 +459,12 @@ export async function fillPhotos(
       const raw = f[role];
       const id =
         raw && typeof raw === "object" ? (raw as Row).accountId : undefined;
-      if (j[role] && !j[field] && typeof id === "string" && /^[a-zA-Z0-9:_-]{1,128}$/.test(id))
+      if (
+        j[role] &&
+        !j[field] &&
+        typeof id === "string" &&
+        /^[a-zA-Z0-9:_-]{1,128}$/.test(id)
+      )
         wanted.push({ jira: j, field, id });
     }
   }
@@ -501,9 +530,9 @@ export function syncJira(
         throw Error("A conta Jira mudou. Confira o vínculo do projeto.");
     }
     await verify();
-    const catalog = (
-      await invoke<Tool[]>("mcp_chat", { project, agent })
-    ).filter((t) => t.id === server && t.kind === "tools");
+    const catalog = (await jiraTools(project, binding, background)).filter(
+      (t) => t.id === server && t.kind === "tools",
+    );
     const full = catalog.some(
       (t) => t.key === search && t.schema?.properties?.view,
     );
@@ -563,7 +592,11 @@ export function syncJira(
     } of known) {
       if (
         j &&
-        j.server === server &&
+        (j.server === server ||
+          ((j.server < 0 || server < 0) &&
+            j.server === previous?.server &&
+            previous.code === code &&
+            previous.url === url)) &&
         j.cloud === cloud &&
         j.account === account
       )
@@ -649,8 +682,10 @@ export function JiraPanel({
   preferred: ChatPosition["agent"];
 }) {
   const j = task?.body.jira;
-  const [agent, profile] = useState(linked?.agent ?? preferred),
+  const [localProfile, profile] = useState(linked?.agent ?? preferred),
     [tools, catalog] = useState<Tool[]>([]),
+    [checking, setChecking] = useState(true),
+    [failures, report] = useState<string[]>([]),
     [server, select] = useState(j?.server ?? linked?.server ?? 0),
     [sites, list] = useState<Site[]>([]),
     [cloud, choose] = useState(j?.cloud ?? ""),
@@ -667,33 +702,75 @@ export function JiraPanel({
     [busy, lock] = useState(false),
     [notice, tell] = useState(""),
     [ready, allow] = useState(false);
+  const manual = useRef(false);
   const alive = useRef(true);
   useEffect(() => {
     alive.current = true;
     let live = true;
-    invoke<Tool[]>("mcp_chat", { project, agent })
-      .then((v) => {
-        if (live) catalog(v.filter((t) => t.kind === "tools"));
-      })
-      .catch((e) => {
-        if (live) tell(String(e));
-      });
+    const agents: Agent[] = ["claude", "codex"];
+    setChecking(true);
+    report([]);
+    catalog([]);
+    async function discover(agent: Agent, native: boolean) {
+      try {
+        const rows = native
+          ? await invoke<Tool[]>("jira_agent_tools", {
+              project,
+              agent,
+              background: false,
+            })
+          : await invoke<Tool[]>("mcp_chat", { project, agent });
+        if (!live) return;
+        const found = rows
+          .filter((t) => t.kind === "tools" && (native ? t.id < 0 : t.id > 0))
+          .map((t) => ({ ...t, agent }));
+        catalog((old) => [...old, ...found]);
+      } catch (e) {
+        if (live) report((old) => [...new Set([...old, String(e)])]);
+      }
+    }
+    void Promise.all(
+      agents.flatMap((a) => [
+        ...(!j || j.server > 0 ? [discover(a, false)] : []),
+        ...(!j || j.server < 0 ? [discover(a, true)] : []),
+      ]),
+    ).then(() => {
+      if (live) setChecking(false);
+    });
     return () => {
       live = false;
       alive.current = false;
     };
-  }, [project, agent]);
-  const servers = tools.filter(
+  }, [project, j?.server]);
+  const candidates = tools.filter(
     (t) =>
       t.key === (j ? read : search) &&
       (!j || j.server === t.id) &&
       [identity, sitesTool].every((key) =>
-        tools.some((x) => x.id === t.id && x.key === key),
+        tools.some(
+          (x) => x.agent === t.agent && x.id === t.id && x.key === key,
+        ),
       ),
   );
+  const servers = candidates.filter(
+    (t) => t.id < 0 || t.agent === localProfile,
+  );
+  const selected = servers.find((t) => t.id === server);
+  const agent = selected?.agent ?? localProfile;
+  useEffect(() => {
+    if (checking || manual.current || !candidates.length || selected) return;
+    if (server && !j) select(0);
+    const local =
+      candidates.find((t) => t.id === server && t.id > 0) ??
+      candidates.find((t) => t.id > 0 && t.agent === localProfile) ??
+      candidates.find((t) => t.id > 0);
+    if (local?.agent) profile(local.agent);
+    if (new Set(candidates.map((t) => t.id)).size === 1)
+      select(candidates[0].id);
+  }, [checking, server, tools, localProfile]);
   const site = sites.find((s) => s.id === cloud);
   const has = (key: string) =>
-    tools.some((t) => t.id === server && t.key === key);
+    tools.some((t) => t.agent === agent && t.id === server && t.key === key);
   async function run(fn: () => Promise<void>) {
     if (busy) return;
     lock(true);
@@ -728,7 +805,8 @@ export function JiraPanel({
     return u;
   }
   const properties = (k: string) =>
-    tools.find((t) => t.id === server && t.key === k)?.schema?.properties ?? {};
+    tools.find((t) => t.agent === agent && t.id === server && t.key === k)
+      ?.schema?.properties ?? {};
   const comment = has("addOrEditJiraIssueComment")
     ? "addOrEditJiraIssueComment"
     : "addCommentToJiraIssue";
@@ -960,10 +1038,11 @@ export function JiraPanel({
         <label>
           Permissões MCP
           <select
+            disabled={server < 0 && !!selected}
             value={agent}
             onChange={(e) => {
+              manual.current = true;
               reset();
-              catalog([]);
               select(j?.server ?? 0);
               profile(e.target.value as typeof agent);
             }}
@@ -972,12 +1051,17 @@ export function JiraPanel({
             <option value="codex">Codex</option>
           </select>
         </label>
+        {checking && (
+          <p role="status">Procurando Jira no BÓRAX, Claude Code e Codex…</p>
+        )}
         {!servers.length ? (
-          <p>
-            Conecte o Jira da Atlassian em Conexões e permita a consulta de
-            conta, sites e demandas para este projeto. Conexões internas dos
-            agentes não aparecem aqui.
-          </p>
+          !checking && (
+            <p>
+              Nenhum Jira disponível neste perfil. Confira a conexão e as
+              permissões em Conexões.
+              {failures.length > 0 && " " + failures.join(" ")}
+            </p>
+          )
         ) : (
           <>
             <label>
@@ -985,6 +1069,7 @@ export function JiraPanel({
               <select
                 value={server}
                 onChange={(e) => {
+                  manual.current = true;
                   reset();
                   select(Number(e.target.value));
                 }}
@@ -992,6 +1077,7 @@ export function JiraPanel({
                 <option value={0}>Selecione</option>
                 {servers.map((t) => (
                   <option key={t.id} value={t.id}>
+                    {t.id > 0 ? "BÓRAX · " : ""}
                     {t.server}
                   </option>
                 ))}
@@ -1000,7 +1086,7 @@ export function JiraPanel({
             {!site ? (
               <button
                 className="taskWide"
-                disabled={!server}
+                disabled={!selected}
                 onClick={() => void run(connect)}
               >
                 Consultar conta e sites

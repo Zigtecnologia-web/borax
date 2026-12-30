@@ -31,7 +31,10 @@ for await (const line of createInterface({ input: process.stdin })) {
       break;
     case "tools/list":
       message.result = {
-        tools: [{ name: "test" + ++revision, inputSchema: { type: "object" } }],
+        tools: (mode === "jira-fixture"
+          ? ["atlassianUserInfo", "getAccessibleAtlassianResources", "searchJiraIssuesUsingJql"]
+          : ["test" + ++revision]
+        ).map((name) => ({ name, inputSchema: { type: "object" } })),
       };
       break;
     case "resources/templates/list":
