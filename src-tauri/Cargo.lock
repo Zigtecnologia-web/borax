@@ -877,7 +877,7 @@ dependencies = [
 
 [[package]]
 name = "dev-studio"
-version = "1.4.7"
+version = "1.4.8"
 dependencies = [
  "base64 0.21.7",
  "block2",

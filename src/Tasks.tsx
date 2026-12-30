@@ -29,7 +29,7 @@ import {
 import type { Project } from "./workspace";
 import type { ChatPosition } from "./Chat";
 import { Logo } from "./mcp/Logo";
-import { jiraAvailable, JiraPanel, type Jira, type JiraBinding, syncJira } from "./TaskJira";
+import { JiraPanel, type Jira, type JiraBinding, syncJira } from "./TaskJira";
 import { TaskTime, related, opinionPrompt, workPrompt } from "./TaskWork";
 import {
   EpicFilter,
@@ -54,6 +54,7 @@ import {
   type Mate,
   type Who,
 } from "./JiraTeam";
+import { TaskBranches } from "./git/TaskBranches";
 import "./tasks.css";
 
 type Agent = ChatPosition["agent"];
@@ -301,15 +302,20 @@ function Editor({
   );
 }
 export function Tasks({
+  jira: { available, recheck },
   project,
   panel,
   preferred,
   open,
+  git,
 }: {
+  jira: { available: boolean; recheck: () => void };
   project: Project;
   panel: HTMLElement | null;
   preferred: Agent;
   open: (position: ChatPosition) => void;
+  /** Abre a página Git na busca desta tarefa. */
+  git?: (query: string) => void;
 }) {
   const [tasks, set] = useState<Task[]>([]),
     [sessions, update] = useState<Session[]>([]),
@@ -328,8 +334,6 @@ export function Tasks({
     [today, day] = useState(localDay);
   const [remoteId, remote] = useState<number>();
   const id = project.id;
-  const [jiraProject, setJiraProject] = useState<number>();
-  const [probe, recheck] = useState(0);
   const [binding, bind] = useState<JiraBinding | null>(null);
   const [syncStatus, status] = useState("");
   const [syncing, spinning] = useState(false);
@@ -403,22 +407,9 @@ export function Tasks({
     }
   }
   useEffect(() => {
-    let live = true;
-    const timer = setTimeout(() => {
-      void jiraAvailable(id, () => live).then((found) => {
-        if (live) setJiraProject(found ? id : undefined);
-      });
-    }, 150);
-    return () => {
-      live = false;
-      clearTimeout(timer);
-    };
-  }, [id, probe]);
-  useEffect(() => {
     void reload();
     void refreshJira(true);
     const mcp = listen<number>("mcp-change", () => {
-      recheck((n) => n + 1);
       if (disconnected.current) {
         disconnected.current = false;
         void refreshJira(true);
@@ -430,7 +421,7 @@ export function Tasks({
       if (document.visibilityState === "visible") void refreshJira(true);
     }, AUTO_SYNC);
     function back() {
-      if (document.visibilityState === "visible") recheck((n) => n + 1);
+      if (document.visibilityState === "visible") recheck();
       if (
         document.visibilityState === "visible" &&
         Date.now() - lastSync.current > 60000
@@ -782,6 +773,7 @@ export function Tasks({
             </small>
           </>
         )}
+        {git && <TaskBranches project={id} task={t} open={git} />}
         <TaskTime
           key={t.id}
           task={t}
@@ -799,7 +791,7 @@ export function Tasks({
           <h1>Tarefas</h1>
           <span>{project.name}</span>
         </div>
-        {jiraProject === id && (
+        {available && (
           <button
             className="taskWide jiraImportButton"
             disabled={syncing}
@@ -956,7 +948,7 @@ export function Tasks({
           onClick={() => {
             fail("");
             void reload();
-            recheck((n) => n + 1);
+            recheck();
             void refreshJira(false);
             if (remoteMode) bumpRemote((n) => n + 1);
             if (binding && team !== "loading") void findTeam(false, true);

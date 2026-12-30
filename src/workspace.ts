@@ -1,4 +1,3 @@
-import type { Diff } from "./Git";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -22,7 +21,6 @@ export function useProjects(enabled: boolean, onOpen: () => void) {
   }, []);
   const [projects, setProjects] = useState<Project[]>([]);
   const [selected, select] = useState<number>();
-  const [diff, setDiff] = useState<Diff>();
   const [file, setFile] = useState("");
   const [error, fail] = useState("");
   const [busy, work] = useState(false);
@@ -105,7 +103,6 @@ export function useProjects(enabled: boolean, onOpen: () => void) {
     }
   }
   function show(path = "") {
-    setDiff(undefined);
     setFile(path);
     onOpen();
   }
@@ -180,7 +177,6 @@ export function useProjects(enabled: boolean, onOpen: () => void) {
       await invoke("remove_project", { id });
       if (id === selected) {
         select(undefined);
-        setDiff(undefined);
         setFile("");
       }
       await reload();
@@ -199,21 +195,13 @@ export function useProjects(enabled: boolean, onOpen: () => void) {
     guard,
     leave,
     closeFile: () => leave(() => setFile("")),
-    /** Fecha arquivo e diferença sem abrir a página do projeto (lista de Projetos). */
+    /** Fecha o arquivo sem abrir a página do projeto (lista de Projetos). */
     list: (next: () => void) =>
       leave(() => {
-        setDiff(undefined);
         setFile("");
         next();
       }),
     refreshFiles: () => invalidateFiles((n) => n + 1),
-    diff,
-    showDiff: (value: Diff) =>
-      leave(() => {
-        setFile("");
-        setDiff(value);
-        onOpen();
-      }),
     error,
     busy,
     activation,

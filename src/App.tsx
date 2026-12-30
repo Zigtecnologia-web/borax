@@ -1,7 +1,8 @@
 import { CloseButton } from "./CloseButton";
 import { version } from "../package.json";
 import { UpdateControl } from "./UpdateControl";
-import { syncJira } from "./TaskJira";
+import { useConnectionStartup } from "./mcp/Connections";
+import { syncJira, useJiraAvailability } from "./TaskJira";
 import { Tasks } from "./Tasks";
 import { SettingsSwitch } from "./SettingsSwitch";
 import { Bori } from "./Bori";
@@ -10,7 +11,7 @@ import { Unplug } from "lucide-react";
 import { Changes, OpenChanges, type Target } from "./Changes";
 import { ReadingActionsContext } from "./readingActions";
 import { PageChecker } from "./PageFrame";
-import { DiffView } from "./Git";
+import { GitPage, type GitRequest } from "./git/GitPage";
 import { lazy, Suspense } from "react";
 import { SquareTerminal } from "lucide-react";
 import {
@@ -74,9 +75,10 @@ const pages = {
   Tarefas: ListChecks,
   Agentes: Bot,
   Terminal: SquareTerminal,
+  "Versionamento Git": GitBranch,
   "Device Lab": Smartphone,
   "Docker Monitor": Container,
-  MCP: Unplug,
+  "MCP Plugins": Unplug,
   Configurações: Settings2,
 };
 type Page = keyof typeof pages;
@@ -89,7 +91,7 @@ const groups: { id: NavGroup; title: string; items: Page[] }[] = [
   {
     id: "development",
     title: "Desenvolvimento",
-    items: ["Terminal", "Docker Monitor", "MCP"],
+    items: ["Terminal", "Versionamento Git", "Docker Monitor", "MCP Plugins"],
   },
   { id: "testing", title: "Testes", items: ["Device Lab"] },
 ];
@@ -99,12 +101,6 @@ const contexts = [
     FolderOpen,
     "Nenhum projeto aberto",
     "A estrutura de arquivos aparecerá aqui.",
-  ],
-  [
-    "Git",
-    GitBranch,
-    "Nenhum repositório",
-    "Abra um projeto Git para consultar as alterações.",
   ],
   [
     "Alterações",
@@ -129,15 +125,15 @@ function Context({
   target?: Target;
   hideChanges?: boolean;
 }) {
-  const [selected, select] = useState(target && !hideChanges ? 2 : 0);
-  const index = hideChanges && selected === 2 ? 0 : selected;
+  const [selected, select] = useState(target && !hideChanges ? 1 : 0);
+  const index = hideChanges && selected === 1 ? 0 : selected;
   const [, Icon, title, subtitle] = contexts[index];
   return (
     <aside className="context">
       <header>Contexto</header>
       <div className="tabs">
         {contexts.map(([label], i) =>
-          i === 2 && hideChanges ? null : (
+          i === 1 && hideChanges ? null : (
             <button
               key={label}
               aria-pressed={i === index}
@@ -148,12 +144,12 @@ function Context({
           ),
         )}
       </div>
-      {ws.current && index === 2 ? (
+      {ws.current && index === 1 ? (
         <Changes project={ws.current.id} target={target} />
-      ) : ws.current && index === 3 ? (
+      ) : ws.current && index === 2 ? (
         <SessionActivity key={ws.current.id} project={ws.current.id} />
-      ) : ws.current && index < 2 ? (
-        <Explorer key={ws.current.id} ws={ws} git={index === 1} />
+      ) : ws.current ? (
+        <Explorer key={ws.current.id} ws={ws} />
       ) : (
         <div className="empty">
           <Icon size={32} strokeWidth={1.35} />
@@ -253,7 +249,11 @@ function Appearance({
       </p>
       {(
         [
-          ["approvals", "Aprovações e perguntas", "Também conta os pedidos no ícone do app."],
+          [
+            "approvals",
+            "Aprovações e perguntas",
+            "Também conta os pedidos no ícone do app.",
+          ],
           ["done", "Respostas concluídas", undefined],
           ["failed", "Falhas na execução", undefined],
         ] as const
@@ -313,6 +313,8 @@ export function App() {
       update({ right: { ...prefs.right, visible: true } });
   });
   const { leave } = ws;
+  useConnectionStartup(ws.current?.id);
+  const jira = useJiraAvailability(ws.current?.id, page === "Tarefas");
   const startupWarning = useMcpStartup(!!prefs && ws.restored);
   useEffect(() => {
     const project = ws.current?.id;
@@ -379,7 +381,9 @@ export function App() {
     window.addEventListener("borax:open-agents", open);
     return () => window.removeEventListener("borax:open-agents", open);
   }, [leave]);
+  const [gitRequest, requestGit] = useState<GitRequest>();
   function navigate(label: Page) {
+    if (label === "Versionamento Git") requestGit(undefined);
     if (label === "Device Lab") openLab(true);
     if (label === "Terminal") openTerminal(true);
     if (label === "Projetos")
@@ -582,16 +586,33 @@ export function App() {
                   page === "Conversas" && ws.current ? "chatStage" : undefined
                 }
               >
-                {page === "MCP" ? (
+                {page === "MCP Plugins" ? (
                   <McpManager
                     profile={prefs.mcpProfile}
                     saveProfile={(mcpProfile) => update({ mcpProfile })}
                     projects={ws.projects}
                     current={ws.current?.id}
                   />
+                ) : page === "Versionamento Git" ? (
+                  ws.current ? (
+                    <GitPage
+                      key={ws.current.id + ":" + gitRequest?.seq}
+                      project={ws.current}
+                      preferred={prefs.models?.agent ?? "claude"}
+                      request={gitRequest}
+                      revision={ws.fileRevision}
+                      chat={(position) => {
+                        chatPositions.set(ws.current!.id, position);
+                        go("Conversas");
+                      }}
+                    />
+                  ) : (
+                    <ChooseProject projects={() => go("Projetos")} />
+                  )
                 ) : page === "Tarefas" ? (
                   ws.current ? (
                     <Tasks
+                      jira={jira}
                       key={ws.current.id}
                       project={ws.current}
                       panel={taskPanel}
@@ -599,6 +620,13 @@ export function App() {
                       open={(position) => {
                         chatPositions.set(ws.current!.id, position);
                         go("Conversas");
+                      }}
+                      git={(query) => {
+                        requestGit((last) => ({
+                          query,
+                          seq: (last?.seq ?? 0) + 1,
+                        }));
+                        go("Versionamento Git");
                       }}
                     />
                   ) : (
@@ -628,18 +656,12 @@ export function App() {
                         update={update}
                         key={ws.current.id + ":" + chatOpen}
                         project={ws.current}
-                        openConnections={() => navigate("MCP")}
+                        openConnections={() => navigate("MCP Plugins")}
                       />
                     </OpenChanges.Provider>
                   ) : (
                     <ChooseProject projects={() => go("Projetos")} />
                   )
-                ) : page === "Projetos" && ws.current && ws.diff ? (
-                  <DiffView
-                    key={JSON.stringify([ws.current.id, ws.diff, ws.revision])}
-                    ws={ws}
-                    diff={ws.diff}
-                  />
                 ) : page === "Projetos" && ws.file && ws.current ? (
                   <Preview key={ws.current.id + ":" + ws.file} ws={ws} />
                 ) : (
@@ -699,7 +721,7 @@ export function App() {
                         {ws.current && (
                           <button
                             className="action"
-                            onClick={() => navigate("MCP")}
+                            onClick={() => navigate("MCP Plugins")}
                           >
                             MCP Servers · {ws.current.name}
                           </button>

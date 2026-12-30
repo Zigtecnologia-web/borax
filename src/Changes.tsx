@@ -226,7 +226,13 @@ function Comparison({
     </div>
   );
 }
-function UnifiedDiff({ diff, language }: { diff: Diff; language: string }) {
+export function UnifiedDiff({
+  diff,
+  language,
+}: {
+  diff: Diff;
+  language: string;
+}) {
   const [page, go] = useState(0);
   const [all, toggle] = useState(false);
   const view = useMemo(() => unified(diff), [diff]);

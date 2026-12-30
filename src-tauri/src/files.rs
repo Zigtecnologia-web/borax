@@ -15,6 +15,7 @@ const IGNORED: &[&str] = &[
     "build",
     ".next",
     ".cache",
+    ".worktrees",
     "__pycache__",
     ".venv",
     ".DS_Store",

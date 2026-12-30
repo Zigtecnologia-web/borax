@@ -1051,8 +1051,33 @@
   .jiraWorking svg { animation: jiraSpin 1s linear infinite; }
 }
 @keyframes jiraSpin { to { transform: rotate(360deg); } }
+.taskTop .jiraImportButton {
+  border: none;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
 .taskTop .jiraImportButton .mcpLogo {
+  max-height: 1lh;
+  max-width: 1lh;
+  line-height: inherit;
   background: #e9f1ff;
   border: none;
   color: #1769df;
+}
+
+.taskBranches {
+  display: grid;
+  gap: 6px;
+}
+.taskDetail .taskBranches .taskWide {
+  justify-content: flex-start;
+  align-items: flex-start;
+  text-align: left;
+  width: 100%;
+}
+.taskBranches .taskWide > span {
+  min-width: 0;
+}
+.taskBranches strong,
+.taskDetail .taskBranches small {
+  display: block;
 }

@@ -1,6 +1,5 @@
 import { RefreshIcon } from "./RefreshIcon";
 import { CloseButton } from "./CloseButton";
-import { Repositories } from "./Git";
 import { invoke } from "@tauri-apps/api/core";
 import {
   useState,
@@ -26,7 +25,6 @@ import { fileLanguage } from "./codeSyntax";
 const MARKDOWN = ["md", "markdown", "mdown", "mkd", "mdx"];
 type Item = { path: string; name: string; folder: boolean };
 type Listing = { items: Item[]; limited: boolean; unreadable: number };
-type Repo = { path: string; branch: string | null };
 
 function useResource<T>(
   command: string,
@@ -142,45 +140,39 @@ function Tree(props: TreeProps) {
     </>
   );
 }
-export function Explorer({ ws, git }: { ws: Workspace; git: boolean }) {
+export function Explorer({ ws }: { ws: Workspace }) {
   const [query, search] = useState("");
   const [ignored, toggle] = useState(false);
   const project = ws.current!;
   return (
     <div className="explorer">
-      {git ? (
-        <GitList key={project.id + ":" + ws.revision} ws={ws} />
-      ) : (
-        <>
-          <ProjectHeading ws={ws} />
-          <label className="search">
-            <Search />
-            <input
-              type="search"
-              aria-label="Pesquisar arquivos"
-              placeholder="Pesquisar arquivos"
-              value={query}
-              onChange={(e) => search(e.target.value)}
-            />
-          </label>
-          <label className="ignored">
-            <input
-              type="checkbox"
-              checked={ignored}
-              onChange={(e) => toggle(e.target.checked)}
-            />
-            Mostrar itens ignorados
-          </label>
-          <Tree
-            key={JSON.stringify([query, ignored, ws.revision])}
-            ws={ws}
-            id={project.id}
-            path=""
-            query={query.trim()}
-            ignored={ignored}
-          />
-        </>
-      )}
+      <ProjectHeading ws={ws} />
+      <label className="search">
+        <Search />
+        <input
+          type="search"
+          aria-label="Pesquisar arquivos"
+          placeholder="Pesquisar arquivos"
+          value={query}
+          onChange={(e) => search(e.target.value)}
+        />
+      </label>
+      <label className="ignored">
+        <input
+          type="checkbox"
+          checked={ignored}
+          onChange={(e) => toggle(e.target.checked)}
+        />
+        Mostrar itens ignorados
+      </label>
+      <Tree
+        key={JSON.stringify([query, ignored, ws.revision])}
+        ws={ws}
+        id={project.id}
+        path=""
+        query={query.trim()}
+        ignored={ignored}
+      />
     </div>
   );
 }
@@ -200,27 +192,6 @@ function ProjectHeading({ ws }: { ws: Workspace }) {
         <RefreshIcon spinning={ws.refreshing} />
       </button>
     </div>
-  );
-}
-function GitList({ ws }: { ws: Workspace }) {
-  const { data, error } = useResource<Repo[]>("detect_git", ws.current!.id, "");
-  const settled = !!error || (!!data && !data.length);
-  useEffect(() => {
-    if (settled) ws.settle();
-  }, [settled]);
-  return (
-    <>
-      {(!data || error || data.some((repo) => repo.path === "")) && (
-        <ProjectHeading ws={ws} />
-      )}
-      {error ? (
-        <small role="alert">{error}</small>
-      ) : data ? (
-        <Repositories ws={ws} repos={data} />
-      ) : (
-        <small>Procurando…</small>
-      )}
-    </>
   );
 }
 const Document = lazy(() => import("./Document"));

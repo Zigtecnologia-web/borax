@@ -66,7 +66,7 @@ try {
         await page.goto(server.resolvedUrls.local[0], { waitUntil: "domcontentloaded" });
         const nav = (name) => page.locator("nav").getByText(name, { exact: true }).click();
         const tab = (name) => page.getByRole("tab", { name, exact: true }).click();
-        await nav("MCP");
+        await nav("MCP Plugins");
         await page.getByLabel("Projeto para conexão").selectOption("1");
         await page.getByText("Usando claude.ai", { exact: true }).first().waitFor();
         assert.ok(await page.evaluate(() => window.calls.some(([c, a]) => c === "mcp_connections" && a.refresh)));
@@ -99,7 +99,7 @@ try {
         // Instalação sem cadastros próprios, inclusive antes de abrir um projeto.
         await page.addInitScript(() => { window.empty = true; localStorage.removeItem("checked"); });
         await page.reload({ waitUntil: "domcontentloaded" });
-        await nav("MCP");
+        await nav("MCP Plugins");
         await page.getByText("Nenhum servidor cadastrado").waitFor();
         await page.getByLabel("Projeto para conexão").selectOption("1");
         await tab("Claude");

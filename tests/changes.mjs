@@ -255,14 +255,8 @@ try {
         await page.goto(server.resolvedUrls.local[0]);
         const button = (name) =>
           page.getByRole("button", { name, exact: true });
-        for (const tab of ["Arquivos", "Alterações"]) {
-          await button(tab).click();
-          const empty = page.locator(".context .empty");
-          assert.equal(await empty.locator("strong").innerText(), "Nenhum projeto aberto");
-          await empty.locator("svg.lucide-folder-open").waitFor();
-        }
-        await button("Arquivos").click();
-        await button("Exemplo").click();
+        // O app reabre o último projeto ao iniciar (ADR 086).
+        await page.getByText("Continue de onde parou").waitFor();
         await button("Conversas").click();
         const input = page.getByLabel("Mensagem", { exact: true });
         await input.fill("Rascunho preservado");
@@ -370,7 +364,14 @@ try {
         await file.click();
         await page.locator(".reviewSource .hljs-keyword").first().waitFor();
         assert.equal(await page.locator(".diffCode").count(), 0);
-        assert.equal(await page.locator("dialog button").count(), 1);
+        // A revisão é só leitura: nenhuma ação altera o arquivo.
+        assert.equal(
+          await page
+            .locator("dialog button")
+            .filter({ hasText: /Restaurar|Salvar|Editar/ })
+            .count(),
+          0,
+        );
         if (process.env.SHOTS)
           await page
             .locator("dialog")
@@ -449,52 +450,6 @@ try {
         await page.locator(".diffCode").waitFor();
         assert.equal(await button("Restaurar versão anterior").count(), 0);
         await page.keyboard.press("Escape");
-        await button("Git").click();
-        const notice = page.getByText("Sem repositório Git", { exact: true });
-        await notice.waitFor();
-        await page.mouse.move(0, 0);
-        assert.equal(await page.locator(".explorer .treeTitle").count(), 0);
-        assert.equal(
-          await page.locator(".gitNotice .truncate").innerText(),
-          "Exemplo",
-        );
-        assert.equal(await page.locator(".gitNotice > svg").count(), 1);
-        await fits(".gitNotice");
-
-        await button("Escolher repositório").waitFor();
-        assert.equal(await page.locator(".gitPicker select").count(), 0);
-        if (process.env.SHOTS)
-          await page
-            .locator(".rightPanel")
-            .screenshot({ path: "/tmp/git-empty-" + theme + ".png" });
-        if (process.env.SHOTS)
-          await page
-            .locator(".gitNotice")
-            .screenshot({ path: "/tmp/git-row-" + theme + ".png" });
-        await button("Escolher repositório").focus();
-        assert.equal(
-          await page
-            .locator(".gitTools")
-            .evaluate((el) => getComputedStyle(el).opacity),
-          "1",
-        );
-        await fits(".gitNotice");
-        await page.evaluate(
-          () => (window.repos = [{ path: "app", branch: "main" }]),
-        );
-        await button("Atualizar").click();
-        await page.getByText("Git apenas em subpastas").waitFor();
-        await page.getByText("Nenhuma alteração.").waitFor();
-        await page.evaluate(
-          () => (window.repos = [{ path: "", branch: "main" }]),
-        );
-        await button("Atualizar").click();
-        await page.getByText("Nenhuma alteração.").waitFor();
-        assert.equal(await notice.count(), 0);
-        await page.evaluate(() => (window.gitError = true));
-        await button("Atualizar").click();
-        await page.locator(".explorer [role=alert]").waitFor();
-        assert.equal(await notice.count(), 0);
         console.log(engine.name(), theme, "ok");
         assert.deepEqual(errors, []);
         await page.close();

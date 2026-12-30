@@ -4,12 +4,14 @@ import {
   cleanup,
   fireEvent,
   render,
+  renderHook,
   screen,
   waitFor,
 } from "@testing-library/react";
 import { invoke } from "@tauri-apps/api/core";
 import { McpManager } from "./McpManager";
 import { ChatTools } from "./ChatTools";
+import { useConnectionStartup, useConnections } from "./Connections";
 import { ServiceDetails, type Connections, type Native } from "./Connections";
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 vi.mock("@tauri-apps/api/event", () => ({
@@ -280,4 +282,35 @@ it("autoriza pelo navegador: página fixa para nuvem e login do Codex para local
   );
   await waitFor(() => expect(refresh).toHaveBeenCalledWith(["codex"]));
   expect(screen.queryByText("Autorize com: codex mcp login linear")).toBeNull();
+});
+
+it("compartilha a descoberta do Início com MCP e respeita o cache do projeto", async () => {
+  let finish!: () => void;
+  const waiting = new Promise<void>((resolve) => { finish = resolve; });
+  const refreshed: string[] = [];
+  api.mockImplementation(async (cmd, args) => {
+    if (cmd !== "mcp_connections") return [];
+    const { agent, project, refresh } = args as {
+      agent: string;
+      project: number;
+      refresh: boolean;
+    };
+    if (refresh) {
+      refreshed.push(project + ":" + agent);
+      await waiting;
+    }
+    return { at: refresh || agent === "claude" ? 1 : 0, entries: [], error: null };
+  });
+  const startup = renderHook((id: number) => useConnectionStartup(id), {
+    initialProps: 0,
+  });
+  expect(api).not.toHaveBeenCalled();
+  startup.rerender(1);
+  await waitFor(() => expect(refreshed).toEqual(["1:codex"]));
+  const screen = renderHook(() => useConnections(1, true));
+  await waitFor(() => expect(screen.result.current.loading.codex).toBe(true));
+  finish();
+  await waitFor(() => expect(screen.result.current.data.codex?.at).toBe(1));
+  startup.rerender(2);
+  await waitFor(() => expect(refreshed).toEqual(["1:codex", "2:codex"]));
 });

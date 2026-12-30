@@ -23,7 +23,10 @@ const events = vi.hoisted(
   () => new Map<string, (event: { payload: unknown }) => void>(),
 );
 vi.mock("@tauri-apps/api/event", () => ({
-  listen: async (name: string, handler: (event: { payload: unknown }) => void) => {
+  listen: async (
+    name: string,
+    handler: (event: { payload: unknown }) => void,
+  ) => {
     events.set(name, handler);
     return () => events.delete(name);
   },
@@ -147,8 +150,8 @@ it("abre a conversa avisada ao voltar pela notificação, trocando de projeto", 
 });
 it("mantém a navegação acessível sem painéis", async () => {
   render(<App />);
-  fireEvent.click(await screen.findByText("Git"));
-  screen.getByText("Nenhum repositório");
+  fireEvent.click(await screen.findByText("Atividade"));
+  screen.getByText("Sem atividade");
   for (const name of ["Ocultar contexto", "Ocultar navegação"])
     fireEvent.click(screen.getByLabelText(name));
   fireEvent.click(screen.getByRole("button", { name: "Conversas" }));
@@ -365,8 +368,17 @@ it("abre projeto, expande pastas, lê código, alterna e remove somente após co
     "read_file",
     expect.objectContaining({ id: 1, path: "src/index.ts" }),
   );
-  fireEvent.click(screen.getByText("Git"));
-  await screen.findByText("main");
+  // O Git saiu do Contexto e virou página, logo abaixo de Terminal.
+  const menu = [...container.querySelectorAll("#nav-development button")];
+  expect(menu.map((b) => b.textContent)).toEqual([
+    "Terminal",
+    "Versionamento Git",
+    "Docker Monitor",
+    "MCP Plugins",
+  ]);
+  expect(container.querySelector(".context .tabs")?.textContent).toBe(
+    "ArquivosAlteraçõesAtividade",
+  );
   fireEvent.click(screen.getByRole("button", { name: "Beta" }));
   await screen.findByText("Pasta vazia.");
   expect(container.querySelector("pre")).toBeNull();
@@ -517,7 +529,7 @@ it("recolhe categorias independentes sem fechar a página e restaura a preferên
     [...rail.querySelectorAll("button")].map((b) =>
       b.getAttribute("aria-label"),
     ),
-  ).toEqual(["Terminal", "Docker Monitor", "MCP"]);
+  ).toEqual(["Terminal", "Versionamento Git", "Docker Monitor", "MCP Plugins"]);
 });
 
 it("recolhe o menu para uma faixa de ícones com o nome na dica", async () => {
@@ -525,9 +537,9 @@ it("recolhe o menu para uma faixa de ícones com o nome na dica", async () => {
   await screen.findByRole("button", { name: "Device Lab" });
   fireEvent.click(screen.getByLabelText("Ocultar navegação"));
   const rail = screen.getByRole("complementary", { name: "Navegação" });
-  const mcp = within(rail).getByRole("button", { name: "MCP" });
+  const mcp = within(rail).getByRole("button", { name: "MCP Plugins" });
   expect(mcp.textContent).toBe("");
-  expect(tipFor(mcp)?.text).toBe("MCP");
+  expect(tipFor(mcp)?.text).toBe("MCP Plugins");
   fireEvent.click(mcp);
   expect(mcp.getAttribute("aria-current")).toBe("page");
   fireEvent.click(screen.getByLabelText("Mostrar navegação"));

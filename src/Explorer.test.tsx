@@ -28,7 +28,7 @@ function Files() {
   if (!ws.current) return <button onClick={() => ws.open(1)}>Abrir</button>;
   return (
     <>
-      <Explorer ws={ws} git={false} />
+      <Explorer ws={ws} />
       {ws.file && <Preview ws={ws} />}
     </>
   );

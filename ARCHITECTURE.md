@@ -63,7 +63,9 @@ Chat.tsx consulta as últimas 20 interações e atualiza o turno mais recente du
 
 ## Terminal e Git
 
-A [ADR 005](docs/adr/005-entrega.md) registra a solução. Terminal.tsx mantém as abas montadas e usa xterm.js com ajuste de tamanho. terminal.rs possui um PTY por aba e um canal de saída por processo, encerra o grupo em primeiro plano e libera os recursos ao sair. git.rs limita as consultas a status, log e diferenças. O painel usa caminhos literais e carrega o diff ao selecionar um item. A saída por consulta é limitada a 2 MiB e o processo tem limite de 15 segundos.
+A [ADR 005](docs/adr/005-entrega.md) registra a solução. Terminal.tsx mantém as abas montadas e usa xterm.js com ajuste de tamanho. terminal.rs possui um PTY por aba e um canal de saída por processo, encerra o grupo em primeiro plano e libera os recursos ao sair. git.rs executa o Git sem terminal, com limite de 2 MiB por saída e 15 segundos por consulta.
+
+A página Git segue a [ADR 116](docs/adr/116-pagina-git.md). git/work.rs lê branches, histórico e diferenças e executa as ações confirmadas, uma por vez, com os hooks do projeto. git/assist.rs prepara o texto para os agentes e usa o `gh` para pull requests. Em React, src/git/model.ts liga branches a tarefas e calcula a etapa de cada uma, sem depender da interface.
 
 ## Riscos a verificar
 
@@ -103,6 +105,8 @@ As ADRs [025](docs/adr/025-iniciar-docker.md) e [026](docs/adr/026-parar-contain
 A [ADR 012](docs/adr/012-docker-monitor.md) registra a integração local. O comando docker_snapshot em src-tauri/src/docker.rs resolve o contexto, valida IDs e normaliza os resultados da CLI. Em src/docker.ts ficam o ciclo de consulta e o cálculo de duração. DockerMonitor.tsx usa o painel de contexto de App.tsx ou mostra os detalhes na própria área de leitura quando o painel está oculto.
 
 ## MCP
+
+App.tsx inicia a [descoberta MCP](docs/adr/115-descoberta-mcp-inicial.md) por projeto. Connections.tsx compartilha atualizações em curso por agente e projeto. TaskJira.tsx mantém a disponibilidade do Jira enquanto o projeto estiver ativo.
 
 origins.rs aplica a [prioridade por turno](docs/adr/069-prioridade-mcp.md) antes de criar a ponte. O IPC mcp_origins devolve somente nomes candidatos e mcp_rule grava a revisão do usuário.
 

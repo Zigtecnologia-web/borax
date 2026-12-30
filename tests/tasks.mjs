@@ -84,6 +84,7 @@ try {
           agent: i === 1 ? "codex" : "claude",
           status: ["done", "done", "running"][i],
         }));
+        window.startup = [];
         window.__TAURI_INTERNALS__ = {
           transformCallback: (f) => f,
           invoke: async (cmd, p) => {
@@ -124,8 +125,18 @@ try {
               case "agent_models":
               case "get_turns":
                 return [];
+              case "mcp_resume":
+                window.startup.push("resume:" + p.project);
+                return;
+              case "mcp_servers":
+                window.startup.push("servers");
+                return [];
+              case "mcp_connections":
+                if (p.refresh) window.startup.push(p.agent + ":" + p.project);
+                return { at: p.refresh ? 1 : 0, entries: [], error: null };
               case "mcp_chat":
               case "jira_agent_tools":
+                window.startup.push(cmd + ":" + p.agent);
                 if (window.jiraOffline) return [];
                 if (cmd === "mcp_chat" ? source !== "borax" : source !== p.agent) return [];
                 return [
@@ -304,6 +315,11 @@ try {
         };
       }, { source, id });
       await page.goto(server.resolvedUrls.local[0]);
+      // Ainda no Início, antes de visitar MCP ou Tarefas.
+      await page.waitForFunction((origin) =>
+        ["resume:1", "servers", "claude:1", "codex:1",
+          origin === "borax" ? "mcp_chat:claude" : "jira_agent_tools:" + origin,
+        ].every((item) => window.startup.includes(item)), source, { timeout: 20000 });
       const btn = (name) => page.getByRole("button", { name, exact: true });
       await page
         .locator("nav")
@@ -319,6 +335,11 @@ try {
       // A presença de tarefas salvas não constitui uma conexão MCP.
       const jiraButton = btn("Jira");
       await jiraButton.locator(".mcpLogo svg path").waitFor();
+      assert.equal(
+        (await jiraButton.boundingBox()).height,
+        (await btn("Nova tarefa").boundingBox()).height,
+        "Jira e Nova tarefa devem ter a mesma altura",
+      );
       await page.evaluate(() => {
         window.jiraOffline = true;
         window.dispatchEvent(new Event("focus"));

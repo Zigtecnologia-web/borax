@@ -7,8 +7,8 @@ import { Logo } from "./Logo";
 import { chatAccess, type Link } from "./Access";
 import type { Server } from "./McpManager";
 
-// Conexões próprias dos agentes (ADR 071 e 072). A tela Conexões consulta
-// os CLIs sozinha na primeira abertura do projeto na sessão.
+// Conexões próprias dos agentes (ADR 071 e 072). O app consulta os CLIs
+// ao ativar o projeto, inclusive na restauração inicial.
 // A suspensão é recalculada a cada leitura do cache.
 export type AgentId = "claude" | "codex";
 export const agentIds: AgentId[] = ["claude", "codex"];
@@ -55,6 +55,39 @@ const valid = (s: unknown): s is Snapshot =>
   Array.isArray((s as Snapshot).entries) &&
   typeof (s as Snapshot).at === "number";
 
+// A tela MCP pode abrir enquanto o Início ainda aguarda os CLIs.
+const pending = new Map<string, Promise<Snapshot>>();
+function refreshSnapshot(project: number, agent: AgentId) {
+  const key = project + ":" + agent;
+  const current = pending.get(key);
+  if (current) return current;
+  const request = invoke<Snapshot>("mcp_connections", {
+    project,
+    agent,
+    refresh: true,
+  }).finally(() => pending.delete(key));
+  pending.set(key, request);
+  return request;
+}
+
+export function useConnectionStartup(project?: number) {
+  useEffect(() => {
+    if (!project) return;
+    let live = true;
+    for (const agent of agentIds) {
+      void invoke<Snapshot>("mcp_connections", { project, agent, refresh: false })
+        .then((snap) => {
+          if (live && valid(snap) && !snap.at)
+            return refreshSnapshot(project, agent);
+        })
+        .catch(() => {});
+    }
+    return () => {
+      live = false;
+    };
+  }, [project]);
+}
+
 export function useConnections(project: number, auto = false) {
   const asked = useRef(new Set<string>());
   const [data, set] = useState<Partial<Record<AgentId, Snapshot>>>({});
@@ -96,11 +129,7 @@ export function useConnections(project: number, auto = false) {
       agents.map(async (agent) => {
         setLoading((old) => ({ ...old, [agent]: true }));
         try {
-          const snap = await invoke<Snapshot>("mcp_connections", {
-            project,
-            agent,
-            refresh: true,
-          });
+          const snap = await refreshSnapshot(project, agent);
           if (!valid(snap)) throw Error("Resposta inválida do agente.");
           set((old) => ({ ...old, [agent]: snap }));
         } catch (e) {

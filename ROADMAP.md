@@ -241,6 +241,10 @@ Aceite das ADRs [039](docs/adr/039-compatibilidade-clis.md), [040](docs/adr/040-
 
 Em 19/12/2026 passaram 124 testes Vitest e 130 Rust padrão, com fmt, Clippy, TypeScript e build. Fixtures isoladas cobriram shell falso, nvm, fallback de shell quebrado, CLI criado depois da primeira consulta, script do npm sem Node, os estados do Claude, o PTY de configuração, a classificação de erros a partir do stderr sem gravá-lo, as Ferramentas da Apple ausentes e a escolha do pacote oficial do navegador de teste. A verificação real `local_agent_status_real` leu Claude Code 2.1.345 e Codex 0.146.0 desta máquina como prontos, com a origem da conta, sem enviar prompts. `tests/agent-setup.mjs` e as prévias de identidade e composer passaram no Chromium e no WebKit, nos dois temas. Pendentes: executar os instaladores e o login reais num usuário macOS sem os CLIs, baixar o navegador de teste e testar shells fish e nushell.
 
+## Página Git
+
+Conforme a [ADR 116](docs/adr/116-pagina-git.md). Aceite com busca pela mensagem do PO, vínculo por nome, commit e palpite, caminho até a principal, commit parcial, hook que recusa, remoto adiantado, cópia isolada e pull requests. Testes Rust com Git real em pastas temporárias, Vitest e prévia em Chromium e WebKit com IPC simulado. Falta conferir envio e pull request em um remoto real.
+
 ## Próximas propostas de produto
 
 O [plano de produto](docs/PLANO-PRODUTO.md) reúne oito ideias. Os itens 1 e 2 já têm entregas descritas abaixo. O item 7 propõe selecionar elementos na prévia do Device Lab.

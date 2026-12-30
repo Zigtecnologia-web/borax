@@ -95,7 +95,7 @@ try {
         waitUntil: "domcontentloaded",
       });
       const enter = async () => {
-        await page.locator("nav").getByText("MCP", { exact: true }).click();
+        await page.locator("nav").getByText("MCP Plugins", { exact: true }).click();
         await page.getByLabel("Projeto para conexão").selectOption("1");
       };
       await enter();

@@ -1,4 +1,4 @@
-# BÓRAX · 1.4.7
+# BÓRAX · 1.4.8
 
 Aplicativo para conversar com Claude Code e OpenAI Codex em projetos locais.
 
@@ -24,7 +24,7 @@ Abra **Workspace → Tarefas**, escolha uma pasta e clique em **Nova tarefa**. E
 
 Se você usa a variante **BÓRAX Local**, abra sempre a cópia de `~/Applications`. Ela usa o mesmo histórico da prévia BÓRAX Fila. Encerre a prévia antes de abrir a instalação local. O macOS pode pedir acesso a Documentos na primeira utilização de um projeto dessa pasta.
 
-Para compilar a versão 1.4.7 localmente, siga as [instruções de desenvolvimento](#executar-em-desenvolvimento). No macOS, use `scripts/package-macos.sh` para gerar o pacote universal em `releases/`.
+Para compilar a versão 1.4.8 localmente, siga as [instruções de desenvolvimento](#executar-em-desenvolvimento). No macOS, use `scripts/package-macos.sh` para gerar o pacote universal em `releases/`.
 
 Conclua as tarefas e encerre o app com ⌘Q antes de trocar de versão. Evite abrir uma versão antiga no perfil já migrado. O BÓRAX não se atualiza automaticamente. Os botões de atualização em **Agentes** atualizam os CLIs.
 
@@ -94,7 +94,7 @@ O BÓRAX compara textos da pasta de trabalho no início e no fim do turno. A com
 
 Os registros ficam no banco local. Há limites de tempo, quantidade e tamanho. Arquivos ocultos, ignorados, binários, grandes ou com indicadores de credenciais podem ficar de fora. Pedidos antigos sem captura não têm comparação retroativa. A lista mantém até 30 revisões por projeto, com orçamento de 32 MiB. Remover o cadastro do projeto remove as revisões.
 
-Quando todos os arquivos pendentes pertencem ao mesmo repositório Git, abra **Mensagem de commit** e confira os trechos antes de enviar. Escolha Claude Code ou Codex e clique em **Gerar sugestão**. O pedido usa a sua conta e considera os trechos exibidos na prévia. Revise e copie a mensagem. A Central não cria um commit.
+Quando todos os arquivos pendentes pertencem ao mesmo repositório Git, abra **Mensagem de commit** e confira os trechos antes de enviar. Escolha Claude Code ou Codex e clique em **Gerar sugestão**. O pedido usa a sua conta e considera os trechos exibidos na prévia. Revise e copie a mensagem. A Central não cria um commit. Para salvar no Git, use a página [Versionamento Git](#versionamento-git).
 
 ## Acompanhar subagentes
 
@@ -138,13 +138,27 @@ O plano aparece em **Plano proposto**. Edite as etapas no campo e use **Aprovar 
 
 Use os modos de maior autonomia apenas em projetos confiáveis. A escolha não responde a pedidos pendentes. Consulte os [modos de permissão do Claude Code](https://code.claude.com/docs/en/permission-modes).
 
+## Versionamento Git
+
+Em **Desenvolvimento → Versionamento Git**, a página abre em **Tarefas e branches**.
+
+- **Achar o que subir:** cole o código da tarefa, o link do Jira ou a mensagem inteira que você recebeu. O resultado mostra a branch, o que falta e o botão da próxima etapa. Tarefa sem branch oferece **Criar branch**, já com o código no nome.
+- **Ligar branch e tarefa:** o BÓRAX lê o código no nome da branch e nos commits. Se houver só semelhança, aparece **Parece ser de**, com **Confirmar**. Para corrigir, use **⋯ → Vincular tarefa**.
+- **Caminho:** Neste computador, No remoto, Em revisão e Na principal. Em **Subir para**, escolha a branch de comparação, como develop ou main. A etapa Em revisão depende do GitHub CLI.
+- **Alterações:** marque os arquivos, escreva a mensagem ou peça uma sugestão e confirme o commit. Arquivos como .env começam desmarcados. O arquivo entra inteiro, mesmo que só parte dele tenha sido preparada no Terminal.
+- **Histórico:** busque por mensagem, autor ou arquivo e abra o commit para ver as diferenças e as conversas que mexeram nos mesmos arquivos.
+- **Pull requests:** no GitHub, instale o `gh` e entre com `gh auth login` no Terminal. Em outros serviços, **Pedir para subir** abre o navegador.
+- **Cópia para um agente:** cria outra pasta com a branch, em `.worktrees`, para o agente trabalhar sem mexer nos seus arquivos abertos. Instale nela as dependências do projeto.
+
+**Buscar novidades** consulta o remoto sem mudar seus arquivos. Conflitos, envio forçado e rebase ficam no Terminal. Para repositórios em subpastas mais profundas, use o botão de pasta.
+
 ## Projetos
 
 - Em Início ou Projetos, clique em **Novo projeto**, informe o nome e clique em **Escolher local e criar**. Selecione a pasta pai e confirme no diálogo do macOS. O aplicativo cria uma pasta vazia, sem inicializar Git ou instalar dependências.
 - Para uma pasta que já existe, use **Abrir projeto existente** e escolha a própria pasta. Abrir a mesma raiz atualiza o último acesso. Use a estrela para favoritar.
 - Clique em um projeto recente ou favorito para ativá-lo. No painel direito, expanda pastas, pesquise por nome, atualize a árvore ou selecione um arquivo. Arquivos de código abrem com números de linha. **Buscar** ou ⌘F procura no arquivo, sem substituir. Clique em **Editar** para mudar o texto. Use **Salvar** ou ⌘S para gravar e **Concluir** para voltar à leitura. **Fechar arquivo** encerra a prévia e mantém o projeto ativo.
 - Na lista, o ícone de olho abre a pasta no Finder. Antes de remover o cadastro, feche os terminais do projeto, encerre as execuções e esvazie as filas. A pasta e os arquivos permanecem no disco.
-- A aba Git procura repositórios na raiz e nas pastas imediatamente abaixo, com a branch quando disponível. Se a raiz não for um repositório, a aba avisa e mantém disponíveis os repositórios detectados nas subpastas. Use o botão de pasta para repositórios mais profundos. Selecione o repositório, consulte as alterações e os 15 commits recentes, clique no arquivo para ver diferenças ou use **Ver arquivo**. O painel não altera o repositório.
+- O Git fica em página própria. Veja [Versionamento Git](#versionamento-git).
 
 Depois de salvar, os agentes podem ler e modificar o arquivo conforme as permissões da conversa. Se o arquivo mudar enquanto você edita, consulte **Ver versão do disco**. Copie as partes do rascunho que quiser manter antes de confirmar **Recarregar do disco**. Rascunhos ficam apenas na memória.
 
@@ -200,7 +214,7 @@ Consulte [desenvolvimento](../DEVELOPMENT.md), [arquitetura](../ARCHITECTURE.md)
 
 ## MCP
 
-1. Abra **Desenvolvimento → MCP**, escolha o projeto e clique em **Adicionar servidor**. Informe o comando e um argumento por linha ou a URL HTTPS do servidor.
+1. Abra **Desenvolvimento → MCP Plugins**, escolha o projeto e clique em **Adicionar servidor**. Informe o comando e um argumento por linha ou a URL HTTPS do servidor.
 2. Ative o interruptor na coluna **Projeto** e clique em **Conectar**. Se a conexão estiver em outro projeto, desconecte primeiro.
 3. Confira as colunas **Claude** e **Codex**. ✓ indica ferramentas disponíveis na próxima mensagem. Se aparecer **Bloqueado**, abra **Avançado**, escolha o perfil e revise as permissões. A primeira ativação não libera ferramentas automaticamente.
 4. Na conversa desse projeto e agente, use `/` para prompts e `@` para recursos. Escolha com Tab. Para prompts, preencha os argumentos e use **Revisar instruções** se desejar. Ao enviar, o BÓRAX consulta o MCP e entrega as instruções ao agente. Para recursos, consulte o servidor, revise a origem e insira o conteúdo no rascunho. As ferramentas ficam disponíveis para o agente no próximo turno. Confira a atividade no MCP.

@@ -76,6 +76,8 @@ type Catalog = { items: ModelOption[]; failed?: boolean };
 export type ChatPosition = {
   session: number | null;
   agent: Agent;
+  /** Subpasta inicial de uma conversa nova, como uma cópia isolada do Git. */
+  subdir?: string;
   task?: {
     id: number;
     version: number;
@@ -955,7 +957,7 @@ export function Chat({
   }
   const key = selected ?? 0;
   const [files, setFiles] = useState<Record<number, Attachment[]>>({});
-  const [dir, setDir] = useState("");
+  const [dir, setDir] = useState(initial?.subdir ?? "");
   const folder = session?.subdir ?? dir;
   const attached = files[key] ?? [];
   const [attachmentIssue, warnAttachment] = useState<{

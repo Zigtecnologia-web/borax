@@ -1,9 +1,13 @@
+pub mod assist;
+pub mod work;
+
 use crate::{files, storage::Store};
 use serde::Serialize;
 use std::{
     io::Read,
-    path::{Component, Path, PathBuf},
+    path::{Path, PathBuf},
     process::{Command, Stdio},
+    sync::mpsc,
     thread,
     time::{Duration, Instant},
 };
@@ -31,12 +35,7 @@ pub const NO_TOOLS: &str =
 /// Num Mac sem Command Line Tools, /usr/bin/git é um atalho que abre o
 /// diálogo de instalação. Confere antes, sem executar o atalho.
 fn developer_tools(select: &Path) -> bool {
-    use std::sync::atomic::{AtomicBool, Ordering};
-    static FOUND: AtomicBool = AtomicBool::new(false);
-    if FOUND.load(Ordering::Relaxed) {
-        return true;
-    }
-    let found = Command::new(select)
+    Command::new(select)
         .arg("-p")
         .stdin(Stdio::null())
         .stderr(Stdio::null())
@@ -44,11 +43,16 @@ fn developer_tools(select: &Path) -> bool {
         .ok()
         .filter(|o| o.status.success())
         .map(|o| PathBuf::from(String::from_utf8_lossy(&o.stdout).trim()))
-        .is_some_and(|dir| dir.join("usr/bin/git").is_file());
-    if found {
+        .is_some_and(|dir| dir.join("usr/bin/git").is_file())
+}
+/// Guarda só o resultado positivo: a instalação pode ocorrer com o app aberto.
+fn available() -> bool {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    static FOUND: AtomicBool = AtomicBool::new(false);
+    if !FOUND.load(Ordering::Relaxed) && developer_tools(Path::new("/usr/bin/xcode-select")) {
         FOUND.store(true, Ordering::Relaxed);
     }
-    found
+    FOUND.load(Ordering::Relaxed)
 }
 
 /// Abre o instalador oficial da Apple. O próprio macOS pede a confirmação.
@@ -64,36 +68,31 @@ pub fn install_developer_tools() -> Result<(), String> {
         .map_err(|_| "Não foi possível abrir o instalador da Apple.".into())
 }
 
-fn run(dir: &Path, args: &[&str]) -> Result<String, String> {
-    if !developer_tools(Path::new("/usr/bin/xcode-select")) {
-        return Err(NO_TOOLS.into());
-    }
-    let mut cmd = Command::new("/usr/bin/git");
-    for (name, _) in std::env::vars_os() {
-        if name.to_string_lossy().starts_with("GIT_") {
-            cmd.env_remove(name);
-        }
-    }
-    cmd.current_dir(dir)
-        .env("GIT_TERMINAL_PROMPT", "0")
-        .env("GIT_NO_LAZY_FETCH", "1")
-        .args([
-            "--no-pager",
-            "--no-optional-locks",
-            "--literal-pathspecs",
-            "-c",
-            "core.fsmonitor=false",
-            "-c",
-            "core.hooksPath=/dev/null",
-            "-c",
-            "color.ui=false",
-            "-c",
-            "log.showSignature=false",
-        ])
-        .args(args)
-        .stdin(Stdio::null())
-        .stderr(Stdio::null())
-        .stdout(Stdio::piped());
+/// Lê um fluxo até o limite, em outra thread. O canal evita esperar por um
+/// processo em segundo plano que herdou a saída, como os iniciados por hooks.
+fn collect(stream: impl Read + Send + 'static) -> mpsc::Receiver<Result<Vec<u8>, String>> {
+    let (tx, rx) = mpsc::channel();
+    thread::spawn(move || {
+        let mut data = Vec::new();
+        let result = match stream.take(2097153).read_to_end(&mut data) {
+            Err(_) => Err(FAILED.into()),
+            Ok(_) if data.len() > 2097152 => Err(LIMIT.into()),
+            Ok(_) => Ok(data),
+        };
+        let _ = tx.send(result);
+    });
+    rx
+}
+struct Output {
+    ok: bool,
+    stdout: Vec<u8>,
+    stderr: String,
+}
+/// Executa sem terminal, com limite de tempo e de saída.
+fn execute(mut cmd: Command, limit: Duration) -> Result<Output, String> {
+    cmd.stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
     #[cfg(unix)]
     {
         use std::os::unix::process::CommandExt;
@@ -102,25 +101,13 @@ fn run(dir: &Path, args: &[&str]) -> Result<String, String> {
     let mut child = cmd
         .spawn()
         .map_err(|_| "Git indisponível. Confira as ferramentas de linha de comando do macOS.")?;
-    let stdout = child.stdout.take().ok_or(FAILED)?;
-    let reader = thread::spawn(move || {
-        let mut data = Vec::new();
-        stdout
-            .take(2097153)
-            .read_to_end(&mut data)
-            .map_err(|_| FAILED)?;
-        if data.len() > 2097152 {
-            return Err(LIMIT);
-        }
-        String::from_utf8(data).map_err(|_| "O Git retornou dados incompatíveis com UTF-8.")
-    });
+    let out = collect(child.stdout.take().ok_or(FAILED)?);
+    let err = collect(child.stderr.take().ok_or(FAILED)?);
     let start = Instant::now();
     let ok = loop {
         match child.try_wait() {
             Ok(Some(status)) => break status.success(),
-            Ok(None) if start.elapsed() < Duration::from_secs(15) => {
-                thread::sleep(Duration::from_millis(20))
-            }
+            Ok(None) if start.elapsed() < limit => thread::sleep(Duration::from_millis(10)),
             _ => {
                 #[cfg(unix)]
                 unsafe {
@@ -132,12 +119,63 @@ fn run(dir: &Path, args: &[&str]) -> Result<String, String> {
             }
         }
     };
-    let data = reader.join().map_err(|_| FAILED)??;
-    if ok {
-        Ok(data)
+    let wait = Duration::from_secs(5);
+    let stdout = out.recv_timeout(wait).map_err(|_| FAILED)??;
+    let stderr = err
+        .recv_timeout(wait)
+        .ok()
+        .and_then(Result::ok)
+        .map(|data| String::from_utf8_lossy(&data).into_owned())
+        .unwrap_or_default();
+    Ok(Output { ok, stdout, stderr })
+}
+/// Base comum: sem variáveis GIT_* herdadas e sem pedir senha.
+fn command(dir: &Path) -> Result<Command, String> {
+    if !available() {
+        return Err(NO_TOOLS.into());
+    }
+    let mut cmd = Command::new("/usr/bin/git");
+    clean(&mut cmd);
+    cmd.current_dir(dir).env("GIT_TERMINAL_PROMPT", "0");
+    Ok(cmd)
+}
+fn clean(cmd: &mut Command) {
+    for (name, _) in std::env::vars_os() {
+        if name.to_string_lossy().starts_with("GIT_") {
+            cmd.env_remove(name);
+        }
+    }
+}
+/// Consulta: nunca executa hooks nem baixa objetos.
+fn query(dir: &Path, args: &[&str]) -> Result<Vec<u8>, String> {
+    let mut cmd = command(dir)?;
+    cmd.env("GIT_NO_LAZY_FETCH", "1")
+        .args([
+            "--no-pager",
+            "--no-optional-locks",
+            "-c",
+            "core.fsmonitor=false",
+            "-c",
+            "core.hooksPath=/dev/null",
+            "-c",
+            "color.ui=false",
+            "-c",
+            "log.showSignature=false",
+        ])
+        .args(args);
+    let result = execute(cmd, Duration::from_secs(15))?;
+    if result.ok {
+        Ok(result.stdout)
     } else {
         Err(FAILED.into())
     }
+}
+fn run(dir: &Path, args: &[&str]) -> Result<String, String> {
+    let args: Vec<_> = std::iter::once("--literal-pathspecs")
+        .chain(args.iter().copied())
+        .collect();
+    String::from_utf8(query(dir, &args)?)
+        .map_err(|_| "O Git retornou dados incompatíveis com UTF-8.".into())
 }
 
 fn checked(base: &Path, repo: &str) -> Result<PathBuf, String> {
@@ -212,63 +250,6 @@ fn overview(base: &Path, repo: &str) -> Result<Overview, String> {
         history,
     })
 }
-fn diff(base: &Path, repo: &str, path: &str) -> Result<String, String> {
-    let dir = checked(base, repo)?;
-    let relative = Path::new(path);
-    if path.is_empty()
-        || !relative
-            .components()
-            .all(|c| matches!(c,Component::Normal(n) if !n.eq_ignore_ascii_case(".git")))
-    {
-        return Err(INVALID.into());
-    }
-    let cap = files::root(dir.clone())?;
-    if let Some(parent) = relative.parent() {
-        files::validate(&cap, parent)?
-    }
-    let state = run(
-        &dir,
-        &[
-            "status",
-            "--porcelain=v1",
-            "-z",
-            "--untracked-files=all",
-            "--ignore-submodules=all",
-            "--no-renames",
-            "--",
-            path,
-        ],
-    )?;
-    if state.starts_with("?? ") {
-        let text = files::preview(&cap, relative)?;
-        return Ok(format!(
-            "--- /dev/null\n+++ {path}\n{}",
-            text.lines()
-                .map(|line| format!("+{line}\n"))
-                .collect::<String>()
-        ));
-    }
-    let mut display = String::new();
-    for (staged, label) in [(true, "Preparadas"), (false, "Locais")] {
-        let mut args = vec![
-            "diff",
-            "--no-color",
-            "--no-ext-diff",
-            "--no-textconv",
-            "--no-renames",
-            "--ignore-submodules=all",
-        ];
-        if staged {
-            args.push("--cached")
-        }
-        args.extend(["--", path]);
-        let result = run(&dir, &args)?;
-        if !result.is_empty() {
-            display.push_str(&format!("{label}\n{result}\n"))
-        }
-    }
-    Ok(display)
-}
 #[tauri::command]
 pub async fn git_overview(
     store: State<'_, Store>,
@@ -277,18 +258,6 @@ pub async fn git_overview(
 ) -> Result<Overview, String> {
     let base = store.project_path(project)?;
     tauri::async_runtime::spawn_blocking(move || overview(&base, &repo))
-        .await
-        .map_err(|_| FAILED)?
-}
-#[tauri::command]
-pub async fn git_diff(
-    store: State<'_, Store>,
-    project: i64,
-    repo: String,
-    path: String,
-) -> Result<String, String> {
-    let base = store.project_path(project)?;
-    tauri::async_runtime::spawn_blocking(move || diff(&base, &repo, &path))
         .await
         .map_err(|_| FAILED)?
 }
@@ -349,11 +318,6 @@ mod tests {
         assert_eq!(result.branch, "main");
         assert!(result.history.contains("Inicial"));
         assert_eq!(result.changes.len(), 3);
-        let changes = diff(&base, "api", "arquivo 1").unwrap();
-        assert!(changes.contains("+b") && changes.contains("+c"));
-        assert!(diff(&base, "api", "-novo").unwrap().contains("+texto"));
-        assert!(diff(&base, "api", "remover").unwrap().contains("-a"));
-        assert!(diff(&base, "api", "../x").is_err());
         assert!(overview(&base, "..").is_err());
     }
 }

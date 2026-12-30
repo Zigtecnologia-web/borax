@@ -1,6 +1,6 @@
 # BÓRAX · Especificação funcional
 
-Referência do código 1.4.7 em 29/12/2026, com macOS como referência e suporte experimental a Windows e Linux. A [ADR 111](adr/111-lab-e-mcp-multiplataforma.md) detalha o Device Lab e a ponte MCP nos três sistemas. A versão identifica a árvore de desenvolvimento. Consulte o [guia de uso](GUIA.md) para instalação e operação, a [arquitetura](../ARCHITECTURE.md) para os contratos internos e o [roteiro de testes](../DEVELOPMENT.md) para reproduzir as verificações.
+Referência do código 1.4.8 em 30/12/2026, com macOS como referência e suporte experimental a Windows e Linux. A [ADR 111](adr/111-lab-e-mcp-multiplataforma.md) detalha o Device Lab e a ponte MCP nos três sistemas. A versão identifica a árvore de desenvolvimento. Consulte o [guia de uso](GUIA.md) para instalação e operação, a [arquitetura](../ARCHITECTURE.md) para os contratos internos e o [roteiro de testes](../DEVELOPMENT.md) para reproduzir as verificações.
 
 A [especificação original do Dev Studio](SPEC-v1.md) registra a intenção inicial. O [histórico de entregas](../ROADMAP.md) e os [planos de produto](PLANO-PRODUTO.md) incluem propostas e resultados de versões anteriores.
 
@@ -16,12 +16,13 @@ A janela principal abre em **Início**. A barra lateral agrupa as páginas abaix
 | Workspace | Tarefas | Organiza demandas locais e importadas do Jira por projeto, com datas, checklist e conversa vinculada. |
 | Workspace | Agentes | Consulta as instalações e contas de Claude Code e Codex e oferece ações de configuração conforme o estado de cada CLI. |
 | Desenvolvimento | Terminal | Abre abas de shell na raiz ou em uma subpasta do projeto ativo. |
+| Desenvolvimento | Versionamento Git | Encontra a branch de cada tarefa, mostra o que falta para subir e reúne alterações, histórico e pull requests. Permite commit, envio, atualização, branches e cópias isoladas, sempre com confirmação. |
 | Desenvolvimento | Docker Monitor | Consulta o contexto Docker local, filtra containers e mostra estado, duração e métricas disponíveis. Permite iniciar e parar containers e iniciar ambientes locais reconhecidos. |
-| Desenvolvimento | MCP | Cadastra servidores globais, gerencia conexões e define acesso por projeto e perfil. |
+| Desenvolvimento | MCP Plugins | Cadastra servidores globais, gerencia conexões e define acesso por projeto e perfil. |
 | Testes | Device Lab | Abre uma URL local em Chromium isolado, com perfis de telefone e tablet, rotação, zoom, toque, captura, [gravação em MP4](adr/052-video-device-lab.md) e janela destacável. |
 | Configurações | Configurações | Controla tema, visibilidade de Alterações e do Bori, uso de chaves exportadas pelo shell e voz. |
 
-O painel **Contexto** reúne **Arquivos**, **Git**, **Alterações** e **Atividade**. O Device Lab usa esse espaço para ajustes de emulação e o Docker Monitor para detalhes do container. Em **Dispositivo → Moldura**, escolha Realista (padrão), Minimalista ou Somente tela. As cores disponíveis variam por modelo e a escolha vale para a janela destacada. As confirmações de captura e gravação oferecem [Incluir moldura do dispositivo](adr/061-exportar-moldura.md), marcado por padrão. A de gravação também oferece a [velocidade do vídeo](adr/110-velocidade-do-video.md), 1x ou 2x. A [aparência](adr/053-molduras-device-lab.md) não modifica a página emulada. A visibilidade e a largura dos painéis são preferências locais.
+O painel **Contexto** reúne **Arquivos**, **Alterações** e **Atividade**. O Device Lab usa esse espaço para ajustes de emulação e o Docker Monitor para detalhes do container. Em **Dispositivo → Moldura**, escolha Realista (padrão), Minimalista ou Somente tela. As cores disponíveis variam por modelo e a escolha vale para a janela destacada. As confirmações de captura e gravação oferecem [Incluir moldura do dispositivo](adr/061-exportar-moldura.md), marcado por padrão. A de gravação também oferece a [velocidade do vídeo](adr/110-velocidade-do-video.md), 1x ou 2x. A [aparência](adr/053-molduras-device-lab.md) não modifica a página emulada. A visibilidade e a largura dos painéis são preferências locais.
 
 O botão de [atualizações](adr/097-atualizacoes.md) fica junto à voz, indica uma versão disponível e abre detalhes, progresso e confirmação após o reinício.
 
@@ -55,7 +56,7 @@ Ao fim de cada novo turno, a [galeria da resposta](adr/059-imagens-respostas.md)
 
 ## Integrações e permissões
 
-A tela Conexões lista os servidores do BÓRAX e as [conexões próprias dos agentes](adr/071-conexoes-dos-agentes.md) em [abas BÓRAX, Claude e Codex](adr/074-abas-de-conexoes.md), com cartões, busca e filtros por aba. A consulta aos agentes acontece sozinha na primeira abertura. No chat, o botão **Ferramentas** resume o que o agente recebe. Quando o serviço se repete, [vale o do BÓRAX enquanto ele estiver conectado](adr/075-borax-prevalece.md). Desconectado, vale o do agente. Não há exceção por origem. Conexões dos agentes sem autorização podem ser [autorizadas pelo navegador](adr/076-autorizar-conexoes-dos-agentes.md) a partir dos detalhes. A [prioridade MCP](adr/069-prioridade-mcp.md) vale a partir da próxima mensagem.
+A tela Conexões lista os servidores do BÓRAX e as [conexões próprias dos agentes](adr/071-conexoes-dos-agentes.md) em [abas BÓRAX, Claude e Codex](adr/074-abas-de-conexoes.md), com cartões, busca e filtros por aba. A [consulta aos agentes](adr/115-descoberta-mcp-inicial.md) começa em segundo plano ao restaurar ou abrir o projeto, sem precisar visitar MCP. No chat, o botão **Ferramentas** resume o que o agente recebe. Quando o serviço se repete, [vale o do BÓRAX enquanto ele estiver conectado](adr/075-borax-prevalece.md). Desconectado, vale o do agente. Não há exceção por origem. Conexões dos agentes sem autorização podem ser [autorizadas pelo navegador](adr/076-autorizar-conexoes-dos-agentes.md) a partir dos detalhes. A [prioridade MCP](adr/069-prioridade-mcp.md) vale a partir da próxima mensagem.
 
 - **Claude Code e Codex** usam os executáveis oficiais e as contas configuradas neles. A disponibilidade de modelos, comandos e modos depende do CLI e da conta. A pessoa revisa o comando de instalação antes de executá-lo. Consulte os [protocolos e limitações](CLI.md).
 - **MCP** aceita processos STDIO e servidores Streamable HTTP por HTTPS. O vínculo com o projeto, o perfil e as regras controlam ferramentas, prompts e recursos. Uma conexão ativa por cadastro. O app [reabre o último projeto](adr/086-retomar-projeto.md) e reconecta sem pergunta os servidores já aprovados nele, enquanto o destino não mudar. O Inspector permite chamadas manuais. Os perfis disponíveis são Claude Code, Codex CLI e Inspector. O [resumo de acesso](adr/066-acesso-ferramentas-mcp.md) distingue a conexão das ferramentas disponíveis por agente no chat.
@@ -67,11 +68,11 @@ A tela Conexões lista os servidores do BÓRAX e as [conexões próprias dos age
 | Consulta | Origem e limites |
 | --- | --- |
 | Arquivos | Árvore, busca e [edição de texto](adr/056-edicao-arquivos.md) em UTF-8 até 1 MiB. Código abre só leitura, com números de linha e busca sem substituir ([ADR 108](adr/108-visualizador-de-codigo.md)). **Editar** abre o código e ⌘S salva. Alterações externas atualizam a leitura e preservam rascunhos. **Fechar arquivo** encerra a prévia sem mudar o projeto ativo. |
-| Git | Estado do repositório, diferenças e commits recentes. A consulta é somente leitura. |
+| Git | [Página própria](adr/116-pagina-git.md) com diferenças desde o último commit, histórico pesquisável e o caminho de cada branch até a principal. Sem envio forçado, reset ou rebase. |
 | Alterações | Compara textos elegíveis no início e no fim do turno, inclusive sem Git. Edições concorrentes podem aparecer. Arquivos sem edição registrada pelo agente no turno aparecem como Autoria incerta. Uma captura parcial ou ausente limita a revisão. |
 | Atividade | Mostra o estado das conversas abertas do projeto. O detalhe do turno e dos subagentes aparece no chat. |
 
-A Central de Alterações pode pedir a um agente uma sugestão de mensagem de commit após revisão dos trechos. A pessoa pode copiar o resultado. A Central não reverte arquivos nem executa commits. Ocultar a aba mantém a captura local.
+A Central de Alterações pode pedir a um agente uma sugestão de mensagem de commit após revisão dos trechos. A pessoa pode copiar o resultado. A Central não reverte arquivos nem executa commits. Para isso, use a página Versionamento Git. Ocultar a aba mantém a captura local.
 
 ## Persistência e remoção
 

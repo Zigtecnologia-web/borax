@@ -2,7 +2,7 @@
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "BÓRAX",
   "identifier": "app.devstudio.local",
-  "version": "1.4.7",
+  "version": "1.4.8",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",

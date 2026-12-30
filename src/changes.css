@@ -2,11 +2,6 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
 }
-@container (min-width:340px) {
-  .context .tabs {
-    grid-template-columns: auto auto auto auto;
-  }
-}
 .context .tabs:has(> button:nth-child(3):last-child) {
   grid-template-columns: auto auto auto;
 }

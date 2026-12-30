@@ -891,7 +891,7 @@ export function useMcpStartup(ready: boolean) {
         const options = saved.filter((l) => l.enabled);
         if (saved.length && !options.length) continue;
         if (options.length > 1) {
-          warn("MCP · selecione o projeto em Desenvolvimento → MCP.");
+          warn("MCP · selecione o projeto em Desenvolvimento → MCP Plugins.");
           continue;
         }
         try {
@@ -900,7 +900,7 @@ export function useMcpStartup(ready: boolean) {
             project: options[0]?.project ?? null,
           });
         } catch {
-          warn("MCP · verifique a conexão em Desenvolvimento → MCP.");
+          warn("MCP · verifique a conexão em Desenvolvimento → MCP Plugins.");
         }
       }
     }

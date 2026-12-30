@@ -10,6 +10,7 @@ import { Logo } from "./mcp/Logo";
 import { people, peoplePhotos, JiraPhotos } from "./JiraPeople";
 import { SubtaskForm } from "./JiraWorkflow";
 import { useEffect, useState, useRef } from "react";
+import { listen } from "@tauri-apps/api/event";
 import { invoke } from "@tauri-apps/api/core";
 import type { Body, Task } from "./Tasks";
 import type { ChatPosition } from "./Chat";
@@ -452,6 +453,44 @@ export async function jiraAvailable(project: number, live: () => boolean) {
       throw Error("Jira indisponível");
     }),
   ).catch(() => false);
+}
+
+// Mantém o resultado no app mesmo quando a Central está fechada.
+export function useJiraAvailability(project: number | undefined, active: boolean) {
+  const [available, setAvailable] = useState<number>();
+  const [revision, bump] = useState(0);
+  const checked = useRef(false);
+  const recheck = () => bump((n) => n + 1);
+  useEffect(() => {
+    checked.current = false;
+    setAvailable(undefined);
+    if (!project) return;
+    const sub = listen("mcp-change", recheck);
+    return () => {
+      void sub.then((stop) => stop()).catch(() => {});
+    };
+  }, [project]);
+  useEffect(() => {
+    // Entrar em Tarefas durante a sondagem inicial aproveita a mesma consulta.
+    if (active && checked.current) recheck();
+  }, [active]);
+  useEffect(() => {
+    if (!project) return;
+    checked.current = false;
+    let live = true;
+    const timer = setTimeout(() => {
+      void jiraAvailable(project, () => live).then((found) => {
+        if (!live) return;
+        checked.current = true;
+        setAvailable(found ? project : undefined);
+      });
+    }, 150);
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, [project, revision]);
+  return { available: !!project && available === project, recheck };
 }
 
 function jiraTools(project: number, binding: JiraBinding, background: boolean) {

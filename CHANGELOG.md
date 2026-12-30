@@ -1,6 +1,12 @@
 # Histórico
 
-## Em desenvolvimento
+## 1.4.8 · 30/12/2026
+
+- [Versionamento Git](docs/adr/116-pagina-git.md) no menu Desenvolvimento, no lugar da aba do Contexto. Encontra a branch de cada tarefa pelo código, link ou mensagem colada, mostra o que falta para subir e reúne commit, histórico, branches, pull requests, ajuda dos agentes e cópias isoladas. Os detalhes da tarefa mostram a branch e os commits dela.
+
+- No menu Desenvolvimento, o item MCP agora se chama **MCP Plugins**, também no título da tela e nos avisos.
+
+- O BÓRAX [identifica conexões MCP em segundo plano](docs/adr/115-descoberta-mcp-inicial.md) ao restaurar ou abrir um projeto. Em Tarefas, Jira e Nova tarefa têm a mesma altura.
 
 - Corrigida a falha “Lista ausente na resposta do Jira” nas buscas que usam `issues.nodes`. A importação e a lista da equipe agora leem também a paginação por `pageInfo`. [ADR 114](docs/adr/114-importacao-jira.md).
 

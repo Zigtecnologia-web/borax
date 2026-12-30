@@ -37,6 +37,10 @@ cargo test --locked --manifest-path src-tauri/Cargo.toml lab_chromium -- --ignor
 
 Após o build, execute `NO_SHOTS=1 node tests/tasks.mjs` e repita com `JIRA_SOURCE=claude` e `JIRA_SOURCE=codex`. O teste usa IPC simulado. Para testar os CLIs instalados com HOME temporário, Node e servidor MCP fictício, execute `cargo test --locked --manifest-path src-tauri/Cargo.toml jira_agent_fixture -- --ignored`. Não há consulta à Atlassian.
 
+## Página Git
+
+Após o build, execute `node tests/git.mjs`. O roteiro usa IPC simulado em Chromium e WebKit. Os testes Rust `git::` criam repositórios e um remoto local em pastas temporárias. Para conferir a leitura de um repositório real, sem alterá-lo, execute `BORAX_GIT_REPO=/caminho cargo test --locked --manifest-path src-tauri/Cargo.toml local_repository_real -- --ignored --nocapture`.
+
 ## Conferência da documentação
 
 Execute `node tests/docs.mjs` na raiz. O teste compara a versão do [guia](docs/GUIA.md) e da [especificação](docs/SPEC.md) com package.json, o esquema com a última migração e a tabela de páginas com o menu de App.tsx. Também verifica links locais nos guias principais. Para mudanças de comportamento, confira a tela e o comando Rust correspondente. A [especificação original](docs/SPEC-v1.md) permanece como registro histórico.
@@ -193,7 +197,7 @@ Após o build, as prévias de composer verificam também o Terminal e a manuten�
 
 ## MCP global
 
-Para a [ADR 074](docs/adr/074-abas-de-conexoes.md), use um perfil isolado sem servidores cadastrados. Abra MCP e confira as abas BÓRAX, Claude e Codex. Sem projeto, as abas dos agentes devem orientar a seleção. Abra uma pasta temporária, confira os conectores autorizados em cada aba e volte à aba BÓRAX. A mensagem de cadastro vazio deve aparecer sem detalhes do agente anterior.
+Para a [ADR 074](docs/adr/074-abas-de-conexoes.md), use um perfil isolado sem servidores cadastrados. Abra MCP Plugins e confira as abas BÓRAX, Claude e Codex. Sem projeto, as abas dos agentes devem orientar a seleção. Abra uma pasta temporária, confira os conectores autorizados em cada aba e volte à aba BÓRAX. A mensagem de cadastro vazio deve aparecer sem detalhes do agente anterior.
 
 Para a [ADR 071](docs/adr/071-conexoes-dos-agentes.md), execute os testes mcp::inventory e mcp::origins, Connections.test.tsx e, após o build, `node tests/connections.mjs` e `BROWSER=webkit node tests/connections.mjs`, com IPC simulado. O teste opcional `real_connections_are_listed` consulta Claude Code e Codex reais em pasta temporária, sem enviar mensagens.
 

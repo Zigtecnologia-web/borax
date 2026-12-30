@@ -1315,11 +1315,6 @@ section.terminalPanel,
 .terminalBar,
 .terminalTabs,
 .terminalTabs > div,
-.gitPicker {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
 .terminalBar,
 .terminalTabs {
   flex-shrink: 0;
@@ -1342,80 +1337,9 @@ section.terminalPanel,
   max-width: 185px;
   display: block;
 }
-.terminalTabs .chosen,
-.changed:hover {
+.terminalTabs .chosen {
   background: var(--color-primary-soft);
   color: var(--color-accent);
-}
-.gitNotice {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  position: relative;
-}
-.gitProject {
-  min-width: 0;
-}
-.gitProject .truncate {
-  padding-right: 56px;
-}
-.gitTools {
-  display: flex;
-  position: absolute;
-  top: 7px;
-  right: 0;
-}
-.gitTools .icon {
-  padding: 5px;
-}
-@media (hover: hover) {
-  .gitNotice:not(:hover):not(:focus-within) .gitTools {
-    opacity: 0;
-  }
-  .gitNotice:not(:hover):not(:focus-within) .truncate {
-    padding-right: 0;
-  }
-}
-.gitPicker select {
-  min-width: 0;
-  flex: 1;
-}
-.changed,
-.commit {
-  display: block;
-  width: 100%;
-  padding: 7px;
-  text-align: left;
-  border-bottom: 1px solid var(--color-border);
-  overflow-wrap: anywhere;
-}
-.changed span,
-.changed small {
-  display: block;
-}
-.commit,
-.changed small {
-  font-size: 12px;
-  color: var(--color-text-secondary);
-  line-height: 1.6;
-}
-.patch {
-  font: 13px/1.6 var(--mono);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  background: var(--color-sidebar);
-}
-.patch span {
-  display: block;
-  padding: 0 8px;
-}
-.patch .added {
-  background: color-mix(in srgb, var(--color-success) 16%, transparent);
-}
-.patch .removed {
-  background: color-mix(in srgb, var(--color-danger) 16%, transparent);
-}
-.patch .range {
-  background: color-mix(in srgb, var(--color-info) 16%, transparent);
 }
 .attachmentNote {
   color: var(--color-text-secondary);

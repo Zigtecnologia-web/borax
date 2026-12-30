@@ -1,5 +1,5 @@
-O Device Lab agora funciona com Chromium no Windows e no Linux. Abra uma URL local, baixe o navegador de teste ou use o QR Code para conferir a página no celular. No Windows, inicie o servidor separadamente e informe a URL no Lab.
+A nova página Versionamento Git reúne alterações, histórico, branches e pull requests. Cole o código, o link ou a mensagem de uma tarefa para encontrar a branch e conferir o que falta enviar.
 
-Os agentes também podem usar ferramentas MCP e exibir páginas nos três sistemas.
+Nos detalhes da tarefa, você pode consultar a branch e os commits associados. Se o envio falhar após um commit, tente novamente sem duplicá-lo.
 
-O suporte a Windows e Linux é experimental. O WebKit de teste, o Simulador do iOS e o armazenamento de credenciais MCP continuam disponíveis apenas no macOS.
+O BÓRAX agora identifica conexões MCP em segundo plano ao abrir um projeto. Em Tarefas, importe demandas do Jira pelas conexões do BÓRAX, do Claude Code ou do Codex e acompanhe o progresso da consulta.
