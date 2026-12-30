@@ -1,3 +1,4 @@
+import { tr, trm } from "../i18n";
 import { RefreshIcon } from "../RefreshIcon";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
@@ -34,9 +35,9 @@ export const originLabel = (agent: AgentId, origin: Native["origin"]) =>
     : origin === "app"
       ? "ChatGPT"
       : origin === "builtin"
-        ? "Codex · embutido"
+        ? tr("Codex · embutido")
         : origin === "plugin"
-          ? "Plugin do " + agentNames[agent]
+          ? tr("Plugin do {0}", agentNames[agent])
           : agent === "claude"
             ? "Claude Code"
             : "Codex";
@@ -75,7 +76,11 @@ export function useConnectionStartup(project?: number) {
     if (!project) return;
     let live = true;
     for (const agent of agentIds) {
-      void invoke<Snapshot>("mcp_connections", { project, agent, refresh: false })
+      void invoke<Snapshot>("mcp_connections", {
+        project,
+        agent,
+        refresh: false,
+      })
         .then((snap) => {
           if (live && valid(snap) && !snap.at)
             return refreshSnapshot(project, agent);
@@ -130,12 +135,16 @@ export function useConnections(project: number, auto = false) {
         setLoading((old) => ({ ...old, [agent]: true }));
         try {
           const snap = await refreshSnapshot(project, agent);
-          if (!valid(snap)) throw Error("Resposta inválida do agente.");
+          if (!valid(snap)) throw Error(tr("Resposta inválida do agente."));
           set((old) => ({ ...old, [agent]: snap }));
         } catch (e) {
           set((old) => ({
             ...old,
-            [agent]: { at: Date.now() / 1000, entries: [], error: String(e) },
+            [agent]: {
+              at: Date.now() / 1000,
+              entries: [],
+              error: trm(String(e)),
+            },
           }));
         } finally {
           setLoading((old) => ({ ...old, [agent]: false }));
@@ -193,18 +202,17 @@ export function suspendedFor(c: Connections, server: number) {
 
 function hint(agent: AgentId, e: Native) {
   if (e.status === "connected") return null;
-  if (e.status === "off") return "Desativado na configuração do agente.";
+  if (e.status === "off") return tr("Desativado na configuração do agente.");
   if (e.status === "unchecked")
-    return (
-      "O agente ainda não confia nesta pasta. Abra o projeto uma vez no " +
-      agentNames[agent] +
-      " para verificar."
+    return tr(
+      "O agente ainda não confia nesta pasta. Abra o projeto uma vez no {0} para verificar.",
+      agentNames[agent],
     );
   if (e.status === "pending")
-    return "Aprove o servidor do projeto no próprio agente.";
+    return tr("Aprove o servidor do projeto no próprio agente.");
   if (e.origin === "cloud" || e.origin === "app") return null;
   if (agent === "codex") return null;
-  return "Autorize pelo comando /mcp no Claude Code.";
+  return tr("Autorize pelo comando /mcp no Claude Code.");
 }
 
 type Way = { kind: "login" } | { kind: "page"; target: string; site: string };
@@ -250,7 +258,7 @@ function Authorize({
       }
     } catch (e) {
       setStep("idle");
-      fail(String(e));
+      fail(trm(String(e)));
     }
   }
   return (
@@ -261,7 +269,7 @@ function Authorize({
           onClick={() => void c.refresh([agent]).then(() => setStep("idle"))}
         >
           <RefreshIcon size={14} spinning={checking} />
-          {checking ? "Verificando…" : "Verificar"}
+          {checking ? tr("Verificando…") : tr("Verificar")}
         </button>
       ) : (
         <button
@@ -275,24 +283,25 @@ function Authorize({
             <LogIn size={14} aria-hidden="true" />
           )}
           {step === "waiting"
-            ? "Aguardando o navegador…"
+            ? tr("Aguardando o navegador…")
             : how.kind === "page"
-              ? "Abrir " + how.site
-              : "Autorizar"}
+              ? tr("Abrir {0}", how.site)
+              : tr("Autorizar")}
         </button>
       )}
       <small>
         {step === "waiting"
-          ? "Conclua o login no navegador. O BÓRAX confere sozinho."
+          ? tr("Conclua o login no navegador. O BÓRAX confere sozinho.")
           : step === "opened"
-            ? "Autorize " +
-              entry.label +
-              " no site e depois toque em Verificar."
+            ? tr(
+                "Autorize {0} no site e depois toque em Verificar.",
+                entry.label,
+              )
             : how.kind === "page"
-              ? "A autorização acontece em " + how.site + "."
-              : "Abre o login no navegador."}
+              ? tr("A autorização acontece em {0}.", how.site)
+              : tr("Abre o login no navegador.")}
       </small>
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{trm(error)}</p>}
     </div>
   );
 }
@@ -325,8 +334,8 @@ export function ServiceDetails({
               <p
                 data-status={e.status === "connected" ? "connected" : undefined}
               >
-                {statusLabel[e.status]}
-                {e.tools != null && ` · ${e.tools} ferramentas`}
+                {tr(statusLabel[e.status])}
+                {e.tools != null && tr(" · {0} ferramentas", e.tools)}
               </p>
               {tip && <small>{tip}</small>}
             </div>
@@ -352,17 +361,19 @@ export function Summary({
   const local = live.project === project;
   const auth = local ? live.authentication : null;
   if (auth === "pending")
-    return <p className="mcpSummary">Aguardando autorização no navegador.</p>;
+    return (
+      <p className="mcpSummary">{tr("Aguardando autorização no navegador.")}</p>
+    );
   if (auth === "failed")
     return (
       <p className="mcpSummary" data-ok="false">
-        A autenticação falhou. Tente conectar de novo.
+        {tr("A autenticação falhou. Tente conectar de novo.")}
       </p>
     );
   if (live.status !== "connected" || !local) return null;
   const access = chatAccess(live, project, link);
   return (
-    <ul className="mcpSummary" aria-label="Disponível no chat">
+    <ul className="mcpSummary" aria-label={tr("Disponível no chat")}>
       {agentIds.map((agent) => {
         const count = access?.counts?.[agent];
         const ok = !!count?.total;
@@ -370,10 +381,10 @@ export function Summary({
           <li key={agent} data-ok={String(ok)}>
             <strong>{agentNames[agent]}</strong>
             {ok
-              ? `${count!.total} ferramentas`
+              ? tr("{0} ferramentas", count!.total)
               : count
-                ? "Bloqueado"
-                : "Aguardando"}
+                ? tr("Bloqueado")
+                : tr("Aguardando")}
           </li>
         );
       })}

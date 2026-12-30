@@ -60,6 +60,9 @@ pub struct Preferences {
     /// Quais eventos viram notificação do sistema (ADR 107).
     #[serde(default, skip_serializing_if = "Notifications::is_default")]
     pub notifications: Notifications,
+    /// Idioma da interface; ausente = seguir o sistema (ADR 118).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    language: Option<crate::i18n::Language>,
     theme: Theme,
     density: Density,
     left: Panel,
@@ -137,6 +140,7 @@ impl Default for Preferences {
             hide_changes: false,
             ignore_shell_keys: false,
             notifications: Notifications::default(),
+            language: None,
             theme: Theme::System,
             density: Density::Minimal,
             left: Panel {

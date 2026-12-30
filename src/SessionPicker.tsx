@@ -1,3 +1,4 @@
+import { tr, locale } from "./i18n";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import {
   Archive,
@@ -39,13 +40,13 @@ function when(seconds?: number) {
       new Date(date.toDateString()).getTime()) /
       86_400_000,
   );
-  const time = date.toLocaleTimeString("pt-BR", {
+  const time = date.toLocaleTimeString(locale(), {
     hour: "2-digit",
     minute: "2-digit",
   });
-  if (days === 0) return "Hoje, " + time;
-  if (days === 1) return "Ontem, " + time;
-  return date.toLocaleDateString("pt-BR", {
+  if (days === 0) return tr("Hoje, {0}", time);
+  if (days === 1) return tr("Ontem, {0}", time);
+  return date.toLocaleDateString(locale(), {
     day: "numeric",
     month: "short",
     ...(date.getFullYear() === today.getFullYear() ? {} : { year: "numeric" }),
@@ -100,9 +101,12 @@ export function SessionPicker({
   );
   const groups: [string, PickerSession[]][] = (
     [
-      ["Em andamento", matches.filter((s) => !s.archived && busy(s.status))],
-      ["Recentes", matches.filter((s) => !s.archived && !busy(s.status))],
-      ["Encerradas", matches.filter((s) => s.archived)],
+      [
+        tr("Em andamento"),
+        matches.filter((s) => !s.archived && busy(s.status)),
+      ],
+      [tr("Recentes"), matches.filter((s) => !s.archived && !busy(s.status))],
+      [tr("Encerradas"), matches.filter((s) => s.archived)],
     ] as [string, PickerSession[]][]
   ).filter(([, rows]) => rows.length);
   // A primeira opção, sem pesquisa, é a conversa nova.
@@ -154,8 +158,12 @@ export function SessionPicker({
   const meta = (s: PickerSession) =>
     [
       agents[s.agent] ?? s.agent,
-      s.archived ? "Encerrada" : s.status !== "done" ? labels[s.status] : "",
-      s.queued?.length ? s.queued.length + " na fila" : "",
+      s.archived
+        ? tr("Encerrada")
+        : s.status !== "done"
+          ? labels[s.status]
+          : "",
+      s.queued?.length ? tr("{0} na fila", s.queued.length) : "",
       s.subdir ? s.subdir + "/" : "",
       when(s.started_at),
     ]
@@ -170,7 +178,7 @@ export function SessionPicker({
         type="button"
         className="pickTrigger"
         disabled={disabled}
-        aria-label="Histórico de conversas"
+        aria-label={tr("Histórico de conversas")}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-describedby={id + "-current"}
@@ -185,16 +193,18 @@ export function SessionPicker({
         <StateIcon session={current} />
         <span className="pickText" id={id + "-current"}>
           <strong className="truncate">
-            {current?.title ?? "Nova conversa"}
+            {current?.title ?? tr("Nova conversa")}
           </strong>
           <small className="truncate">
             {current
               ? meta(current)
               : sessions.length
-                ? sessions.length +
-                  (sessions.length === 1 ? " conversa" : " conversas") +
-                  " no histórico"
-                : "Nenhuma conversa ainda"}
+                ? tr(
+                    "{0}{1} no histórico",
+                    sessions.length,
+                    sessions.length === 1 ? tr(" conversa") : tr(" conversas"),
+                  )
+                : tr("Nenhuma conversa ainda")}
           </small>
         </span>
         <ChevronDown className="pickChevron" aria-hidden />
@@ -206,14 +216,14 @@ export function SessionPicker({
             <input
               ref={search}
               role="combobox"
-              aria-label="Pesquisar conversas"
+              aria-label={tr("Pesquisar conversas")}
               aria-expanded
               aria-controls={id + "-list"}
               aria-activedescendant={
                 items.length ? optionId(cursor) : undefined
               }
               aria-autocomplete="list"
-              placeholder="Pesquisar por título, agente ou pasta"
+              placeholder={tr("Pesquisar por título, agente ou pasta")}
               value={query}
               onChange={(e) => {
                 setQuery(e.target.value);
@@ -239,7 +249,7 @@ export function SessionPicker({
             className="pickList"
             id={id + "-list"}
             role="listbox"
-            aria-label="Conversas"
+            aria-label={tr("Conversas")}
           >
             {!q && (
               <div
@@ -253,8 +263,8 @@ export function SessionPicker({
               >
                 <StateIcon />
                 <span className="pickText">
-                  <strong>Nova conversa</strong>
-                  <small>Começar do zero neste projeto</small>
+                  <strong>{tr("Nova conversa")}</strong>
+                  <small>{tr("Começar do zero neste projeto")}</small>
                 </span>
                 {selected === null && (
                   <Check className="pickCheck" aria-hidden />
@@ -300,7 +310,7 @@ export function SessionPicker({
             ))}
             {q && !items.length && (
               <div className="pickEmpty" role="status">
-                Nenhuma conversa encontrada para “{query.trim()}”.
+                {tr("Nenhuma conversa encontrada para “{0}”.", query.trim())}
               </div>
             )}
           </div>

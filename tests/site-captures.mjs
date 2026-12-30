@@ -13,6 +13,7 @@ const server = await preview({
 const browser = await chromium.launch();
 try {
   const page = await browser.newPage({
+    locale: "pt-BR",
     viewport: { width: 1280, height: 800 },
     deviceScaleFactor: 1.5,
     colorScheme: "dark",

@@ -460,11 +460,11 @@ pub async fn call(
             let ask = |reads:bool| {
                 if background {return false}
                 let detail = if reads {
-                    "Permitir consultas de leitura do Jira nesta conexão até dois minutos de inatividade?".to_owned()
+                    crate::i18n::pick("Permitir consultas de leitura do Jira nesta conexão até dois minutos de inatividade?","Allow read-only Jira queries on this connection until two minutes of inactivity?").to_owned()
                 } else { format!("{}\n{}", op.key, args) };
-                let message = format!("Projeto {:?}\n{} · {}\n{detail}",s.cwd,op.agent,name);
+                let message = crate::i18n::say!("Projeto {:?}\n{} · {}\n{detail}","Project {:?}\n{} · {}\n{detail}",s.cwd,op.agent,name);
                 tauri::async_runtime::block_on(super::confirm(
-                    &app,"Autorizar operação Jira?",message,"Autorizar"
+                    &app,crate::i18n::pick("Autorizar operação Jira?","Authorize Jira operation?"),message,crate::i18n::pick("Autorizar","Authorize")
                 )).unwrap_or(false)
             };
             if background && !authorized {return Err(ASK.into())}

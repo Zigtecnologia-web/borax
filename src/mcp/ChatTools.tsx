@@ -1,3 +1,4 @@
+import { tr, trm, locale } from "../i18n";
 import type React from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
@@ -96,10 +97,10 @@ export function ChatTools({
         className="chatToolsButton"
         aria-expanded={open}
         aria-haspopup="dialog"
-        data-tip={
-          "Ferramentas desta conversa" +
-          (total ? ` · ${ready} de ${total} prontos` : "")
-        }
+        data-tip={tr(
+          "Ferramentas desta conversa{0}",
+          total ? tr(" · {0} de {1} prontos", ready, total) : "",
+        )}
         onClick={(e) => {
           // O campo de mensagem recorta o que passa da borda: o painel é
           // posicionado na janela, acima do botão.
@@ -114,43 +115,50 @@ export function ChatTools({
       >
         <Wrench size={15} aria-hidden="true" />
         <span className="srOnly">
-          Ferramentas{total ? ` · ${ready} de ${total}` : ""}
+          {tr("Ferramentas{0}", total ? tr(" · {0} de {1}", ready, total) : "")}
         </span>
         {warn && (
-          <span className="chatToolsDot" aria-label="Precisa de atenção" />
+          <span
+            className="chatToolsDot"
+            aria-label={tr("Precisa de atenção")}
+          />
         )}
       </button>
       {open && (
         <div
           className="chatToolsPanel"
           role="dialog"
-          aria-label="Ferramentas desta conversa"
+          aria-label={tr("Ferramentas desta conversa")}
           style={place}
           onKeyDown={(e) => {
             if (e.key === "Escape") setOpen(false);
           }}
         >
           <div className="chatToolsHead">
-            <strong>{agentNames[agent]} recebe nesta conversa</strong>
+            <strong>
+              {tr("{0} recebe nesta conversa", agentNames[agent])}
+            </strong>
           </div>
           {!borax.length && (
-            <p>Nenhum servidor do BÓRAX ativo neste projeto.</p>
+            <p>{tr("Nenhum servidor do BÓRAX ativo neste projeto.")}</p>
           )}
           {borax.map(({ server, count, ready, connected }) => (
             <div className="chatToolsRow" key={server.id}>
               <div>
                 <span>{server.config.name}</span>
                 <small>
-                  BÓRAX ·{" "}
-                  {!connected
-                    ? "desconectado"
-                    : ready
-                      ? `${count!.total} ferramentas`
-                      : "nenhuma ferramenta liberada"}
+                  {tr(
+                    "BÓRAX · {0}",
+                    !connected
+                      ? tr("desconectado")
+                      : ready
+                        ? tr("{0} ferramentas", count!.total)
+                        : tr("nenhuma ferramenta liberada"),
+                  )}
                 </small>
               </div>
               {ready ? (
-                <span data-status="connected">Pronto</span>
+                <span data-status="connected">{tr("Pronto")}</span>
               ) : manage ? (
                 <button
                   onClick={() => {
@@ -158,7 +166,7 @@ export function ChatTools({
                     manage();
                   }}
                 >
-                  {connected ? "Liberar" : "Conectar"}
+                  {connected ? tr("Liberar") : tr("Conectar")}
                 </button>
               ) : null}
             </div>
@@ -168,34 +176,43 @@ export function ChatTools({
               <div>
                 <span>{e.label}</span>
                 <small>
-                  {originLabel(agent, e.origin)} · conexão do agente
-                  {e.tools != null ? ` · ${e.tools} ferramentas` : ""}
+                  {tr(
+                    "{0} · conexão do agente{1}",
+                    originLabel(agent, e.origin),
+                    e.tools != null ? tr(" · {0} ferramentas", e.tools) : "",
+                  )}
                 </small>
               </div>
               <span
                 data-status={e.status === "connected" ? "connected" : undefined}
               >
-                {statusLabel[e.status]}
+                {tr(statusLabel[e.status])}
               </span>
             </div>
           ))}
           {held.length > 0 && (
             <p className="chatToolsNote">
-              {held.map((e) => e.label).join(", ")}{" "}
-              {held.length > 1 ? "ficam suspensos" : "fica suspenso"} nesta
-              conversa porque {held.length > 1 ? "repetem" : "repete"} um
-              serviço do BÓRAX.
+              {tr(
+                "{0} {1} nesta conversa porque {2} um serviço do BÓRAX.",
+                held.map((e) => e.label).join(", "),
+                held.length > 1 ? tr("ficam suspensos") : tr("fica suspenso"),
+                held.length > 1 ? tr("repetem") : tr("repete"),
+              )}
             </p>
           )}
           <div className="chatToolsFoot">
             {snap?.at ? (
               <small>
-                {hidden > 0 ? `${hidden} sem autorização ocultos · ` : ""}
-                Agente consultado às{" "}
-                {new Date(snap.at * 1000).toLocaleTimeString("pt-BR", {
-                  hour: "2-digit",
-                  minute: "2-digit",
-                })}
+                {tr(
+                  "{0}Agente consultado às {1}",
+                  hidden > 0
+                    ? tr("{0} sem autorização ocultos · ", hidden)
+                    : "",
+                  new Date(snap.at * 1000).toLocaleTimeString(locale(), {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  }),
+                )}
               </small>
             ) : (
               <button
@@ -203,8 +220,8 @@ export function ChatTools({
                 onClick={() => void c.refresh([agent])}
               >
                 {c.loading[agent]
-                  ? "Consultando…"
-                  : "Ver conexões do " + agentNames[agent]}
+                  ? tr("Consultando…")
+                  : tr("Ver conexões do {0}", agentNames[agent])}
               </button>
             )}
             {manage && (
@@ -215,11 +232,11 @@ export function ChatTools({
                   manage();
                 }}
               >
-                Gerenciar conexões
+                {tr("Gerenciar conexões")}
               </button>
             )}
           </div>
-          {snap?.error && <p role="alert">{snap.error}</p>}
+          {snap?.error && <p role="alert">{trm(snap.error)}</p>}
         </div>
       )}
     </div>

@@ -1,3 +1,4 @@
+import { tr, trm } from "../i18n";
 import { MediaDialog } from "./MediaDialog";
 import { drawDevice, frameSize } from "./media";
 import { metrics, type Settings } from "./registry";
@@ -20,7 +21,7 @@ function capture(
   const canvas = document.createElement("canvas");
   const context = canvas.getContext("2d", { alpha: false });
   if (!context || !image.naturalWidth || !image.naturalHeight)
-    throw new Error("Aguarde a imagem do aparelho e tente novamente.");
+    throw new Error(tr("Aguarde a imagem do aparelho e tente novamente."));
   const dimensions = frame
     ? frameSize(frame.current)
     : { width: image.naturalWidth, height: image.naturalHeight };
@@ -58,7 +59,7 @@ function capture(
   };
   draw();
   if (!canvas.captureStream || typeof MediaRecorder === "undefined")
-    throw new Error("Gravação de vídeo indisponível neste navegador.");
+    throw new Error(tr("Gravação de vídeo indisponível neste navegador."));
   const stream = canvas.captureStream(FPS);
   const release = () => stream.getTracks().forEach((track) => track.stop());
   const chunks: Blob[] = [];
@@ -93,7 +94,7 @@ function capture(
     recorder.start(1000);
   } catch {
     release();
-    throw new Error("Este navegador não conseguiu iniciar a gravação MP4.");
+    throw new Error(tr("Este navegador não conseguiu iniciar a gravação MP4."));
   }
   const started = performance.now();
   let elapsed = 0;
@@ -144,14 +145,14 @@ export function Recording({
     stop.current = null;
     setState("saving");
     try {
-      if (!video) throw new Error("Não foi possível gerar o vídeo.");
+      if (!video) throw new Error(tr("Não foi possível gerar o vídeo."));
       const saved = await invoke<boolean>(
         "lab_save_video",
         accelerate(await video.arrayBuffer(), speed),
       );
-      notice(saved ? "Vídeo salvo." : "Gravação descartada.");
+      notice(saved ? tr("Vídeo salvo.") : tr("Gravação descartada."));
     } catch (error) {
-      notice(String(error));
+      notice(trm(String(error)));
     } finally {
       setState("idle");
     }
@@ -170,7 +171,7 @@ export function Recording({
       tick(0);
       setState("recording");
     } catch (error) {
-      notice(String(error));
+      notice(trm(String(error)));
     }
   }
 
@@ -182,10 +183,10 @@ export function Recording({
         disabled={state === "saving" || (!recording && (!session || !ready))}
         aria-label={
           recording
-            ? "Parar gravação"
+            ? tr("Parar gravação")
             : state === "saving"
-              ? "Salvando vídeo"
-              : "Gravar tela"
+              ? tr("Salvando vídeo")
+              : tr("Gravar tela")
         }
         aria-pressed={recording}
         onClick={() => (recording ? stop.current?.() : setOpen(true))}

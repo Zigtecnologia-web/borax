@@ -276,7 +276,7 @@ function mock(theme) {
 async function scenario(engine, theme, width) {
   const browser = await engine.launch();
   try {
-    const page = await browser.newPage({ viewport: { width, height: 900 } });
+    const page = await browser.newPage({ locale: "pt-BR", viewport: { width, height: 900 } });
     page.setDefaultTimeout(6000);
     const errors = [];
     page.on("pageerror", (e) => errors.push(String(e)));

@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import { CloseButton } from "./CloseButton";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -104,30 +105,30 @@ export default function DiagramViewer({
       className="diagramViewer"
       role="dialog"
       aria-modal="true"
-      aria-label="Diagrama ampliado"
+      aria-label={tr("Diagrama ampliado")}
     >
       <div className="diagramViewerBar">
         <span>{Math.round(view.zoom * 100)}%</span>
         <button
           type="button"
-          aria-label="Diminuir"
-          title="Diminuir (−)"
+          aria-label={tr("Diminuir")}
+          title={tr("Diminuir (−)")}
           onClick={() => zoomAt(0.8)}
         >
           <Minus />
         </button>
         <button
           type="button"
-          aria-label="Aumentar"
-          title="Aumentar (+)"
+          aria-label={tr("Aumentar")}
+          title={tr("Aumentar (+)")}
           onClick={() => zoomAt(1.25)}
         >
           <Plus />
         </button>
         <button
           type="button"
-          aria-label="Ajustar à janela"
-          title="Ajustar à janela (0)"
+          aria-label={tr("Ajustar à janela")}
+          title={tr("Ajustar à janela (0)")}
           onClick={fit}
         >
           <Maximize />
@@ -135,7 +136,7 @@ export default function DiagramViewer({
         <CloseButton
           ref={closeButton}
           className=""
-          hint="Fechar (Esc)"
+          hint={tr("Fechar (Esc)")}
           onClick={onClose}
         />
       </div>

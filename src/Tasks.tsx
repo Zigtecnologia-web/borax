@@ -1,3 +1,4 @@
+import { language, locale, tr, trm } from "./i18n";
 import { RefreshIcon } from "./RefreshIcon";
 import { CloseButton } from "./CloseButton";
 import { JiraOwner } from "./JiraOwner";
@@ -183,25 +184,30 @@ function saveView(project: number, view: View) {
   }
 }
 function syncText(count: number, skipped: string[], at = new Date()) {
-  const time = at.toLocaleTimeString("pt-BR", {
+  const time = at.toLocaleTimeString(locale(), {
     hour: "2-digit",
     minute: "2-digit",
   });
-  const head = count + " em aberto no Jira · atualizado às " + time;
+  const head = tr("{0} em aberto no Jira · atualizado às {1}", count, time);
   if (!skipped.length) return head;
   const shown = skipped.slice(0, 3).join(", ");
   return (
     head +
     " · " +
-    (skipped.length === 1 ? "1 ignorada" : skipped.length + " ignoradas") +
+    (skipped.length === 1
+      ? tr("1 ignorada")
+      : tr("{0} ignoradas", skipped.length)) +
     " (" +
     shown +
     (skipped.length > 3 ? "…" : "") +
     ")"
   );
 }
-const short = (day: string) =>
-  day ? day.split("-").reverse().slice(0, 2).join("/") : "Sem data";
+const short = (day: string) => {
+  if (!day) return tr("Sem data");
+  const [, month, date] = day.split("-");
+  return language() === "en" ? `${month}/${date}` : `${date}/${month}`;
+};
 export function taskPrompt(b: Body) {
   return workPrompt(b, "execute");
 }
@@ -253,9 +259,9 @@ function Editor({
         });
       }}
     >
-      <h2>{data.title ? "Editar tarefa" : "Nova tarefa"}</h2>
+      <h2>{data.title ? tr("Editar tarefa") : tr("Nova tarefa")}</h2>
       <label>
-        Título
+        {tr("Título")}
         <input
           autoFocus
           required
@@ -265,7 +271,7 @@ function Editor({
         />
       </label>
       <label>
-        Descrição
+        {tr("Descrição")}
         <textarea
           rows={4}
           readOnly={!!b.jira}
@@ -276,7 +282,7 @@ function Editor({
       <div className="taskFlex">
         {(["planned", "due"] as const).map((k) => (
           <label key={k}>
-            {k === "planned" ? "Planejada para" : "Prazo"}
+            {k === "planned" ? tr("Planejada para") : tr("Prazo")}
             <input
               type="date"
               readOnly={k === "due" && !!b.jira}
@@ -287,7 +293,7 @@ function Editor({
         ))}
       </div>
       <label>
-        Checklist · um item por linha
+        {tr("Checklist · um item por linha")}
         <textarea
           rows={4}
           value={lines}
@@ -296,7 +302,7 @@ function Editor({
       </label>
       <button className="taskPrimary" disabled={busy || !b.title.trim()}>
         <Check />
-        Salvar tarefa
+        {tr("Salvar tarefa")}
       </button>
     </form>
   );
@@ -372,7 +378,7 @@ export function Tasks({
       bind(saved ?? null);
       if (!saved) return;
       spinning(true);
-      status("Atualizando Jira…");
+      status(tr("Atualizando Jira…"));
       const result = await syncJira(id, undefined, background);
       if (!live()) return;
       disconnected.current = false;
@@ -403,7 +409,7 @@ export function Tasks({
         update(links);
       }
     } catch (e) {
-      if (seq === revision.current) fail(String(e));
+      if (seq === revision.current) fail(trm(String(e)));
     }
   }
   useEffect(() => {
@@ -621,7 +627,7 @@ export function Tasks({
       }
       close();
     } catch (e) {
-      fail(String(e));
+      fail(trm(String(e)));
     } finally {
       lock(false);
     }
@@ -663,9 +669,9 @@ export function Tasks({
     return (
       <div className="taskDetail">
         <div className="taskFlex">
-          <strong>Detalhes</strong>
+          <strong>{tr("Detalhes")}</strong>
           <button
-            aria-label="Editar tarefa"
+            aria-label={tr("Editar tarefa")}
             onClick={() => {
               editing.current = t;
               view("edit");
@@ -674,11 +680,11 @@ export function Tasks({
             <Pencil />
           </button>
         </div>
-        <small>{j ? j.key + " · " + j.status : "Tarefa local"}</small>
+        <small>{j ? j.key + " · " + j.status : tr("Tarefa local")}</small>
         <h3>{b.title}</h3>
         {j && (
           <small className="jiraOwner">
-            {j.kind || "Demanda"} <JiraOwner jira={j} />
+            {j.kind || tr("Demanda")} <JiraOwner jira={j} />
           </small>
         )}
         {parent && (
@@ -688,11 +694,9 @@ export function Tasks({
         )}
         {j && total > 0 && (
           <div className="jiraTree">
-            <h4>
-              Subtarefas · {done}/{total}
-            </h4>
+            <h4>{tr("Subtarefas · {0}/{1}", done, total)}</h4>
             <progress
-              aria-label="Subtarefas concluídas"
+              aria-label={tr("Subtarefas concluídas")}
               value={done}
               max={total}
             />
@@ -708,7 +712,9 @@ export function Tasks({
               </button>
             ))}
             {total > children.length && (
-              <small>{total - children.length} sem detalhes disponíveis</small>
+              <small>
+                {tr("{0} sem detalhes disponíveis", total - children.length)}
+              </small>
             )}
           </div>
         )}
@@ -720,7 +726,7 @@ export function Tasks({
               view("jira");
             }}
           >
-            Consultar e publicar <ArrowRight />
+            {tr("Consultar e publicar")} <ArrowRight />
           </button>
         )}
         {b.notes.trim() && (
@@ -730,17 +736,20 @@ export function Tasks({
         )}
         <div className="taskDates">
           <CalendarDays />
-          Planejada <b>{short(b.planned)}</b>
+          {tr("Planejada")} <b>{short(b.planned)}</b>
         </div>
         <div className="taskDates">
           <CalendarDays />
-          Prazo <b>{short(b.due)}</b>
+          {tr("Prazo")} <b>{short(b.due)}</b>
         </div>
         {b.steps.length > 0 && (
           <>
             <h4>
-              Checklist local · {b.steps.filter((x) => x.done).length}/
-              {b.steps.length}
+              {tr(
+                "Checklist local · {0}/{1}",
+                b.steps.filter((x) => x.done).length,
+                b.steps.length,
+              )}
             </h4>
             {b.steps.map((step, i) => (
               <label key={i}>
@@ -767,9 +776,12 @@ export function Tasks({
         )}
         {j && (
           <>
-            <h4>Última leitura do Jira</h4>
+            <h4>{tr("Última leitura do Jira")}</h4>
             <small>
-              Sincronizada em {new Date(j.synced).toLocaleString("pt-BR")}
+              {tr(
+                "Sincronizada em {0}",
+                new Date(j.synced).toLocaleString(locale()),
+              )}
             </small>
           </>
         )}
@@ -788,7 +800,7 @@ export function Tasks({
     <div className="taskPage">
       <div className="taskFlex taskTop">
         <div>
-          <h1>Tarefas</h1>
+          <h1>{tr("Tarefas")}</h1>
           <span>{project.name}</span>
         </div>
         {available && (
@@ -798,20 +810,20 @@ export function Tasks({
             onClick={() => view("import")}
           >
             <Logo names={["Jira"]} size={16} />
-            Jira
+            {"Jira"}
           </button>
         )}
         <button className="taskPrimary" onClick={() => view("new")}>
           <Plus />
-          Nova tarefa
+          {tr("Nova tarefa")}
         </button>
       </div>
       {binding && (
         <div className="jiraBinding">
           <span>
-            <b>Jira · {binding.name}</b> · {binding.code}
+            <b>{tr("Jira · {0}", binding.name)}</b> · {binding.code}
           </span>
-          <span role="status">{syncStatus}</span>
+          <span role="status">{trm(syncStatus)}</span>
           {syncStatus.includes("Reconecte") && (
             <button
               disabled={syncing}
@@ -822,19 +834,19 @@ export function Tasks({
                     project: id,
                   });
                 } catch (e) {
-                  fail(String(e));
+                  fail(trm(String(e)));
                 }
               }}
             >
-              Reconectar Jira
+              {tr("Reconectar Jira")}
             </button>
           )}
           <button disabled={syncing} onClick={() => view("import")}>
-            Trocar
+            {tr("Trocar")}
           </button>
           <button
             disabled={syncing}
-            title="Manter tarefas salvas e parar a sincronização"
+            title={tr("Manter tarefas salvas e parar a sincronização")}
             onClick={async () => {
               try {
                 await invoke("jira_unlink", { project: id });
@@ -843,11 +855,11 @@ export function Tasks({
                 status("");
                 disconnected.current = false;
               } catch (e) {
-                fail(String(e));
+                fail(trm(String(e)));
               }
             }}
           >
-            Desvincular
+            {tr("Desvincular")}
           </button>
         </div>
       )}
@@ -864,7 +876,7 @@ export function Tasks({
       <div className="taskTabs">
         {["Ativas", "Concluídas", "Todas"].map((f) => (
           <button key={f} aria-pressed={filter === f} onClick={() => show(f)}>
-            {f}
+            {tr(f)}
             {!remoteMode && (
               <>
                 {" "}
@@ -885,8 +897,8 @@ export function Tasks({
         <label>
           <Search />
           <input
-            aria-label="Buscar tarefas"
-            placeholder="Buscar tarefas"
+            aria-label={tr("Buscar tarefas")}
+            placeholder={tr("Buscar tarefas")}
             value={search}
             onChange={(e) => find(e.target.value)}
           />
@@ -898,17 +910,17 @@ export function Tasks({
           counts={!remoteMode}
         />
         <select
-          aria-label="Tipo"
+          aria-label={tr("Tipo")}
           value={kind}
           onChange={(e) => {
             pickKind(e.target.value as Kind);
             pickRemote(undefined);
           }}
         >
-          <option value="">Tipos</option>
+          <option value="">{tr("Tipos")}</option>
           {kinds.map((k) => (
             <option key={k.value} value={k.value}>
-              {k.label}
+              {tr(k.label)}
             </option>
           ))}
         </select>
@@ -923,27 +935,27 @@ export function Tasks({
           />
         )}
         <select
-          aria-label="Origem"
+          aria-label={tr("Origem")}
           value={source}
           disabled={remoteMode}
           onChange={(e) => scope(e.target.value)}
         >
-          <option value="Todas">Origens</option>
-          <option>Local</option>
-          <option>Jira</option>
+          <option value="Todas">{tr("Origens")}</option>
+          <option value="Local">{tr("Local")}</option>
+          <option value="Jira">Jira</option>
         </select>
         <select
-          aria-label="Filtrar agente"
+          aria-label={tr("Filtrar agente")}
           value={owner}
           disabled={remoteMode}
           onChange={(e) => assign(e.target.value)}
         >
-          <option>Agentes</option>
-          <option>Claude</option>
-          <option>Codex</option>
+          <option value="Agentes">{tr("Agentes")}</option>
+          <option value="Claude">Claude</option>
+          <option value="Codex">Codex</option>
         </select>
         <button
-          title="Atualizar lista"
+          title={tr("Atualizar lista")}
           disabled={syncing}
           onClick={() => {
             fail("");
@@ -957,13 +969,13 @@ export function Tasks({
           <RefreshIcon spinning={syncing} />
         </button>
       </div>
-      {error && !modal && <p role="alert">{error}</p>}
+      {error && !modal && <p role="alert">{trm(error)}</p>}
       {remoteMode && (
         <RemoteRows
           title={
             who === "all"
-              ? "Todas do projeto"
-              : (mates.find((m) => m.id === who)?.name ?? "Demandas")
+              ? tr("Todas do projeto")
+              : (mates.find((m) => m.id === who)?.name ?? tr("Demandas"))
           }
           remote={remoteList}
           selected={remoteSel?.jira?.issue}
@@ -978,12 +990,12 @@ export function Tasks({
           <ListChecks />
           <h3>
             {tasks.length
-              ? "Nenhum resultado"
-              : "Organize o trabalho deste projeto"}
+              ? tr("Nenhum resultado")
+              : tr("Organize o trabalho deste projeto")}
           </h3>
           {tasks.length
-            ? "Ajuste a busca ou os filtros."
-            : "Crie uma tarefa ou importe uma demanda do Jira."}
+            ? tr("Ajuste a busca ou os filtros.")
+            : tr("Crie uma tarefa ou importe uma demanda do Jira.")}
         </div>
       )}
       {rows.map(
@@ -992,7 +1004,7 @@ export function Tasks({
           items.length > 0 && (
             <div key={i} className="taskGroup">
               <h2>
-                {groups[i]} <span>{items.length}</span>
+                {tr(groups[i])} <span>{items.length}</span>
               </h2>
               {items.map((t) => {
                 const b = t.body,
@@ -1006,7 +1018,7 @@ export function Tasks({
                     {b.jira ? (
                       <span
                         className="jiraSign"
-                        aria-label={b.jira.subtask ? "Subtarefa" : "Jira"}
+                        aria-label={b.jira.subtask ? tr("Subtarefa") : "Jira"}
                       >
                         {b.jira.subtask ? "↳" : "◆"}
                       </span>
@@ -1015,9 +1027,9 @@ export function Tasks({
                         className="taskCheck"
                         disabled={busy}
                         aria-label={
-                          (b.done ? "Reabrir " : "Concluir ") + b.title
+                          (b.done ? tr("Reabrir ") : tr("Concluir ")) + b.title
                         }
-                        title={b.done ? "Reabrir" : "Concluir"}
+                        title={b.done ? tr("Reabrir") : tr("Concluir")}
                         onClick={() => void commit({ ...b, done: !b.done }, t)}
                       >
                         {b.done && <Check />}
@@ -1033,14 +1045,14 @@ export function Tasks({
                       <span>
                         <strong>{b.title}</strong>
                         <small className="taskMeta">
-                          {b.jira?.key ?? "Local"}
+                          {b.jira?.key ?? tr("Local")}
                           {b.jira?.parent ? " · " + b.jira.parent : ""}
                           {b.jira?.children?.length
                             ? " · " +
                               b.jira.children.length +
                               (b.jira.children.length === 1
-                                ? " subtarefa"
-                                : " subtarefas")
+                                ? tr(" subtarefa")
+                                : tr(" subtarefas"))
                             : ""}
                           {s && (
                             <span className="taskAgent">
@@ -1050,10 +1062,10 @@ export function Tasks({
                                   {s.status === "done" ? (
                                     <>
                                       <Check aria-hidden="true" />
-                                      Aguardando revisão
+                                      {tr("Aguardando revisão")}
                                     </>
                                   ) : (
-                                    states[s.status]
+                                    tr(states[s.status])
                                   )}
                                 </em>
                               )}
@@ -1073,7 +1085,7 @@ export function Tasks({
                       {b.jira ? (
                         <small className="jiraState">{b.jira.status}</small>
                       ) : s ? (
-                        <em data-state={s.status}>{states[s.status]}</em>
+                        <em data-state={s.status}>{tr(states[s.status])}</em>
                       ) : (
                         <small>{short(b.planned || b.due)}</small>
                       )}
@@ -1081,8 +1093,8 @@ export function Tasks({
                     {b.jira && !b.jira.subtask && (
                       <button
                         className="taskAsk"
-                        aria-label={"Pedir parecer sobre " + b.title}
-                        title="Pedir parecer na conversa"
+                        aria-label={tr("Pedir parecer sobre {0}", b.title)}
+                        title={tr("Pedir parecer na conversa")}
                         onClick={() =>
                           open({
                             session: null,
@@ -1112,12 +1124,12 @@ export function Tasks({
             remoteSel ? (
               remoteDetail(remoteSel)
             ) : (
-              <div className="taskDetail">Selecione uma demanda</div>
+              <div className="taskDetail">{tr("Selecione uma demanda")}</div>
             )
           ) : current ? (
             details(current)
           ) : (
-            <div className="taskDetail">Selecione uma tarefa</div>
+            <div className="taskDetail">{tr("Selecione uma tarefa")}</div>
           ),
           panel,
         )}
@@ -1141,8 +1153,10 @@ export function Tasks({
                   skipped.length
                     ? syncText(count, skipped)
                     : count
-                      ? count + " em aberto no Jira"
-                      : "Projeto vinculado · Nenhuma tarefa aberta atribuída a você ou relatada por você.",
+                      ? tr("{0} em aberto no Jira", count)
+                      : tr(
+                          "Projeto vinculado · Nenhuma tarefa aberta atribuída a você ou relatada por você.",
+                        ),
                 );
                 pickKind("");
                 changeStatuses([]);
@@ -1181,7 +1195,7 @@ export function Tasks({
               busy={busy}
             />
           )}
-          {error && <p role="alert">{error}</p>}
+          {error && <p role="alert">{trm(error)}</p>}
         </Modal>
       )}
     </div>

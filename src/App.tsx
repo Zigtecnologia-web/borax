@@ -1,3 +1,4 @@
+import { tr, trm, useLanguage } from "./i18n";
 import { CloseButton } from "./CloseButton";
 import { version } from "../package.json";
 import { UpdateControl } from "./UpdateControl";
@@ -28,6 +29,7 @@ import { listen } from "@tauri-apps/api/event";
 import { useState, type CSSProperties } from "react";
 import {
   House,
+  Languages,
   FolderClosed,
   MessagesSquare,
   Bot,
@@ -130,7 +132,7 @@ function Context({
   const [, Icon, title, subtitle] = contexts[index];
   return (
     <aside className="context">
-      <header>Contexto</header>
+      <header>{tr("Contexto")}</header>
       <div className="tabs">
         {contexts.map(([label], i) =>
           i === 1 && hideChanges ? null : (
@@ -139,7 +141,7 @@ function Context({
               aria-pressed={i === index}
               onClick={() => select(i)}
             >
-              {label}
+              {tr(label)}
             </button>
           ),
         )}
@@ -153,8 +155,8 @@ function Context({
       ) : (
         <div className="empty">
           <Icon size={32} strokeWidth={1.35} />
-          <strong>{title}</strong>
-          <p>{subtitle}</p>
+          <strong>{tr(title)}</strong>
+          <p>{tr(subtitle)}</p>
         </div>
       )}
     </aside>
@@ -175,7 +177,7 @@ function Resize({
   return (
     <div
       role="separator"
-      aria-label={side === "left" ? "Navegação" : "Contexto"}
+      aria-label={side === "left" ? tr("Navegação") : tr("Contexto")}
       aria-orientation="vertical"
       aria-valuenow={panel.width}
       aria-valuemin={190}
@@ -208,15 +210,15 @@ function Appearance({
 }) {
   return (
     <>
-      <h1>Configurações</h1>
-      <p>Personalize a aparência do BÓRAX.</p>
-      <h2>Tema</h2>
+      <h1>{tr("Configurações")}</h1>
+      <p>{tr("Personalize a aparência do BÓRAX.")}</p>
+      <h2>{tr("Tema")}</h2>
       <div className="choices">
         {(
           [
-            ["system", "Sistema", Monitor],
-            ["light", "Claro", Sun],
-            ["dark", "Escuro", Moon],
+            ["system", tr("Sistema"), Monitor],
+            ["light", tr("Claro"), Sun],
+            ["dark", tr("Escuro"), Moon],
           ] as const
         ).map(([key, label, Icon]) => (
           <button
@@ -229,33 +231,61 @@ function Appearance({
           </button>
         ))}
       </div>
-      <h2>Contexto</h2>
+      <h2>{tr("Idioma")}</h2>
+      <p>
+        {tr(
+          "Automático segue o idioma do sistema. Conversas, tarefas e respostas dos agentes não são traduzidas.",
+        )}
+      </p>
+      <div className="choices" role="group" aria-label={tr("Idioma")}>
+        {(
+          [
+            [undefined, tr("Automático"), undefined],
+            ["pt", "Português", "pt-BR"],
+            ["en", "English", "en"],
+          ] as const
+        ).map(([value, label, lang]) => (
+          <button
+            key={label}
+            lang={lang}
+            aria-pressed={prefs.language === value}
+            onClick={() => update({ language: value })}
+          >
+            <Languages />
+            {label}
+          </button>
+        ))}
+      </div>
+      <h2>{tr("Contexto")}</h2>
       <SettingsSwitch
-        label="Mostrar Alterações"
-        detail="Exibe a aba no painel lateral e o atalho no chat. O histórico continua sendo registrado localmente."
+        label={tr("Mostrar Alterações")}
+        detail={tr(
+          "Exibe a aba no painel lateral e o atalho no chat. O histórico continua sendo registrado localmente.",
+        )}
         on={!prefs.hideChanges}
         change={(visible) => update({ hideChanges: !visible })}
       />
-      <h2>Mascote</h2>
+      <h2>{tr("Mascote")}</h2>
       <SettingsSwitch
-        label="Mostrar o Bori no Início e no chat"
+        label={tr("Mostrar o Bori no Início e no chat")}
         on={!prefs.hideBori}
         change={(visible) => update({ hideBori: !visible })}
       />
-      <h2>Notificações</h2>
+      <h2>{tr("Notificações")}</h2>
       <p>
-        Avisos do sistema quando o BÓRAX está em segundo plano. Mostram só o
-        nome da conversa; clicar volta para ela.
+        {tr(
+          "Avisos do sistema quando o BÓRAX está em segundo plano. Mostram só o nome da conversa; clicar volta para ela.",
+        )}
       </p>
       {(
         [
           [
             "approvals",
-            "Aprovações e perguntas",
-            "Também conta os pedidos no ícone do app.",
+            tr("Aprovações e perguntas"),
+            tr("Também conta os pedidos no ícone do app."),
           ],
-          ["done", "Respostas concluídas", undefined],
-          ["failed", "Falhas na execução", undefined],
+          ["done", tr("Respostas concluídas"), undefined],
+          ["failed", tr("Falhas na execução"), undefined],
         ] as const
       ).map(([key, label, detail]) => (
         <SettingsSwitch
@@ -268,10 +298,12 @@ function Appearance({
           }
         />
       ))}
-      <h2>Agentes</h2>
+      <h2>{tr("Agentes")}</h2>
       <SettingsSwitch
-        label="Usar chaves de API exportadas no shell"
-        detail="Repassa ANTHROPIC_API_KEY e OPENAI_API_KEY do seu perfil aos agentes, só em memória. O BÓRAX não grava nem exibe as chaves."
+        label={tr("Usar chaves de API exportadas no shell")}
+        detail={tr(
+          "Repassa ANTHROPIC_API_KEY e OPENAI_API_KEY do seu perfil aos agentes, só em memória. O BÓRAX não grava nem exibe as chaves.",
+        )}
         on={!prefs.ignoreShellKeys}
         change={(enabled) => {
           update({ ignoreShellKeys: !enabled });
@@ -297,6 +329,7 @@ function IconButton({
   );
 }
 export function App() {
+  useLanguage();
   const { prefs, update, error } = usePreferences();
 
   const voice = useVoice(!!prefs);
@@ -397,7 +430,7 @@ export function App() {
     return (
       <div className="opening" role="status">
         <img src={mark} width="32" alt="" />
-        {error || "Abrindo BÓRAX…"}
+        {error || tr("Abrindo BÓRAX…")}
       </div>
     );
   const { left, right } = prefs;
@@ -406,10 +439,10 @@ export function App() {
     : {};
   function agentDotTitle() {
     return agentDot === "missing"
-      ? "Nenhum agente pronto"
+      ? tr("Nenhum agente pronto")
       : agentDot === "checking"
-        ? "Verificando agentes"
-        : "Agente pronto";
+        ? tr("Verificando agentes")
+        : tr("Agente pronto");
   }
   // Menu recolhido: só os ícones, com o nome na dica (ADR 106).
   function railItem(label: Page) {
@@ -417,7 +450,7 @@ export function App() {
     return (
       <button
         key={label}
-        aria-label={label}
+        aria-label={tr(label)}
         aria-current={label === page ? "page" : undefined}
         onClick={() => navigate(label)}
       >
@@ -437,7 +470,7 @@ export function App() {
           onClick={() => navigate(label)}
         >
           <Icon />
-          {label}
+          {tr(label)}
           {label === "Agentes" && (
             <span
               className="agentDot"
@@ -460,7 +493,7 @@ export function App() {
       <ReadingActionsContext.Provider value={readingActions}>
         <PageChecker />
         {!left.visible && (
-          <aside className="sidebar rail" aria-label="Navegação">
+          <aside className="sidebar rail" aria-label={tr("Navegação")}>
             <header>
               <img src={mark} width="24" alt="BÓRAX" />
             </header>
@@ -468,7 +501,7 @@ export function App() {
               <div className="navScroll">
                 {railItem("Início")}
                 {groups.map(({ id, title, items }) => (
-                  <div key={id} role="group" aria-label={title}>
+                  <div key={id} role="group" aria-label={tr(title)}>
                     {items.map(railItem)}
                   </div>
                 ))}
@@ -481,7 +514,7 @@ export function App() {
           <aside className="sidebar">
             <header>
               <img src={mark} width="29" alt="" />
-              BÓRAX
+              {"BÓRAX"}
             </header>
             <nav>
               <div className="navScroll">
@@ -501,7 +534,7 @@ export function App() {
                           })
                         }
                       >
-                        {title}
+                        {tr(title)}
                         <ChevronRight aria-hidden="true" />
                       </button>
                       <div id={"nav-" + id} hidden={closed}>
@@ -524,12 +557,14 @@ export function App() {
           <header>
             <IconButton
               icon={PanelLeft}
-              label={left.visible ? "Ocultar navegação" : "Mostrar navegação"}
+              label={
+                left.visible ? tr("Ocultar navegação") : tr("Mostrar navegação")
+              }
               click={() =>
                 update({ left: { ...left, visible: !left.visible } })
               }
             />
-            {page}
+            {tr(page)}
             <UpdateControl />
             <VoiceControl
               voice={voice}
@@ -537,21 +572,23 @@ export function App() {
             />
             <IconButton
               icon={PanelRight}
-              label={right.visible ? "Ocultar contexto" : "Mostrar contexto"}
+              label={
+                right.visible ? tr("Ocultar contexto") : tr("Mostrar contexto")
+              }
               click={() =>
                 update({ right: { ...right, visible: !right.visible } })
               }
             />
           </header>
-          {error && <div role="alert">{error}</div>}
+          {error && <div role="alert">{trm(error)}</div>}
           {ws.error && (
             <div role="alert" className="actions">
               {ws.error}
-              <CloseButton label="Fechar aviso" onClick={ws.dismiss} />
+              <CloseButton label={tr("Fechar aviso")} onClick={ws.dismiss} />
             </div>
           )}
           {opened && (
-            <Suspense fallback={<p>Abrindo terminal…</p>}>
+            <Suspense fallback={<p>{tr("Abrindo terminal…")}</p>}>
               <TerminalPanel
                 current={ws.current}
                 showProjects={() => navigate("Projetos")}
@@ -679,10 +716,11 @@ export function App() {
                           {!prefs.hideBori && <Bori pose="welcome" />}
                         </div>
                         {startupWarning && <p role="alert">{startupWarning}</p>}
-                        <h1>Seja bem-vindo ao BÓRAX</h1>
+                        <h1>{tr("Seja bem-vindo ao BÓRAX")}</h1>
                         <p>
-                          Seu espaço para organizar projetos e conversas com
-                          agentes de programação.
+                          {tr(
+                            "Seu espaço para organizar projetos e conversas com agentes de programação.",
+                          )}
                         </p>
                         {setupOpen && (
                           <AgentSetup
@@ -723,7 +761,7 @@ export function App() {
                             className="action"
                             onClick={() => navigate("MCP Plugins")}
                           >
-                            MCP Servers · {ws.current.name}
+                            {tr("MCP Servers · {0}", ws.current.name)}
                           </button>
                         )}
                       </>
@@ -768,8 +806,8 @@ export function App() {
           </div>
         )}
         <footer>
-          <i className="statusMark" aria-hidden="true" /> Ambiente local{" "}
-          <span>BÓRAX · v{version}</span>
+          <i className="statusMark" aria-hidden="true" /> {tr("Ambiente local")}{" "}
+          <span>{tr("BÓRAX · v{0}", version)}</span>
         </footer>
       </ReadingActionsContext.Provider>
     </div>

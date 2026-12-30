@@ -1,3 +1,4 @@
+import { tr, trm } from "./i18n";
 import { RefreshIcon } from "./RefreshIcon";
 import { CloseButton } from "./CloseButton";
 import { invoke } from "@tauri-apps/api/core";
@@ -48,7 +49,7 @@ function useResource<T>(
             set(result);
           })
           .catch((err) => {
-            if (live) fail(String(err));
+            if (live) fail(trm(String(err)));
           });
       },
       query ? 260 : 0,
@@ -83,8 +84,8 @@ function Tree(props: TreeProps) {
   }, [loaded, path]);
   const [expanded, expand] = useState<string[]>([]);
   const [count, more] = useState(100);
-  if (error) return <small role="alert">{error}</small>;
-  if (!data) return <small>Carregando…</small>;
+  if (error) return <small role="alert">{trm(error)}</small>;
+  if (!data) return <small>{tr("Carregando…")}</small>;
   return (
     <>
       {data.items.slice(0, count).map((item) => {
@@ -128,15 +129,17 @@ function Tree(props: TreeProps) {
         );
       })}
       {data.items.length === 0 && (
-        <small>{query ? "Nenhum resultado." : "Pasta vazia."}</small>
+        <small>{query ? tr("Nenhum resultado.") : tr("Pasta vazia.")}</small>
       )}
       {count < data.items.length && (
         <button className="action" onClick={() => more(count + 100)}>
-          Ver mais
+          {tr("Ver mais")}
         </button>
       )}
-      {data.limited && <small>Lista parcial. Refine a busca.</small>}
-      {data.unreadable > 0 && <small>Alguns itens estão indisponíveis.</small>}
+      {data.limited && <small>{tr("Lista parcial. Refine a busca.")}</small>}
+      {data.unreadable > 0 && (
+        <small>{tr("Alguns itens estão indisponíveis.")}</small>
+      )}
     </>
   );
 }
@@ -151,8 +154,8 @@ export function Explorer({ ws }: { ws: Workspace }) {
         <Search />
         <input
           type="search"
-          aria-label="Pesquisar arquivos"
-          placeholder="Pesquisar arquivos"
+          aria-label={tr("Pesquisar arquivos")}
+          placeholder={tr("Pesquisar arquivos")}
           value={query}
           onChange={(e) => search(e.target.value)}
         />
@@ -163,7 +166,7 @@ export function Explorer({ ws }: { ws: Workspace }) {
           checked={ignored}
           onChange={(e) => toggle(e.target.checked)}
         />
-        Mostrar itens ignorados
+        {tr("Mostrar itens ignorados")}
       </label>
       <Tree
         key={JSON.stringify([query, ignored, ws.revision])}
@@ -185,8 +188,8 @@ function ProjectHeading({ ws }: { ws: Workspace }) {
       </span>
       <button
         className="icon"
-        title="Atualizar"
-        aria-label="Atualizar"
+        title={tr("Atualizar")}
+        aria-label={tr("Atualizar")}
         onClick={ws.refresh}
       >
         <RefreshIcon spinning={ws.refreshing} />
@@ -223,26 +226,26 @@ function LeaveEditor({
     >
       <h3 id="fileQuestion">
         {pending.reload
-          ? "Recarregar arquivo?"
+          ? tr("Recarregar arquivo?")
           : conflict
-            ? "Descartar alterações?"
-            : "Salvar alterações?"}
+            ? tr("Descartar alterações?")
+            : tr("Salvar alterações?")}
       </h3>
       <p>
         {pending.reload || conflict
-          ? "Descartar o rascunho mantém a versão do disco."
-          : "O arquivo tem alterações não salvas."}
+          ? tr("Descartar o rascunho mantém a versão do disco.")
+          : tr("O arquivo tem alterações não salvas.")}
       </p>
       <div className="actions">
         <button className="action" onClick={cancel}>
-          Cancelar
+          {tr("Cancelar")}
         </button>
         <button className="action" onClick={pending.next}>
-          Descartar
+          {tr("Descartar")}
         </button>
         {!pending.reload && !conflict && (
           <button className="action primary" onClick={save}>
-            Salvar
+            {tr("Salvar")}
           </button>
         )}
       </div>
@@ -292,7 +295,9 @@ export function Preview({ ws }: { ws: Workspace }) {
     const notify = (value: boolean) => {
       void invoke("editor_dirty", { dirty: value }).catch(() => {
         if (value)
-          report("Não foi possível proteger o rascunho ao sair do aplicativo.");
+          report(
+            tr("Não foi possível proteger o rascunho ao sair do aplicativo."),
+          );
       });
     };
     notify(true);
@@ -335,7 +340,7 @@ export function Preview({ ws }: { ws: Workspace }) {
       markSaved(true);
       after?.();
     } catch (reason) {
-      report(String(reason));
+      report(trm(String(reason)));
     } finally {
       savingNow(false);
       ws.refreshFiles();
@@ -369,19 +374,19 @@ export function Preview({ ws }: { ws: Workspace }) {
           <>
             <button
               className="action primary"
-              title="Salvar (⌘S)"
+              title={tr("Salvar (⌘S)")}
               disabled={!dirty || saving || conflict}
               onClick={() => void save()}
             >
               <Save aria-hidden="true" />
-              {saving ? "Salvando…" : "Salvar"}
+              {saving ? tr("Salvando…") : tr("Salvar")}
             </button>
             <button
               className="action"
               disabled={saving}
               onClick={() => (dirty ? ask({ next: () => finish() }) : finish())}
             >
-              {dirty ? "Cancelar" : "Concluir"}
+              {dirty ? tr("Cancelar") : tr("Concluir")}
             </button>
           </>
         ) : (
@@ -391,11 +396,11 @@ export function Preview({ ws }: { ws: Workspace }) {
               {code && !!data && (
                 <button
                   className="action"
-                  title="Buscar no arquivo (⌘F)"
+                  title={tr("Buscar no arquivo (⌘F)")}
                   onClick={() => openSearch((n) => n + 1)}
                 >
                   <Search aria-hidden="true" />
-                  Buscar
+                  {tr("Buscar")}
                 </button>
               )}
               <button
@@ -404,13 +409,13 @@ export function Preview({ ws }: { ws: Workspace }) {
                 onClick={() => start(data)}
               >
                 <Pencil aria-hidden="true" />
-                Editar
+                {tr("Editar")}
               </button>
             </>
           )
         )}
         <CloseButton
-          label="Fechar arquivo"
+          label={tr("Fechar arquivo")}
           disabled={saving}
           onClick={ws.closeFile}
         />
@@ -418,23 +423,23 @@ export function Preview({ ws }: { ws: Workspace }) {
       <div className="filePath">
         {ws.current!.name} / {ws.file}
         {dirty ? (
-          <span className="fileDirty" aria-label="Alterações não salvas">
+          <span className="fileDirty" aria-label={tr("Alterações não salvas")}>
             {" "}
             ●
           </span>
         ) : (
-          saved && <span role="status"> · Salvo</span>
+          saved && <span role="status"> {tr("· Salvo")}</span>
         )}
       </div>
-      {error && <div role="alert">{error}</div>}
+      {error && <div role="alert">{trm(error)}</div>}
       {message && <div role="alert">{message}</div>}
       {draft && dirty && conflict && !error && data !== undefined && (
         <div className="fileConflict">
           <strong role="alert">
-            O arquivo mudou no disco. Seu rascunho está preservado.
+            {tr("O arquivo mudou no disco. Seu rascunho está preservado.")}
           </strong>
           <details>
-            <summary>Ver versão do disco</summary>
+            <summary>{tr("Ver versão do disco")}</summary>
             <pre>{data}</pre>
           </details>
           <button
@@ -449,12 +454,12 @@ export function Preview({ ws }: { ws: Workspace }) {
               })
             }
           >
-            Recarregar do disco
+            {tr("Recarregar do disco")}
           </button>
         </div>
       )}
       {draft ? (
-        <Suspense fallback={<p>Abrindo editor…</p>}>
+        <Suspense fallback={<p>{tr("Abrindo editor…")}</p>}>
           <FileEditor
             key={draft.version}
             path={ws.file}
@@ -468,9 +473,9 @@ export function Preview({ ws }: { ws: Workspace }) {
           />
         </Suspense>
       ) : error ? null : data === undefined ? (
-        <p>Carregando…</p>
+        <p>{tr("Carregando…")}</p>
       ) : !data ? (
-        <p>Arquivo vazio.</p>
+        <p>{tr("Arquivo vazio.")}</p>
       ) : code ? (
         <Suspense fallback={<pre>{data}</pre>}>
           <FileEditor readOnly path={ws.file} initial={data} search={search} />

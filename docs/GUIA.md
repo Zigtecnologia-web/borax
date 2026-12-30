@@ -1,4 +1,4 @@
-# BÓRAX · 1.4.8
+# BÓRAX · 1.4.9
 
 Aplicativo para conversar com Claude Code e OpenAI Codex em projetos locais.
 
@@ -24,7 +24,7 @@ Abra **Workspace → Tarefas**, escolha uma pasta e clique em **Nova tarefa**. E
 
 Se você usa a variante **BÓRAX Local**, abra sempre a cópia de `~/Applications`. Ela usa o mesmo histórico da prévia BÓRAX Fila. Encerre a prévia antes de abrir a instalação local. O macOS pode pedir acesso a Documentos na primeira utilização de um projeto dessa pasta.
 
-Para compilar a versão 1.4.8 localmente, siga as [instruções de desenvolvimento](#executar-em-desenvolvimento). No macOS, use `scripts/package-macos.sh` para gerar o pacote universal em `releases/`.
+Para compilar a versão 1.4.9 localmente, siga as [instruções de desenvolvimento](#executar-em-desenvolvimento). No macOS, use `scripts/package-macos.sh` para gerar o pacote universal em `releases/`.
 
 Conclua as tarefas e encerre o app com ⌘Q antes de trocar de versão. Evite abrir uma versão antiga no perfil já migrado. O BÓRAX não se atualiza automaticamente. Os botões de atualização em **Agentes** atualizam os CLIs.
 
@@ -126,6 +126,8 @@ Clique na barra para consultar os tokens, compactar ou criar outra conversa. A p
 
 Na barra da mensagem, selecione **Pedir aprovação** para ver as alternativas. Você pode mudar de modo enquanto o agente trabalha. No Claude Code, confira o modo do turno atual na barra após a confirmação da CLI. Se o pedido falhar, a nova preferência continua selecionada para os próximos envios. No Codex, a mudança vale para o próximo envio. O BÓRAX lembra a escolha de cada agente entre projetos e após fechar a janela. Confira o modo antes de enviar uma mensagem em outro projeto. Para voltar ao padrão, selecione **Pedir aprovação**.
 
+Quando o agente quer enviar um e-mail ou usar outra ferramenta MCP, confira os campos do pedido antes de clicar em **Enviar e-mail** ou **Permitir uma vez**. Rascunhos, marcadores e leitura também oferecem **Permitir nesta conversa**, que vale até encerrar a conversa ou fechar o app. Veja a [ADR 117](adr/117-autorizacoes-mcp.md).
+
 ## Planejar antes de executar
 
 O botão **Planejar**, ao lado das permissões, é opcional e vale só para a conversa aberta. Ele começa desligado. Com ele ligado, o agente responde com um plano e não deve alterar arquivos: o Claude Code usa o próprio modo de planejamento e o Codex usa a sandbox somente leitura, sem pedir autorização.
@@ -206,7 +208,7 @@ npm ci
 npm run tauri dev
 ```
 
-Em Configurações, escolha o tema. A densidade da interface é sempre Minimalista. Arraste os divisores ou use as setas quando o divisor tiver foco. Os botões superiores recolhem os painéis. Com o menu oculto, use o seletor do cabeçalho para navegar.
+Em Configurações, escolha o tema e o idioma: Automático, Português ou English. Conversas, tarefas e respostas dos agentes não são traduzidas ([ADR 118](adr/118-idioma-da-interface.md)). A densidade da interface é sempre Minimalista. Arraste os divisores ou use as setas quando o divisor tiver foco. Os botões superiores recolhem os painéis. Com o menu oculto, use o seletor do cabeçalho para navegar.
 
 O perfil padrão usa `~/Library/Application Support/app.devstudio.local/studio.sqlite3`. O **BÓRAX Local** mantém o perfil anterior em `~/Library/Application Support/app.borax.dockerqa025/`. O esquema atual é o 17. Ao abrir um banco dos esquemas 5 a 16, o app preserva uma cópia da versão de origem ao lado do banco, como `studio.v11.sqlite3`, se ela ainda não existir. Proteja as cópias como o histórico original.
 

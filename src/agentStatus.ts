@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useSyncExternalStore } from "react";
 
@@ -87,7 +88,7 @@ export function refreshAgents(refresh = false): Promise<void> {
       });
     })
     .catch(() => {
-      publish({ error: "Falha ao verificar os CLIs.", checking: false });
+      publish({ error: tr("Falha ao verificar os CLIs."), checking: false });
     })
     .finally(() => {
       pending = undefined;

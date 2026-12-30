@@ -482,15 +482,16 @@ pub async fn dev_script(
     let store = store.inner().clone();
     let approved = catalog::resolve(&store, project, &directory, &name, port)?;
     let action = if restart.is_some() {
-        "Reiniciar"
+        crate::i18n::pick("Reiniciar", "Restart")
     } else {
-        "Iniciar"
+        crate::i18n::pick("Iniciar", "Start")
     };
     if !crate::platform::confirm(
         &app,
-        "Servidor de desenvolvimento",
-        format!(
+        crate::i18n::pick("Servidor de desenvolvimento", "Development server"),
+        crate::i18n::say!(
             "{action} {} run {name} em {}? O script terá acesso à sua conta local.",
+            "{action} {} run {name} in {}? The script will have access to your local account.",
             approved.manager,
             approved.root.display()
         ),

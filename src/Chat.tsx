@@ -1,3 +1,4 @@
+import { tr, trm, locale, useLanguage } from "./i18n";
 import { AgentLogo } from "./AgentLogo";
 import { CloseButton } from "./CloseButton";
 import { ChangeBar, type Summary } from "./Changes";
@@ -5,7 +6,8 @@ import { ChatTools } from "./mcp/ChatTools";
 import { TurnProgress, type Block } from "./TurnProgress";
 import { Bori } from "./Bori";
 import { ChatImages, ChatSurface, Thumbnail } from "./ChatImages";
-import { ReplyForm, type Field } from "./ReplyForm";
+import { PermissionCard, type Pending } from "./PermissionCard";
+import { ReplyForm } from "./ReplyForm";
 import { useDictation } from "./useDictation";
 import { useCommands } from "./useCommands";
 import { ConversationMeter, type Measurement } from "./ConversationMeter";
@@ -128,11 +130,11 @@ type Attachment = {
 };
 type AttachmentSelection = { files: Attachment[]; warnings: string[] };
 function attachmentLabel(path: string) {
-  if (/\.(xlsx?|ods|csv)$/i.test(path)) return "Planilha";
-  if (/\.pptx$/i.test(path)) return "Texto dos slides";
-  if (/\.docx$/i.test(path)) return "Texto do Word";
-  if (/\.pdf$/i.test(path)) return "Texto do PDF";
-  return "Texto";
+  if (/\.(xlsx?|ods|csv)$/i.test(path)) return tr("Planilha");
+  if (/\.pptx$/i.test(path)) return tr("Texto dos slides");
+  if (/\.docx$/i.test(path)) return tr("Texto do Word");
+  if (/\.pdf$/i.test(path)) return tr("Texto do PDF");
+  return tr("Texto");
 }
 const VIDEO_DEFAULT = "Pergunte o que fazer com o vídeo anexado.";
 function fileSize(bytes: number) {
@@ -144,7 +146,7 @@ function fileSize(bytes: number) {
     unit++;
   }
   return (
-    value.toLocaleString("pt-BR", {
+    value.toLocaleString(locale(), {
       maximumFractionDigits: value < 10 ? 1 : 0,
     }) +
     " " +
@@ -154,14 +156,11 @@ function fileSize(bytes: number) {
 // `placed` is the path in the conversation folder returned by stage_videos.
 function attachmentContent(f: Attachment, placed?: string) {
   if (f.video)
-    return "\n\n[Vídeo anexado: " + JSON.stringify(placed ?? f.path) + "]";
+    return `\n\n[Vídeo anexado: ${JSON.stringify(placed ?? f.path)}]`;
+  // O Rust reconhece estes marcadores: eles não mudam com o idioma.
   return f.image
-    ? "\n\n[Imagem anexada: " + JSON.stringify(f.path) + "]"
-    : "\n\n--- Arquivo anexado: " +
-        JSON.stringify(f.path) +
-        " ---\n" +
-        f.text +
-        "\n--- Fim do arquivo ---";
+    ? `\n\n[Imagem anexada: ${JSON.stringify(f.path)}]`
+    : `\n\n--- Arquivo anexado: ${JSON.stringify(f.path)} ---\n${f.text}\n--- Fim do arquivo ---`;
 }
 type Session = Measurement & {
   task?: { id: number; version: number };
@@ -208,7 +207,7 @@ type Turn = {
   status: Status;
   error: string | null;
   model: string | null;
-  permission: { key: string; detail: string; fields?: Field[] } | null;
+  permission: Pending | null;
 };
 const labels: Record<Status, string> = {
   running: "Processando…",
@@ -227,18 +226,18 @@ function availability(row?: Availability) {
 export function Agents() {
   return (
     <>
-      <h1>Agentes</h1>
+      <h1>{tr("Agentes")}</h1>
       <p>
-        O BÓRAX usa o Claude Code e o Codex oficiais, com as contas deste Mac.
-        Um agente basta para conversar.
+        {tr(
+          "O BÓRAX usa o Claude Code e o Codex oficiais, com as contas deste Mac. Um agente basta para conversar.",
+        )}
       </p>
       <AgentSetup />
-      <h2>Permissões e histórico</h2>
+      <h2>{tr("Permissões e histórico")}</h2>
       <p>
-        Abra apenas projetos de confiança. Os CLIs podem ler arquivos, usar
-        ferramentas configuradas e enviar contexto ao serviço escolhido. As
-        mensagens e atividades ficam no banco local. Evite enviar senhas e
-        chaves.
+        {tr(
+          "Abra apenas projetos de confiança. Os CLIs podem ler arquivos, usar ferramentas configuradas e enviar contexto ao serviço escolhido. As mensagens e atividades ficam no banco local. Evite enviar senhas e chaves.",
+        )}
       </p>
     </>
   );
@@ -257,14 +256,20 @@ export function ChooseProject({
       <div className="empty">
         <FolderOpen />
         <strong>
-          Abra um projeto para {tasks ? "ver as tarefas" : "conversar"}
+          {tr(
+            "Abra um projeto para {0}",
+            tasks ? tr("ver as tarefas") : tr("conversar"),
+          )}
         </strong>
         <p>
-          {tasks ? "As tarefas" : "As conversas"} ficam dentro de cada projeto.
+          {tr(
+            "{0} ficam dentro de cada projeto.",
+            tasks ? tr("As tarefas") : tr("As conversas"),
+          )}
         </p>
         <div className="actions">
           <button className="action primary" onClick={projects}>
-            Ir para Projetos
+            {tr("Ir para Projetos")}
           </button>
         </div>
       </div>
@@ -337,7 +342,7 @@ function useHistory(project: number, initial?: ChatPosition) {
           loaded = true;
         }
       } catch (e) {
-        if (live) fail(String(e));
+        if (live) fail(trm(String(e)));
       } finally {
         loading = false;
         if (live && pending) {
@@ -354,14 +359,14 @@ function useHistory(project: number, initial?: ChatPosition) {
     );
     const errors = listen<number>("chat-storage-error", ({ payload }) => {
       if (live && payload === project)
-        fail("Não foi possível salvar a última resposta.");
+        fail(tr("Não foi possível salvar a última resposta."));
     });
     Promise.all([updates, errors])
       .then(() => {
         if (live) void load();
       })
       .catch(() => {
-        if (live) fail("Falha ao conectar aos eventos do aplicativo.");
+        if (live) fail(tr("Falha ao conectar aos eventos do aplicativo."));
       });
     const reconcile = () => {
       if (live) void load(selected ?? undefined);
@@ -396,7 +401,7 @@ function useHistory(project: number, initial?: ChatPosition) {
       show((prev) => (prev[0]?.id === before ? [...rows, ...prev] : prev));
       more(rows.length === 20);
     } catch (e) {
-      fail(String(e));
+      fail(trm(String(e)));
     }
   }
   return {
@@ -460,18 +465,18 @@ function Recovery({
   if (phase === "dismissed")
     return (
       <button className="link" onClick={() => setPhase("ready")}>
-        Rever opções de reenvio
+        {tr("Rever opções de reenvio")}
       </button>
     );
   const title = limit
-    ? "Limite de uso atingido"
+    ? tr("Limite de uso atingido")
     : network
-      ? "Falha de conexão"
+      ? tr("Falha de conexão")
       : ready
-        ? "Conta reconectada"
+        ? tr("Conta reconectada")
         : entry.recovery === "revoked"
-          ? "Acesso revogado"
-          : "Login necessário";
+          ? tr("Acesso revogado")
+          : tr("Login necessário");
   return (
     <div className="recovery" ref={panel}>
       <strong role="status">
@@ -480,19 +485,22 @@ function Recovery({
       {limit ? (
         <>
           <span>
-            Aguarde a renovação do limite ou inicie outra conversa com o outro
-            agente.
+            {tr(
+              "Aguarde a renovação do limite ou inicie outra conversa com o outro agente.",
+            )}
           </span>
           <button className="action" onClick={actions.switchAgent}>
-            Trocar agente
+            {tr("Trocar agente")}
           </button>
         </>
       ) : network || ready ? (
         <>
           <span>
-            {network ? "Confira sua conexão. " : ""}Revise o que já foi
-            executado antes de reenviar a mensagem salva.{" "}
-            {actions.queued && "A fila continuará pausada."}
+            {tr(
+              "{0}Revise o que já foi executado antes de reenviar a mensagem salva.",
+              network ? tr("Confira sua conexão. ") : "",
+            )}{" "}
+            {actions.queued && tr("A fila continuará pausada.")}
           </span>
           <small>{actions.settings}</small>
           <div className="actions">
@@ -501,11 +509,11 @@ function Recovery({
               disabled={actions.disabled}
               onClick={actions.retry}
             >
-              {network ? "Tentar novamente" : "Reenviar mensagem"}
+              {network ? tr("Tentar novamente") : tr("Reenviar mensagem")}
             </button>
             {ready && (
               <button className="action" onClick={() => setPhase("dismissed")}>
-                Agora não
+                {tr("Agora não")}
               </button>
             )}
           </div>
@@ -517,7 +525,9 @@ function Recovery({
           aria-labelledby="login-title"
           onCancel={() => setPhase("idle")}
         >
-          <strong id="login-title">Entrar novamente · {agents[agent]}</strong>
+          <strong id="login-title">
+            {tr("Entrar novamente · {0}", agents[agent])}
+          </strong>
           <AgentSetup
             reconnect={agent}
             onClose={() => setPhase("idle")}
@@ -530,26 +540,27 @@ function Recovery({
       ) : (
         <>
           <span>
-            Entre novamente para continuar nesta conversa. Se o acesso continuar
-            bloqueado, fale com o administrador.
+            {tr(
+              "Entre novamente para continuar nesta conversa. Se o acesso continuar bloqueado, fale com o administrador.",
+            )}
           </span>
           {row?.commands?.login && row.installed ? (
             <button
               className="action primary"
               onClick={() => setPhase("login")}
             >
-              Entrar novamente
+              {tr("Entrar novamente")}
             </button>
           ) : (
             <button className="action" onClick={openAgents}>
-              Abrir Agentes
+              {tr("Abrir Agentes")}
             </button>
           )}
         </>
       )}
       {entry.error && (
         <details>
-          <summary>Detalhes técnicos</summary>
+          <summary>{tr("Detalhes técnicos")}</summary>
           <pre>{entry.error.split("\n\nDetalhes: ").at(-1)}</pre>
         </details>
       )}
@@ -561,18 +572,18 @@ function TurnError({ text }: { text: string }) {
   const [summary, detail] = text.split("\n\nDetalhes: ");
   return (
     <div role="alert">
-      {summary}
+      {trm(summary)}
       {/Abra Agentes|em Agentes/.test(summary) && (
         <>
           {" "}
           <button className="link" onClick={openAgents}>
-            Abrir Agentes
+            {tr("Abrir Agentes")}
           </button>
         </>
       )}
       {detail && (
         <details>
-          <summary>Detalhes técnicos</summary>
+          <summary>{tr("Detalhes técnicos")}</summary>
           <pre>{detail}</pre>
         </details>
       )}
@@ -581,10 +592,9 @@ function TurnError({ text }: { text: string }) {
 }
 /** Instruction sent with an approved plan, as a new message (ADR 050). */
 export function approvedPlanPrompt(plan: string) {
-  return (
-    "Execute o plano aprovado abaixo, na ordem. Não faça mudanças fora dele. " +
-    "Se precisar desviar, pare e explique.\n\nPlano aprovado:\n" +
-    plan.trim()
+  return tr(
+    "Execute o plano aprovado abaixo, na ordem. Não faça mudanças fora dele. Se precisar desviar, pare e explique.\n\nPlano aprovado:\n{0}",
+    plan.trim(),
   );
 }
 /** The plan Claude handed over, or the reply when the agent wrote it as text. */
@@ -609,17 +619,22 @@ function PlanCard({
 }) {
   const [draft, setDraft] = useState(text);
   return (
-    <section className="planCard" aria-label="Plano proposto">
-      <strong>Plano proposto</strong>
-      <p>Revise e ajuste as etapas. Nada é executado antes da sua aprovação.</p>
+    <section className="planCard" aria-label={tr("Plano proposto")}>
+      <strong>{tr("Plano proposto")}</strong>
+      <p>
+        {tr(
+          "Revise e ajuste as etapas. Nada é executado antes da sua aprovação.",
+        )}
+      </p>
       {changed && (
         <p role="alert">
-          O planejamento alterou arquivos. Confira em Alterações antes de
-          aprovar.
+          {tr(
+            "O planejamento alterou arquivos. Confira em Alterações antes de aprovar.",
+          )}
         </p>
       )}
       <textarea
-        aria-label="Etapas do plano"
+        aria-label={tr("Etapas do plano")}
         value={draft}
         rows={Math.min(14, Math.max(4, draft.split("\n").length + 1))}
         onChange={(e) => setDraft(e.target.value)}
@@ -631,7 +646,7 @@ function PlanCard({
         onClick={() => approve(draft)}
       >
         <Check aria-hidden="true" />
-        Aprovar e executar
+        {tr("Aprovar e executar")}
       </button>
     </section>
   );
@@ -655,6 +670,7 @@ const Message = memo(function Message({
   recovery?: RecoveryActions;
   approving?: boolean;
 }) {
+  useLanguage();
   const [copied, copy] = useState(false);
   // Celebrate only a transition observed here, never a restored reply.
   const [recent, setRecent] = useState(running(entry.status));
@@ -693,7 +709,7 @@ const Message = memo(function Message({
     <div className="exchange">
       <div className="question">
         {!!documents?.length && (
-          <ul className="sentDocuments" aria-label="Arquivos anexados">
+          <ul className="sentDocuments" aria-label={tr("Arquivos anexados")}>
             {documents.map((file, i) => (
               <SentDocument key={i} name={file.name} video={file.video} />
             ))}
@@ -708,7 +724,7 @@ const Message = memo(function Message({
             </strong>
             {mcp?.[3] && <div>{mcp[3]}</div>}
             <details>
-              <summary>Instruções enviadas ao agente</summary>
+              <summary>{tr("Instruções enviadas ao agente")}</summary>
               <div>{mcp ? mcp[4] : legacy![3]}</div>
             </details>
           </>
@@ -727,12 +743,12 @@ const Message = memo(function Message({
         <AgentLogo agent={agent} />
         {agents[agent]}
         {entry.model && <span>{entry.model}</span>}
-        {entry.plan && <span>Plano</span>}
+        {entry.plan && <span>{tr("Plano")}</span>}
         {answer && (
           <button
             className="icon"
-            title="Copiar resposta"
-            aria-label="Copiar resposta"
+            title={tr("Copiar resposta")}
+            aria-label={tr("Copiar resposta")}
             onClick={async () => {
               try {
                 await navigator.clipboard.writeText(answer);
@@ -756,7 +772,7 @@ const Message = memo(function Message({
         b.kind === "activity" ||
         (b.kind === "plan" && approve) ? null : b.kind === "image_notice" ? (
           <div className="imageNotice" role="status" key={i}>
-            {b.text}
+            {trm(b.text)}
           </div>
         ) : (
           <Suspense
@@ -902,7 +918,7 @@ export function Chat({
     option?.label ||
     model ||
     defaultLabel ||
-    (catalog ? "Padrão" : "Buscando…");
+    (catalog ? tr("Padrão") : tr("Buscando…"));
   const awaitingModel = !!model && !option;
   function saveChoice(next: Agent, value?: string) {
     picked.current = true;
@@ -946,7 +962,9 @@ export function Chat({
       setModeChange((prev) => (prev?.id === id ? undefined : prev));
     } catch (error) {
       setModeChange((prev) =>
-        prev?.id === id ? { id, pending: false, error: String(error) } : prev,
+        prev?.id === id
+          ? { id, pending: false, error: trm(String(error)) }
+          : prev,
       );
     }
   }
@@ -1020,7 +1038,7 @@ export function Chat({
     try {
       await fn();
     } catch (e) {
-      fail(String(e));
+      fail(trm(String(e)));
     } finally {
       setBusy(false);
     }
@@ -1050,13 +1068,15 @@ export function Chat({
       return;
     if (!compact && (clearing || prompt.trim() === "/compact")) {
       if (skill.active)
-        return fail("Remova o prompt MCP antes de usar este comando.");
+        return fail(tr("Remova o prompt MCP antes de usar este comando."));
       if (attached.length)
-        return fail("Remova os anexos antes de usar este comando.");
+        return fail(tr("Remova os anexos antes de usar este comando."));
       if (clearing) {
         if (selected && (drafts[0] || files[0]?.length))
           return fail(
-            "Há um rascunho em Nova conversa. Abra-o antes de limpar o contexto.",
+            tr(
+              "Há um rascunho em Nova conversa. Abra-o antes de limpar o contexto.",
+            ),
           );
         setPrompt("");
         if (!key) bindTask(undefined);
@@ -1066,7 +1086,7 @@ export function Chat({
         return;
       }
       if (!resumable)
-        return fail("É preciso uma conversa iniciada para compactar.");
+        return fail(tr("É preciso uma conversa iniciada para compactar."));
     }
     if (
       awaitingModel ||
@@ -1177,13 +1197,14 @@ export function Chat({
       change(session.id);
     });
   }
-  function decide(allow: boolean) {
+  function decide(allow: boolean, remember = false) {
     if (latest && permission)
       void perform(async () => {
         await invoke("decide_turn", {
           id: latest.id,
           key: permission.key,
           allow,
+          ...(remember ? { remember } : {}),
         });
       });
   }
@@ -1216,8 +1237,8 @@ export function Chat({
             <button
               className="icon"
               disabled={active || !!queue.length || busy || dictating}
-              aria-label="Gerenciar conversa"
-              title="Gerenciar conversa"
+              aria-label={tr("Gerenciar conversa")}
+              title={tr("Gerenciar conversa")}
               onClick={() => edit(!editing)}
             >
               <Settings2 />
@@ -1232,7 +1253,7 @@ export function Chat({
             }}
           >
             <Plus />
-            Nova conversa
+            {tr("Nova conversa")}
           </button>
         </div>
         {editing && session && (
@@ -1248,25 +1269,27 @@ export function Chat({
           >
             <input
               name="title"
-              aria-label="Título da conversa"
+              aria-label={tr("Título da conversa")}
               defaultValue={session.title}
               maxLength={120}
               required
             />
-            <button className="action">Salvar</button>
+            <button className="action">{tr("Salvar")}</button>
             <button
               className="action"
               type="button"
               onClick={() => modify(session.title, !session.archived)}
             >
-              {session.archived ? "Reabrir conversa" : "Encerrar conversa"}
+              {session.archived
+                ? tr("Reabrir conversa")
+                : tr("Encerrar conversa")}
             </button>
           </form>
         )}
         {other && (
           <button className="awaiting" onClick={() => change(other.id)}>
             <ShieldQuestion />
-            Aguardando decisão · {other.title}
+            {tr("Aguardando decisão · {0}", other.title)}
           </button>
         )}
         <div
@@ -1280,7 +1303,7 @@ export function Chat({
           <div className="thread">
             {history.older && (
               <button className="action" onClick={history.earlier}>
-                Carregar anteriores
+                {tr("Carregar anteriores")}
               </button>
             )}
             {selected === null && (
@@ -1292,11 +1315,12 @@ export function Chat({
                 ) : (
                   <Bori pose="ready" />
                 )}
-                <h1>Converse sobre {project.name}</h1>
-                <p>Escolha o agente e escreva sua primeira mensagem.</p>
+                <h1>{tr("Converse sobre {0}", project.name)}</h1>
+                <p>{tr("Escolha o agente e escreva sua primeira mensagem.")}</p>
                 <small className="trust">
-                  Use projetos de confiança. O agente pode ler arquivos e enviar
-                  contexto ao serviço escolhido.
+                  {tr(
+                    "Use projetos de confiança. O agente pode ler arquivos e enviar contexto ao serviço escolhido.",
+                  )}
                 </small>
               </div>
             )}
@@ -1328,10 +1352,10 @@ export function Chat({
                         reload: reloadModels,
                         queued: !!queue.length,
                         settings: awaitingModel
-                          ? "Selecione um modelo disponível para reenviar."
+                          ? tr("Selecione um modelo disponível para reenviar.")
                           : modelLabel +
                             " · " +
-                            modeLabels[entry.plan ? "plan" : mode],
+                            tr(modeLabels[entry.plan ? "plan" : mode]),
                         disabled: locked || awaitingModel || unavailable,
                       }
                     : undefined
@@ -1353,26 +1377,28 @@ export function Chat({
         <div className="composeArea">
           {history.error && (
             <div role="alert">
-              {history.error}
+              {trm(history.error)}
               <button
                 onClick={() => {
                   fail("");
                   history.reload();
                 }}
               >
-                Atualizar
+                {tr("Atualizar")}
               </button>
             </div>
           )}
           {permission && switching && session && (
             <div className="agentNotice">
-              Pedido da conversa atual · {agents[session.agent]}
+              {tr("Pedido da conversa atual · {0}", agents[session.agent])}
             </div>
           )}
           {permission?.fields && latest ? (
             <ReplyForm
               key={latest.id + ":" + permission.key}
               fields={permission.fields}
+              card={permission.card}
+              waiting={permission.waiting}
               disabled={locked || !!session?.archived}
               reply={(answers) =>
                 void perform(async () => {
@@ -1386,29 +1412,12 @@ export function Chat({
             />
           ) : (
             permission && (
-              <div className="permission">
-                <strong>
-                  <ShieldQuestion />
-                  Permitir esta operação?
-                </strong>
-                <pre>{permission.detail}</pre>
-                <div className="actions">
-                  <button
-                    className="action"
-                    disabled={busy}
-                    onClick={() => decide(false)}
-                  >
-                    Recusar
-                  </button>
-                  <button
-                    className="action primary"
-                    disabled={busy}
-                    onClick={() => decide(true)}
-                  >
-                    Permitir uma vez
-                  </button>
-                </div>
-              </div>
+              <PermissionCard
+                key={permission.key}
+                pending={permission}
+                disabled={busy}
+                decide={decide}
+              />
             )
           )}
           {session?.archived ? (
@@ -1416,7 +1425,7 @@ export function Chat({
               className="action"
               onClick={() => modify(session.title, false)}
             >
-              Reabrir conversa
+              {tr("Reabrir conversa")}
             </button>
           ) : (
             <>
@@ -1424,10 +1433,12 @@ export function Chat({
                 <div
                   role="region"
                   className="chatQueue"
-                  aria-label="Fila de mensagens"
+                  aria-label={tr("Fila de mensagens")}
                 >
                   <div className="queueHeading">
-                    <strong role="status">{queue.length} na fila</strong>
+                    <strong role="status">
+                      {tr("{0} na fila", queue.length)}
+                    </strong>
                     {session?.paused ? (
                       <>
                         <span>{session.paused}</span>
@@ -1436,11 +1447,11 @@ export function Chat({
                           disabled={busy}
                           onClick={() => manageQueue({ kind: "resume" })}
                         >
-                          Retomar fila
+                          {tr("Retomar fila")}
                         </button>
                       </>
                     ) : (
-                      <span>Envio em ordem após a resposta</span>
+                      <span>{tr("Envio em ordem após a resposta")}</span>
                     )}
                   </div>
                   <ol>
@@ -1460,10 +1471,11 @@ export function Chat({
                           <button
                             className="icon"
                             disabled={busy}
-                            aria-label={
-                              "Remover mensagem " + (i + 1) + " da fila"
-                            }
-                            title="Remover da fila"
+                            aria-label={tr(
+                              "Remover mensagem {0} da fila",
+                              i + 1,
+                            )}
+                            title={tr("Remover da fila")}
                             onClick={() =>
                               manageQueue({ kind: "remove", id: item.id })
                             }
@@ -1481,33 +1493,44 @@ export function Chat({
                   <div role="status" className="agentNotice">
                     {agents[agent]}: {describe(row)}.{" "}
                     <button className="link" onClick={openAgents}>
-                      {actionLabels[nextAction(row)!]} em Agentes
+                      {tr("{0} em Agentes", tr(actionLabels[nextAction(row)!]))}
                     </button>
                   </div>
                 )}
                 {switching && (
                   <div role="status" className="agentNotice">
                     {active && session && (
-                      <>{agents[session.agent]} continua nesta conversa. </>
+                      <>
+                        {tr(
+                          "{0} continua nesta conversa.",
+                          agents[session.agent],
+                        )}{" "}
+                      </>
                     )}
-                    Ao enviar, você inicia uma nova conversa com {agents[agent]}{" "}
-                    na mesma pasta. O histórico anterior fica salvo e não é
-                    compartilhado.
+                    {tr(
+                      "Ao enviar, você inicia uma nova conversa com {0} na mesma pasta. O histórico anterior fica salvo e não é compartilhado.",
+                      agents[agent],
+                    )}
                   </div>
                 )}
                 {active && !switching && session && (
                   <div className="agentNotice" role="status">
                     {session.live_mode && (
-                      <>Neste turno · {modeLabels[session.live_mode]}. </>
+                      <>
+                        {tr(
+                          "Neste turno · {0}.",
+                          tr(modeLabels[session.live_mode]),
+                        )}{" "}
+                      </>
                     )}
                     {liveClaude ? (
                       <>
-                        O modelo vale para o próximo envio.{" "}
+                        {tr("O modelo vale para o próximo envio.")}{" "}
                         {changing?.pending ? (
-                          "Alterando permissões no Claude…"
+                          tr("Alterando permissões no Claude…")
                         ) : (
                           <>
-                            {changing?.error && <>{changing.error} </>}
+                            {changing?.error && <>{trm(changing.error)} </>}
                             {turnId &&
                               session.live_mode &&
                               session.live_mode !== "plan" &&
@@ -1516,38 +1539,49 @@ export function Chat({
                                   type="button"
                                   onClick={() => void applyMode(turnId, mode)}
                                 >
-                                  Aplicar {modeLabels[mode]} agora
+                                  {tr(
+                                    "Aplicar {0} agora",
+                                    tr(modeLabels[mode]),
+                                  )}
                                 </button>
                               )}
                           </>
                         )}
                       </>
                     ) : (
-                      "Modelo e permissões valem para o próximo envio."
+                      tr("Modelo e permissões valem para o próximo envio.")
                     )}
                     {queue.length > 0 &&
-                      " A fila mantém as escolhas anteriores."}
+                      tr(" A fila mantém as escolhas anteriores.")}
                   </div>
                 )}
                 {planning && !active && (
                   <div className="agentNotice" role="status">
-                    Planejar está ligado. O agente vai propor um plano sem
-                    alterar arquivos, e a execução só começa depois da sua
-                    aprovação.
+                    {tr(
+                      "Planejar está ligado. O agente vai propor um plano sem alterar arquivos, e a execução só começa depois da sua aprovação.",
+                    )}
                   </div>
                 )}
                 {catalog?.items.some((m) => m.id === model && m.unverified) && (
                   <div className="agentNotice" role="status">
-                    Acesso não confirmado. O agente pode recusar este modelo. Se
-                    isso acontecer, escolha outro ou use o padrão.
+                    {tr(
+                      "Acesso não confirmado. O agente pode recusar este modelo. Se isso acontecer, escolha outro ou use o padrão.",
+                    )}
                   </div>
                 )}
                 {catalog && (catalog.failed || awaitingModel) && (
                   <div className="agentNotice" role="status">
                     {awaitingModel
-                      ? "Não foi possível confirmar o modelo selecionado. Você pode escolher outro ou "
-                      : "Modelos indisponíveis. Você pode usar o padrão ou "}
-                    <button onClick={reloadModels}>tentar novamente</button>.
+                      ? tr(
+                          "Não foi possível confirmar o modelo selecionado. Você pode escolher outro ou ",
+                        )
+                      : tr(
+                          "Modelos indisponíveis. Você pode usar o padrão ou ",
+                        )}
+                    <button onClick={reloadModels}>
+                      {tr("tentar novamente")}
+                    </button>
+                    .
                   </div>
                 )}
                 {attached.map((file) => {
@@ -1560,22 +1594,30 @@ export function Chat({
                       onClick={() => attach(attached.filter((f) => f !== file))}
                     >
                       <X />
-                      Remover
+                      {tr("Remover")}
                     </button>
                   );
-                  const note = file.external ? " · Fora do projeto" : "";
+                  const note = file.external ? tr(" · Fora do projeto") : "";
                   if (file.video)
                     return (
                       <details key={fileKey} className="attachment">
                         <summary>
-                          {file.path} · Vídeo · {fileSize(file.video.size)}
-                          {note}
+                          {tr(
+                            "{0} · Vídeo · {1}{2}",
+                            file.path,
+                            fileSize(file.video.size),
+                            note,
+                          )}
                         </summary>
                         {remove}
                         <pre>
                           {file.external
-                            ? "Ao enviar, o BÓRAX copia o vídeo para anexos/ na pasta da conversa. O agente recebe o caminho do arquivo, não o vídeo."
-                            : "O agente recebe o caminho do arquivo, não o vídeo."}
+                            ? tr(
+                                "Ao enviar, o BÓRAX copia o vídeo para anexos/ na pasta da conversa. O agente recebe o caminho do arquivo, não o vídeo.",
+                              )
+                            : tr(
+                                "O agente recebe o caminho do arquivo, não o vídeo.",
+                              )}
                         </pre>
                       </details>
                     );
@@ -1602,28 +1644,30 @@ export function Chat({
                 {attached.length > 0 && (
                   <div className="attachmentNote">
                     {attached.some((f) => f.image)
-                      ? "Clique na imagem para ampliar. As imagens enviadas ficam salvas no histórico local."
-                      : "Confira os anexos antes de enviar."}
+                      ? tr(
+                          "Clique na imagem para ampliar. As imagens enviadas ficam salvas no histórico local.",
+                        )
+                      : tr("Confira os anexos antes de enviar.")}
                   </div>
                 )}
                 {warnings.length > 0 && (
                   <div className="voiceNotice" role="alert">
                     <div className="attachmentWarnings">
                       {warnings.map((warning, i) => (
-                        <div key={i}>{warning}</div>
+                        <div key={i}>{trm(warning)}</div>
                       ))}
                     </div>
                     <CloseButton
-                      label="Fechar aviso de anexos"
+                      label={tr("Fechar aviso de anexos")}
                       onClick={() => warnAttachment(undefined)}
                     />
                   </div>
                 )}
                 {voice.error && (
                   <div role="alert" className="voiceNotice">
-                    {voice.error}
+                    {trm(voice.error)}
                     <CloseButton
-                      label="Fechar aviso de ditado"
+                      label={tr("Fechar aviso de ditado")}
                       onClick={voice.dismiss}
                     />
                   </div>
@@ -1633,13 +1677,13 @@ export function Chat({
                   <div className="voiceNotice">
                     <span role="status">
                       {voice.phase === "starting"
-                        ? "Preparando microfone…"
+                        ? tr("Preparando microfone…")
                         : voice.phase === "finishing"
-                          ? "Finalizando ditado…"
-                          : "Ouvindo · Português (Brasil)"}
+                          ? tr("Finalizando ditado…")
+                          : tr("Ouvindo · Português (Brasil)")}
                     </span>
                     <button type="button" onClick={() => void voice.stop(true)}>
-                      Cancelar ditado
+                      {tr("Cancelar ditado")}
                     </button>
                   </div>
                 ) : (
@@ -1649,21 +1693,21 @@ export function Chat({
                   <button
                     type="button"
                     className="taskLink"
-                    title="Desvincular tarefa"
+                    title={tr("Desvincular tarefa")}
                     onClick={() => bindTask(undefined)}
                   >
-                    Tarefa · {task.title} ×
+                    {tr("Tarefa · {0} ×", task.title)}
                   </button>
                 )}
                 <textarea
                   {...commands.aria}
                   ref={input}
                   readOnly={busy || dictating}
-                  aria-label="Mensagem"
+                  aria-label={tr("Mensagem")}
                   placeholder={
                     agent === "codex"
-                      ? "Mensagem para Codex · / comandos · $ skills"
-                      : "Mensagem para Claude Code · / comandos e skills"
+                      ? tr("Mensagem para Codex · / comandos · $ skills")
+                      : tr("Mensagem para Claude Code · / comandos e skills")
                   }
                   value={dictating && voice.preview ? voice.preview : prompt}
                   onChange={(e) => setPrompt(e.target.value)}
@@ -1691,11 +1735,15 @@ export function Chat({
                     disabled={
                       dictating ? voice.phase !== "listening" : active || locked
                     }
-                    aria-label={dictating ? "Parar ditado" : "Ditar mensagem"}
+                    aria-label={
+                      dictating ? tr("Parar ditado") : tr("Ditar mensagem")
+                    }
                     title={
                       dictating
-                        ? "Parar e revisar texto"
-                        : "Ditar mensagem em português (Brasil) · até 1 minuto"
+                        ? tr("Parar e revisar texto")
+                        : tr(
+                            "Ditar mensagem em português (Brasil) · até 1 minuto",
+                          )
                     }
                     onClick={() =>
                       dictating ? void voice.stop(false) : void voice.start()
@@ -1706,8 +1754,10 @@ export function Chat({
                   <button
                     className="icon"
                     disabled={busy || dictating}
-                    title="Anexar planilhas, Word, PowerPoint, PDF, texto, imagens ou vídeos (⌘ ou Shift para selecionar vários)"
-                    aria-label="Anexar arquivos"
+                    title={tr(
+                      "Anexar planilhas, Word, PowerPoint, PDF, texto, imagens ou vídeos (⌘ ou Shift para selecionar vários)",
+                    )}
+                    aria-label={tr("Anexar arquivos")}
                     onClick={() =>
                       perform(async () => {
                         const result = await invoke<
@@ -1719,7 +1769,9 @@ export function Chat({
                           ? { files: result, warnings: [] }
                           : result;
                         if (!picked.length && !warnings.length) return;
-                        const issues = warnings.map((w) => "Não anexado: " + w);
+                        const issues = warnings.map((w) =>
+                          tr("Não anexado: {0}", w),
+                        );
                         const next = [...attached];
                         const encoder = new TextEncoder();
                         const bytes = (f: Attachment) =>
@@ -1753,9 +1805,10 @@ export function Chat({
                             videos + clip(file) > 4 * 1024 ** 3
                           ) {
                             issues.push(
-                              "Não anexado: " +
-                                file.path +
-                                " — limite de texto, imagens ou vídeos atingido. Envie em outra mensagem.",
+                              tr(
+                                "Não anexado: {0} — limite de texto, imagens ou vídeos atingido. Envie em outra mensagem.",
+                                file.path,
+                              ),
                             );
                             continue;
                           }
@@ -1766,7 +1819,9 @@ export function Chat({
                         }
                         if (repeated)
                           issues.push(
-                            "Nomes repetidos foram ignorados. Remova o anexo anterior para substituí-lo.",
+                            tr(
+                              "Nomes repetidos foram ignorados. Remova o anexo anterior para substituí-lo.",
+                            ),
                           );
                         warnAttachment({ key, warnings: issues });
                         attach(next);
@@ -1785,8 +1840,8 @@ export function Chat({
                     <button
                       className="icon"
                       disabled={busy || dictating}
-                      aria-label="Pasta da conversa"
-                      title="Pasta da conversa"
+                      aria-label={tr("Pasta da conversa")}
+                      title={tr("Pasta da conversa")}
                       onClick={() =>
                         perform(async () => {
                           const path = await invoke<string | null>(
@@ -1803,10 +1858,10 @@ export function Chat({
                   <div className="pickerGroup">
                     <Picker
                       icon={() => <AgentLogo agent={agent} />}
-                      tip={"Agente · " + agents[agent]}
+                      tip={tr("Agente · {0}", agents[agent])}
                     >
                       <select
-                        aria-label="Agente"
+                        aria-label={tr("Agente")}
                         disabled={locked}
                         value={agent}
                         onChange={(e) => setAgent(e.target.value as Agent)}
@@ -1821,11 +1876,12 @@ export function Chat({
                     <Picker
                       icon={Layers3}
                       tip={
-                        (model ? "Modelo · " : "Modelo padrão · ") + modelLabel
+                        (model ? tr("Modelo · ") : tr("Modelo padrão · ")) +
+                        modelLabel
                       }
                     >
                       <select
-                        aria-label="Modelo"
+                        aria-label={tr("Modelo")}
                         disabled={locked || (!catalog?.items.length && !model)}
                         value={model}
                         onChange={(e) => saveChoice(agent, e.target.value)}
@@ -1837,55 +1893,58 @@ export function Chat({
                         )}
                         <option value="">
                           {!catalog && !model
-                            ? "Buscando modelos…"
+                            ? tr("Buscando modelos…")
                             : defaultLabel
-                              ? "Padrão · " + defaultLabel
-                              : "Modelo padrão"}
+                              ? tr("Padrão · {0}", defaultLabel)
+                              : tr("Modelo padrão")}
                         </option>
                         {catalog?.items.map((m) => (
                           <option key={m.id} value={m.id}>
                             {m.label}
-                            {m.unverified && " · Acesso não confirmado"}
+                            {m.unverified && tr(" · Acesso não confirmado")}
                           </option>
                         ))}
                       </select>
                     </Picker>
                     <Picker
                       icon={mode === "manual" ? Shield : ShieldCheck}
-                      tip={
-                        "Permissões · " +
-                        modeLabels[mode] +
-                        " · " +
-                        modeHints[mode]
-                      }
+                      tip={tr(
+                        "Permissões · {0} · {1}",
+                        tr(modeLabels[mode]),
+                        modeHints[mode],
+                      )}
                     >
                       <select
-                        aria-label="Permissões"
+                        aria-label={tr("Permissões")}
                         value={mode}
                         disabled={locked || !!changing?.pending}
                         onChange={(e) => pickMode(e.target.value as Mode)}
                       >
-                        <option value="manual">Pedir aprovação</option>
+                        <option value="manual">{tr("Pedir aprovação")}</option>
                         {agent === "claude" ? (
                           <>
-                            <option value="auto">Automático</option>
-                            <option value="acceptEdits">Aceitar edições</option>
+                            <option value="auto">{tr("Automático")}</option>
+                            <option value="acceptEdits">
+                              {tr("Aceitar edições")}
+                            </option>
                           </>
                         ) : (
-                          <option value="workspaceWrite">Editar projeto</option>
+                          <option value="workspaceWrite">
+                            {tr("Editar projeto")}
+                          </option>
                         )}
                       </select>
                     </Picker>
                     <button
                       type="button"
                       className="planToggle"
-                      aria-label="Planejar antes de executar"
+                      aria-label={tr("Planejar antes de executar")}
                       aria-pressed={planning}
                       disabled={locked}
-                      data-tip={
-                        (planning ? "Planejar ligado · " : "Planejar · ") +
-                        "o agente propõe um plano sem alterar arquivos, e a execução só começa depois da sua aprovação."
-                      }
+                      data-tip={tr(
+                        "{0}o agente propõe um plano sem alterar arquivos, e a execução só começa depois da sua aprovação.",
+                        planning ? tr("Planejar ligado · ") : tr("Planejar · "),
+                      )}
                       onClick={() =>
                         setPlans((old) => ({ ...old, [key]: !planning }))
                       }
@@ -1897,7 +1956,9 @@ export function Chat({
                     <button
                       className="action"
                       title={
-                        session ? "Parar " + agents[session.agent] : undefined
+                        session
+                          ? tr("Parar {0}", agents[session.agent])
+                          : undefined
                       }
                       disabled={busy || !latest || !running(latest.status)}
                       onClick={() =>
@@ -1907,8 +1968,10 @@ export function Chat({
                       }
                     >
                       <Square />
-                      Parar
-                      {switching && session ? " " + agents[session.agent] : ""}
+                      {tr(
+                        "Parar{0}",
+                        switching && session ? " " + agents[session.agent] : "",
+                      )}
                     </button>
                   )}
                   <ConversationMeter
@@ -1926,12 +1989,12 @@ export function Chat({
                     className="action primary sendArrow"
                     title={
                       switching
-                        ? "Enviar em nova conversa (Enter)"
+                        ? tr("Enviar em nova conversa (Enter)")
                         : active || queue.length
-                          ? "Adicionar à fila (Enter)"
-                          : "Enviar mensagem (Enter)"
+                          ? tr("Adicionar à fila (Enter)")
+                          : tr("Enviar mensagem (Enter)")
                     }
-                    aria-label="Enviar mensagem"
+                    aria-label={tr("Enviar mensagem")}
                     disabled={
                       locked ||
                       emptyMessage ||
@@ -1949,14 +2012,15 @@ export function Chat({
             <button
               className="availability"
               data-ready={row?.authenticated === true && !error && !loginIssue}
-              title="Verificar novamente"
+              title={tr("Verificar novamente")}
               onClick={() => {
                 commands.refresh();
                 recheck();
                 reloadModels();
               }}
             >
-              {error || (loginIssue ? "Verifique o login" : availability(row))}
+              {trm(error) ||
+                (loginIssue ? tr("Verifique o login") : availability(row))}
             </button>
             <span aria-hidden="true">·</span>
             <Folder />
@@ -1968,11 +2032,11 @@ export function Chat({
             {unavailable ? (
               <button className="link" onClick={openAgents}>
                 {nextAction(row)
-                  ? `${actionLabels[nextAction(row)!]} em Agentes`
-                  : "Consulte Agentes"}
+                  ? tr("{0} em Agentes", tr(actionLabels[nextAction(row)!]))
+                  : tr("Consulte Agentes")}
               </button>
             ) : (
-              modeHints[mode]
+              tr(modeHints[mode])
             )}
           </small>
         </div>
@@ -2001,11 +2065,12 @@ export function SessionActivity({ project }: { project: number }) {
       listener.then((unlisten) => unlisten()).catch(() => {});
     };
   }, [project]);
-  if (error) return <p role="alert">Falha ao consultar as conversas.</p>;
+  if (error)
+    return <p role="alert">{tr("Falha ao consultar as conversas.")}</p>;
   return (
     <div className="explorer">
       {sessions?.length === 0 && (
-        <small>Nenhuma conversa aberta neste projeto.</small>
+        <small>{tr("Nenhuma conversa aberta neste projeto.")}</small>
       )}
       {sessions?.map((s) => (
         <div className="repository" key={s.id}>
@@ -2013,7 +2078,7 @@ export function SessionActivity({ project }: { project: number }) {
           <span>
             {s.title}
             <small>
-              {agents[s.agent]} · {labels[s.status]}
+              {agents[s.agent]} · {tr(labels[s.status])}
             </small>
           </span>
         </div>

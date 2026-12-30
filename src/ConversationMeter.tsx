@@ -1,3 +1,4 @@
+import { tr, locale } from "./i18n";
 import type React from "react";
 import { useEffect, useState, useRef } from "react";
 import { Clock3, Minimize2, Plus } from "lucide-react";
@@ -28,10 +29,11 @@ function Timer({ start }: { start?: number }) {
       className="elapsed"
       title={
         start
-          ? "Desde " +
-            new Date(start * 1000).toLocaleString("pt-BR") +
-            " · inclui pausas"
-          : "O relógio começa no primeiro envio"
+          ? tr(
+              "Desde {0} · inclui pausas",
+              new Date(start * 1000).toLocaleString(locale()),
+            )
+          : tr("O relógio começa no primeiro envio")
       }
     >
       <Clock3 aria-hidden />
@@ -39,9 +41,9 @@ function Timer({ start }: { start?: number }) {
     </span>
   );
 }
-const tokens = (n: number) => n.toLocaleString("pt-BR");
+const tokens = (n: number) => n.toLocaleString(locale());
 const short = (n: number) =>
-  new Intl.NumberFormat("pt-BR", {
+  new Intl.NumberFormat(locale(), {
     notation: "compact",
     maximumFractionDigits: 1,
   }).format(n);
@@ -49,7 +51,7 @@ const share = (n: number, limit: number) => {
   const p = (n * 100) / limit;
   return p > 0 && p < 0.1
     ? "<0,1%"
-    : (Math.floor(p * 10) / 10).toLocaleString("pt-BR") + "%";
+    : (Math.floor(p * 10) / 10).toLocaleString(locale()) + "%";
 };
 
 // Anel ao lado do botão de enviar (ADR 089). O clique abre o painel com o uso
@@ -98,7 +100,7 @@ export function ConversationMeter({
       ? "—"
       : percent < 0.1
         ? "<0,1%"
-        : (Math.floor(percent * 10) / 10).toLocaleString("pt-BR") + "%";
+        : (Math.floor(percent * 10) / 10).toLocaleString(locale()) + "%";
   const level =
     percent == null
       ? "unknown"
@@ -108,29 +110,25 @@ export function ConversationMeter({
           ? "warn"
           : "ok";
   const advice = compacting
-    ? "Compactando…"
+    ? tr("Compactando…")
     : !session
-      ? "Aguardando início"
+      ? tr("Aguardando início")
       : live && (level === "unknown" || level === "ok")
-        ? "Ao vivo"
+        ? tr("Ao vivo")
         : busy && !live
-          ? "Atualizando…"
+          ? tr("Atualizando…")
           : level === "unknown"
-            ? "Sem medição"
+            ? tr("Sem medição")
             : level === "high"
-              ? "Inicie nova conversa"
+              ? tr("Inicie nova conversa")
               : level === "warn"
-                ? "Recomendo compactar"
-                : "Pode continuar";
-  const summary =
-    "Contexto " +
-    (percent === null
-      ? live
-        ? "≈ " + tokens(used) + " tokens"
-        : "—"
-      : display) +
-    " · " +
-    advice;
+                ? tr("Recomendo compactar")
+                : tr("Pode continuar");
+  const summary = tr(
+    "Contexto {0} · {1}",
+    percent === null ? (live ? "≈ " + tokens(used) + " tokens" : "—") : display,
+    advice,
+  );
   return (
     <div className="conversationMeter" ref={box} data-level={level}>
       <button
@@ -170,7 +168,7 @@ export function ConversationMeter({
         <div
           className="meterPanel"
           role="dialog"
-          aria-label="Uso de contexto"
+          aria-label={tr("Uso de contexto")}
           style={place}
           onKeyDown={(e) => {
             if (e.key === "Escape") setOpen(false);
@@ -178,16 +176,18 @@ export function ConversationMeter({
         >
           <div className="meterHead">
             <span className="contextValue">
-              Contexto {(!live || percent !== null) && <b>{display}</b>}
+              {tr("Contexto")} {(!live || percent !== null) && <b>{display}</b>}
               {free !== null && (
-                <span className="meterFree">· {short(free)} livres</span>
+                <span className="meterFree">
+                  {tr("· {0} livres", short(free))}
+                </span>
               )}
               {live && (
                 <span
                   className="liveTokens"
-                  title="Estimativa durante a resposta"
+                  title={tr("Estimativa durante a resposta")}
                 >
-                  ≈ {tokens(used)} tokens
+                  {tr("≈ {0} tokens", tokens(used))}
                 </span>
               )}
             </span>
@@ -197,7 +197,7 @@ export function ConversationMeter({
             <div>
               <dt>
                 <i data-kind="used" />
-                Usado
+                {tr("Usado")}
               </dt>
               <dd>{used != null ? (live ? "≈ " : "") + short(used) : "—"}</dd>
               <dd>{used != null && limit ? share(used, limit) : ""}</dd>
@@ -205,7 +205,7 @@ export function ConversationMeter({
             <div>
               <dt>
                 <i data-kind="free" />
-                Livre
+                {tr("Livre")}
               </dt>
               <dd>{free !== null ? short(free) : "—"}</dd>
               <dd>{free !== null && limit ? share(free, limit) : ""}</dd>
@@ -213,13 +213,13 @@ export function ConversationMeter({
             <div>
               <dt>
                 <i data-kind="limit" />
-                Limite do modelo
+                {tr("Limite do modelo")}
               </dt>
               <dd>{limit ? short(limit) : "—"}</dd>
               <dd />
             </div>
             <div>
-              <dt>Tempo</dt>
+              <dt>{tr("Tempo")}</dt>
               <dd>
                 <Timer start={session?.started_at} />
               </dd>
@@ -229,32 +229,38 @@ export function ConversationMeter({
           <div className="meterInfo">
             <p>
               {live
-                ? "Estimativa ao vivo baseada na última contagem disponível e no texto recebido. " +
-                  (limit
-                    ? ""
-                    : "O agente ainda não informou o limite deste modelo. A estimativa pode incluir apenas o texto desta interação.")
+                ? tr(
+                    "Estimativa ao vivo baseada na última contagem disponível e no texto recebido. {0}",
+                    limit
+                      ? ""
+                      : tr(
+                          "O agente ainda não informou o limite deste modelo. A estimativa pode incluir apenas o texto desta interação.",
+                        ),
+                  )
                 : percent !== null && used != null && limit
-                  ? "Na última resposta, o agente usou cerca de " +
-                    tokens(used) +
-                    " de " +
-                    tokens(limit) +
-                    " tokens de contexto."
-                  : "O uso de contexto aparece quando o agente informa os tokens e o limite do modelo."}{" "}
+                  ? tr(
+                      "Na última resposta, o agente usou cerca de {0} de {1} tokens de contexto.",
+                      tokens(used),
+                      tokens(limit),
+                    )
+                  : tr(
+                      "O uso de contexto aparece quando o agente informa os tokens e o limite do modelo.",
+                    )}{" "}
               {session
-                ? "O tempo conta desde o primeiro envio, incluindo pausas."
-                : "A contagem começa com a primeira mensagem."}
+                ? tr("O tempo conta desde o primeiro envio, incluindo pausas.")
+                : tr("A contagem começa com a primeira mensagem.")}
             </p>
             <p>
-              A partir de 75%, compacte para continuar o assunto. Com 90% ou
-              mais, prefira uma nova conversa se puder dispensar o contexto
-              anterior.
+              {tr(
+                "A partir de 75%, compacte para continuar o assunto. Com 90% ou mais, prefira uma nova conversa se puder dispensar o contexto anterior.",
+              )}
             </p>
             {session && (
               <>
                 <p>
-                  Compactar pede ao agente um resumo. Detalhes podem se perder e
-                  a operação pode consumir sua franquia. O histórico local fica
-                  salvo.
+                  {tr(
+                    "Compactar pede ao agente um resumo. Detalhes podem se perder e a operação pode consumir sua franquia. O histórico local fica salvo.",
+                  )}
                 </p>
                 <div className="actions">
                   <button
@@ -266,7 +272,7 @@ export function ConversationMeter({
                     }}
                   >
                     <Minimize2 />
-                    Compactar
+                    {tr("Compactar")}
                   </button>
                   <button
                     className="action"
@@ -277,7 +283,7 @@ export function ConversationMeter({
                     }}
                   >
                     <Plus />
-                    Nova conversa
+                    {tr("Nova conversa")}
                   </button>
                 </div>
               </>

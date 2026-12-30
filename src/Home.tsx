@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import {
   FolderOpen,
   ListChecks,
@@ -41,10 +42,11 @@ export function Home({
   if (!project)
     return (
       <>
-        <h2>Comece por aqui</h2>
+        <h2>{tr("Comece por aqui")}</h2>
         <p>
-          Um projeto é uma pasta do seu Mac onde você conversa com os agentes,
-          organiza tarefas e vê os arquivos.
+          {tr(
+            "Um projeto é uma pasta do seu Mac onde você conversa com os agentes, organiza tarefas e vê os arquivos.",
+          )}
         </p>
         <ProjectActions ws={ws} first />
       </>
@@ -56,12 +58,12 @@ export function Home({
   };
   return (
     <>
-      <h2>Continue de onde parou</h2>
+      <h2>{tr("Continue de onde parou")}</h2>
       <div>
         <Row
           icon={<FolderOpen />}
           title={project.name}
-          detail="Ver informações do projeto"
+          detail={tr("Ver informações do projeto")}
           disabled={ws.busy}
           onClick={() => ws.open(project.id)}
         />
@@ -69,8 +71,8 @@ export function Home({
           <Row
             key={s.id}
             icon={<MessagesSquare />}
-            title={s.title || "Conversa sem título"}
-            detail={states[s.status] ?? agentNames[s.agent] ?? ""}
+            title={s.title || tr("Conversa sem título")}
+            detail={(tr(states[s.status] ?? "") || agentNames[s.agent]) ?? ""}
             disabled={ws.busy}
             onClick={() =>
               within(() => chat(project.id, { session: s.id, agent: s.agent }))
@@ -79,8 +81,8 @@ export function Home({
         ))}
         <Row
           icon={<MessageSquarePlus />}
-          title="Nova conversa"
-          detail={"Em " + project.name}
+          title={tr("Nova conversa")}
+          detail={tr("Em {0}", project.name)}
           disabled={ws.busy}
           onClick={() =>
             within(() => chat(project.id, { session: null, agent }))
@@ -89,13 +91,13 @@ export function Home({
       </div>
       {!!recent?.tasks.length && (
         <>
-          <h2>Tarefas em aberto</h2>
+          <h2>{tr("Tarefas em aberto")}</h2>
           <div>
             {recent.tasks.map((t) => (
               <Row
                 key={t.id}
                 icon={<ListChecks />}
-                title={t.body.title || "Tarefa sem título"}
+                title={t.body.title || tr("Tarefa sem título")}
                 detail={when(t, localDay())}
                 disabled={ws.busy}
                 onClick={() => within(tasks)}
@@ -106,7 +108,7 @@ export function Home({
       )}
       <div className="actions">
         <button className="link" onClick={projects}>
-          Ver todos os projetos
+          {tr("Ver todos os projetos")}
         </button>
       </div>
     </>

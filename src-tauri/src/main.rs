@@ -5,6 +5,7 @@ mod dictation;
 mod docker;
 mod files;
 mod git;
+mod i18n;
 mod jira_avatar;
 mod lab;
 mod mcp;
@@ -80,15 +81,19 @@ fn protect_draft(app: &tauri::AppHandle) -> bool {
     if !dirty.load(std::sync::atomic::Ordering::SeqCst) {
         return false;
     }
+    let discard = i18n::pick("Descartar e sair", "Discard and quit");
     let choice = rfd::MessageDialog::new()
-        .set_title("Alterações não salvas")
-        .set_description("Volte ao editor para salvar ou descarte as alterações e saia.")
+        .set_title(i18n::pick("Alterações não salvas", "Unsaved changes"))
+        .set_description(i18n::pick(
+            "Volte ao editor para salvar ou descarte as alterações e saia.",
+            "Go back to the editor to save, or discard the changes and quit.",
+        ))
         .set_buttons(rfd::MessageButtons::OkCancelCustom(
-            "Voltar ao editor".into(),
-            "Descartar e sair".into(),
+            i18n::pick("Voltar ao editor", "Back to editor").into(),
+            discard.into(),
         ))
         .show();
-    if choice == rfd::MessageDialogResult::Custom("Descartar e sair".into()) {
+    if choice == rfd::MessageDialogResult::Custom(discard.into()) {
         dirty.store(false, std::sync::atomic::Ordering::SeqCst);
         return false;
     }
@@ -121,8 +126,8 @@ fn main() {
                 match error {
                     std::fs::TryLockError::WouldBlock => {
                         rfd::MessageDialog::new()
-                            .set_title("BÓRAX já está aberto")
-                            .set_description("Conclua as tarefas na janela anterior e encerre o aplicativo com ⌘Q antes de abrir esta versão.")
+                            .set_title("BÓRAX já está aberto · already open")
+                            .set_description("Conclua as tarefas na janela anterior e encerre o aplicativo com ⌘Q antes de abrir esta versão.\n\nFinish your tasks in the other window and quit with ⌘Q before opening this version.")
                             .show();
                         std::process::exit(0);
                     }
@@ -237,6 +242,7 @@ fn main() {
             updates::update_result,
             updates::check_update,
             updates::install_update,
+            i18n::set_language,
             get_preferences,
             save_preferences,
             voice::voice_status,

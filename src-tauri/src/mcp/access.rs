@@ -202,7 +202,7 @@ pub async fn mcp_rule(
             return Err(BLOCK.into());
         }
     }
-    if rule.policy=="allow"&&rule.kind=="tools"&&!super::confirm(&app,"Permitir execução sem nova pergunta?",format!("Projeto {:?} · {} · {} · {}\nFerramenta: {:?}. A operação pode alterar dados externos.",store.project_path(project)?,c.name,rule.agent,rule.kind,rule.identifier),"Autorizar").await?{return Err("Permissão cancelada.".into())}
+    if rule.policy=="allow"&&rule.kind=="tools"&&!super::confirm(&app,crate::i18n::pick("Permitir execução sem nova pergunta?", "Allow running without asking again?"),crate::i18n::say!("Projeto {:?} · {} · {} · {}\nFerramenta: {:?}. A operação pode alterar dados externos.","Project {:?} · {} · {} · {}\nTool: {:?}. The operation may change external data.",store.project_path(project)?,c.name,rule.agent,rule.kind,rule.identifier),crate::i18n::pick("Autorizar","Authorize")).await?{return Err("Permissão cancelada.".into())}
     if config::get(&store, id)? != c {
         return Err(BLOCK.into());
     }
@@ -286,7 +286,7 @@ pub(super) async fn execute(
         if args.len() > 4096 || super::config::sensitive(&args) {
             return Err("Argumentos não podem ser revisados com segurança.".into());
         }
-        if !super::confirm(app.ok_or(BLOCK)?,"Autorizar operação MCP?",format!("Projeto {:?}\n{} · {} · {} · {:?}\n{}\nA operação ocorre no servidor externo e pode modificar dados.",store.project_path(op.project)?,config.name,op.agent,op.kind,op.key,args),"Executar").await?{return Err("Operação recusada.".into())}
+        if !super::confirm(app.ok_or(BLOCK)?,crate::i18n::pick("Autorizar operação MCP?", "Authorize MCP operation?"),crate::i18n::say!("Projeto {:?}\n{} · {} · {} · {:?}\n{}\nA operação ocorre no servidor externo e pode modificar dados.","Project {:?}\n{} · {} · {} · {:?}\n{}\nThe operation runs on the external server and may modify data.",store.project_path(op.project)?,config.name,op.agent,op.kind,op.key,args),crate::i18n::pick("Executar","Run")).await?{return Err("Operação recusada.".into())}
     }
     if policy(store, &op)? != rule || config::get(store, op.id)? != config {
         return Err(BLOCK.into());

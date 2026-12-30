@@ -1,3 +1,4 @@
+import { trm } from "../i18n";
 import { useEffect, useRef, useState } from "react";
 import { Channel, invoke } from "@tauri-apps/api/core";
 import { metrics, type Settings } from "./registry";
@@ -75,7 +76,7 @@ export function useLabSession(
           setStatus("ready");
           break;
         case "notice":
-          setMessage(event.value ?? "");
+          setMessage(trm(event.value ?? ""));
           break;
         case "scroll":
           handlers.current.scroll?.(event.value);
@@ -88,7 +89,7 @@ export function useLabSession(
           void invoke("lab_stop", { id: current }).catch(() => {});
           id.current = 0;
           setStatus("error");
-          setMessage(event.value ?? "Falha no Device Lab.");
+          setMessage(trm(event.value ?? "Falha no Device Lab."));
       }
     };
     try {
@@ -105,7 +106,7 @@ export function useLabSession(
       if (id.current !== current) return;
       id.current = 0;
       setStatus("error");
-      setMessage(String(e));
+      setMessage(trm(String(e)));
     }
   }
   useEffect(() => {

@@ -1,3 +1,4 @@
+import { tr, trm } from "./i18n";
 import { useEffect, useState, useId } from "react";
 import { stripAudioBrief } from "./voice";
 import { Bori, type Pose } from "./Bori";
@@ -122,7 +123,7 @@ function workersOf(entry: Entry) {
   });
 }
 function countLabel(n: number) {
-  return n === 1 ? "1 subagente" : n + " subagentes";
+  return n === 1 ? tr("1 subagente") : tr("{0} subagentes", n);
 }
 function WorkerList({
   workers,
@@ -140,17 +141,19 @@ function WorkerList({
     { running: 0, done: 0, starting: 0, failed: 0, stopped: 0, unknown: 0 },
   );
   const summary = [
-    counts.running && counts.running + " em execução",
-    counts.starting && counts.starting + " iniciando",
+    counts.running && tr("{0} em execução", counts.running),
+    counts.starting && tr("{0} iniciando", counts.starting),
     counts.done &&
-      (counts.done === 1 ? "1 concluído" : counts.done + " concluídos"),
+      (counts.done === 1
+        ? tr("1 concluído")
+        : tr("{0} concluídos", counts.done)),
     counts.failed &&
-      (counts.failed === 1 ? "1 falha" : counts.failed + " falhas"),
+      (counts.failed === 1 ? tr("1 falha") : tr("{0} falhas", counts.failed)),
     counts.stopped &&
       (counts.stopped === 1
-        ? "1 interrompido"
-        : counts.stopped + " interrompidos"),
-    counts.unknown && counts.unknown + " sem confirmação",
+        ? tr("1 interrompido")
+        : tr("{0} interrompidos", counts.stopped)),
+    counts.unknown && tr("{0} sem confirmação", counts.unknown),
   ]
     .filter(Boolean)
     .join(" · ");
@@ -170,11 +173,11 @@ function WorkerList({
           <details className="workerRow" key={i}>
             <summary>
               <span>
-                Subagente {i + 1}
+                {tr("Subagente {0}", i + 1)}
                 {w.title && " · " + w.title}
               </span>
               <span data-state={w.state}>
-                {w.action ? actions[w.action][0] : workerLabels[w.state]}
+                {tr(w.action ? actions[w.action][0] : workerLabels[w.state])}
               </span>
             </summary>
             <ol>
@@ -184,10 +187,10 @@ function WorkerList({
                     <span className="turnClock">{duration(e.at - start)}</span>
                   )}
                   {e.action
-                    ? actions[e.action][1]
+                    ? tr(actions[e.action][1])
                     : e.detail
-                      ? "Detalhes"
-                      : workerLabels[e.state]}
+                      ? tr("Detalhes")
+                      : tr(workerLabels[e.state])}
                   {e.detail && <pre>{stripAudioBrief(e.detail)}</pre>}
                 </li>
               ))}
@@ -202,23 +205,27 @@ export function describeTurn(
   rows: Row[],
   workers = workersOf(entry),
 ): { pose: Pose | null; text: string } {
-  if (entry.status === "failed") return { pose: "error", text: "Com erro" };
-  if (entry.status === "stopped") return { pose: null, text: "Interrompida" };
+  if (entry.status === "failed") return { pose: "error", text: tr("Com erro") };
+  if (entry.status === "stopped")
+    return { pose: null, text: tr("Interrompida") };
   if (entry.status === "done")
-    return { pose: "done", text: "Trabalho concluído" };
+    return { pose: "done", text: tr("Trabalho concluído") };
   if (entry.permission || entry.status === "permission")
     return {
       pose: "attention",
       text: entry.permission?.fields
-        ? "Aguardando resposta"
-        : "Aguardando decisão",
+        ? tr("Aguardando resposta")
+        : tr("Aguardando decisão"),
     };
   const running = workers.filter((w) => w.state === "running").length;
   const starting = workers.filter((w) => w.state === "starting").length;
   if (running)
-    return { pose: "working", text: "Coordenando " + countLabel(running) };
+    return {
+      pose: "working",
+      text: tr("Coordenando {0}", countLabel(running)),
+    };
   if (starting)
-    return { pose: "working", text: "Iniciando " + countLabel(starting) };
+    return { pose: "working", text: tr("Iniciando {0}", countLabel(starting)) };
   const active = rows.filter(
     (r) => r.phase === "start" && !(workers.length && r.action === "delegate"),
   );
@@ -226,12 +233,12 @@ export function describeTurn(
   if (active.length || (last?.kind === "activity" && !last.activity)) {
     return {
       pose: "working",
-      text: actions[active.length === 1 ? active[0].action : "tool"][0],
+      text: tr(actions[active.length === 1 ? active[0].action : "tool"][0]),
     };
   }
   return {
     pose: "thinking",
-    text: last?.streaming ? "Respondendo" : "Pensando",
+    text: last?.streaming ? tr("Respondendo") : tr("Pensando"),
   };
 }
 export function duration(seconds: number) {
@@ -252,7 +259,7 @@ function Elapsed({ start, end }: { start: number; end?: number }) {
     return () => clearInterval(timer);
   }, [end]);
   return (
-    <span className="turnClock" title="Tempo total do turno">
+    <span className="turnClock" title={tr("Tempo total do turno")}>
       {duration((end ?? now) - start)}
     </span>
   );
@@ -267,12 +274,14 @@ const results = {
   notice: "",
 };
 function rowTitle(row: Row, live: boolean, waiting: boolean) {
-  if (row.phase === "notice") return row.parts[0].split("\n", 1)[0];
-  const [verb, name] = actions[row.action];
+  if (row.phase === "notice") return trm(row.parts[0].split("\n", 1)[0]);
+  const [verb, name] = actions[row.action].map((s) => tr(s));
   const file = row.file ? " · " + row.file : "";
   if (row.phase === "start")
-    return (waiting ? name : live ? verb : name + " · Sem resultado") + file;
-  return name + file + " · " + results[row.phase];
+    return (
+      (waiting ? name : live ? verb : tr("{0} · Sem resultado", name)) + file
+    );
+  return name + file + " · " + tr(results[row.phase]);
 }
 export function TurnProgress({
   entry,
@@ -325,7 +334,9 @@ export function TurnProgress({
             onClick={() => setExpanded(!expanded)}
           >
             <ChevronDown size={14} aria-hidden="true" />
-            {rows.length === 1 ? "1 atividade" : rows.length + " atividades"}
+            {rows.length === 1
+              ? tr("1 atividade")
+              : tr("{0} atividades", rows.length)}
           </button>
         )}
       </div>
@@ -345,7 +356,7 @@ export function TurnProgress({
                     {rowTitle(r, live, pose === "attention")}
                   </summary>
                   {r.parts.map((part, j) => (
-                    <pre key={j}>{part}</pre>
+                    <pre key={j}>{trm(part)}</pre>
                   ))}
                 </details>
               </li>

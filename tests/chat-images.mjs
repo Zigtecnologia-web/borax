@@ -7,6 +7,7 @@ try {
     const browser = await engine.launch();
     try {
       const page = await browser.newPage({
+        locale: "pt-BR",
         viewport: { width: 1250, height: 800 },
       });
       page.setDefaultTimeout(7000);

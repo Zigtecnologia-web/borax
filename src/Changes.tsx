@@ -1,3 +1,4 @@
+import { tr, trm, locale } from "./i18n";
 import { CloseButton } from "./CloseButton";
 import {
   createContext,
@@ -77,20 +78,21 @@ const actions = {
 export function lineSummary({ added, removed }: Counts) {
   return [
     added === 1
-      ? "1 linha adicionada"
+      ? tr("1 linha adicionada")
       : added
-        ? added + " linhas adicionadas"
+        ? tr("{0} linhas adicionadas", added)
         : "",
     removed === 1
-      ? "1 linha removida"
+      ? tr("1 linha removida")
       : removed
-        ? removed + " linhas removidas"
+        ? tr("{0} linhas removidas", removed)
         : "",
   ]
     .filter(Boolean)
     .join(" · ");
 }
-const amount = (n: number) => (n === 1 ? "1 arquivo" : n + " arquivos");
+const amount = (n: number) =>
+  n === 1 ? tr("1 arquivo") : tr("{0} arquivos", n);
 export function ChangeBar({ id, summary }: { id: number; summary: Summary }) {
   const open = useContext(OpenChanges);
   if (!open) return null;
@@ -99,15 +101,13 @@ export function ChangeBar({ id, summary }: { id: number; summary: Summary }) {
     <div className="changeBar">
       <FileDiff aria-hidden="true" />
       <strong>
-        {summary.partial ? "Revisão parcial · " : ""}
+        {summary.partial ? tr("Revisão parcial · ") : ""}
         {amount(summary.count)}
       </strong>
 
-      <button onClick={() => open({ id })}>Ver alterações</button>
+      <button onClick={() => open({ id })}>{tr("Ver alterações")}</button>
       {undone > 0 && (
-        <span>
-          Revertidos · {undone}/{summary.count}
-        </span>
+        <span>{tr("Revertidos · {0}/{1}", undone, summary.count)}</span>
       )}
     </div>
   );
@@ -143,7 +143,11 @@ function Dialog({
     >
       <div className="reviewHead">
         <strong>{title}</strong>
-        <CloseButton label="Fechar e voltar" disabled={busy} onClick={close} />
+        <CloseButton
+          label={tr("Fechar e voltar")}
+          disabled={busy}
+          onClick={close}
+        />
       </div>
       {children}
     </dialog>
@@ -199,13 +203,14 @@ function Comparison({
         if (live) set(diff);
       })
       .catch((e) => {
-        if (live) fail(String(e));
+        if (live) fail(trm(String(e)));
       });
     return () => {
       live = false;
     };
   }, [project, id, index]);
-  if (!view) return <p role="status">{error || "Carregando comparação…"}</p>;
+  if (!view)
+    return <p role="status">{error || tr("Carregando comparação…")}</p>;
   const language = file.path.split(".").pop()?.toLowerCase() ?? "";
   if (file.kind === "Modificado")
     return <UnifiedDiff diff={view} language={language} />;
@@ -213,7 +218,7 @@ function Comparison({
   return (
     <div className="preview reviewSource" tabIndex={0}>
       {source ? (
-        <Suspense fallback={<p>Carregando código…</p>}>
+        <Suspense fallback={<p>{tr("Carregando código…")}</p>}>
           <Code
             minimal
             source={source.replace(/\r?\n$/, "")}
@@ -221,7 +226,7 @@ function Comparison({
           />
         </Suspense>
       ) : (
-        <p>Arquivo vazio.</p>
+        <p>{tr("Arquivo vazio.")}</p>
       )}
     </div>
   );
@@ -263,14 +268,14 @@ export function UnifiedDiff({
                 go(0);
               }}
             >
-              {all ? "Mostrar só mudanças" : "Mostrar arquivo inteiro"}
+              {all ? tr("Mostrar só mudanças") : tr("Mostrar arquivo inteiro")}
             </button>
           )}
           {visible.length > size && (
             <>
               <button
                 className="icon"
-                aria-label="Trecho anterior"
+                aria-label={tr("Trecho anterior")}
                 disabled={!page}
                 onClick={() => go(page - 1)}
               >
@@ -279,7 +284,7 @@ export function UnifiedDiff({
               {page + 1} / {Math.ceil(visible.length / size)}
               <button
                 className="icon"
-                aria-label="Próximo trecho"
+                aria-label={tr("Próximo trecho")}
                 disabled={(page + 1) * size >= visible.length}
                 onClick={() => go(page + 1)}
               >
@@ -289,7 +294,7 @@ export function UnifiedDiff({
           )}
         </div>
       )}
-      <Suspense fallback={<p>Carregando código…</p>}>
+      <Suspense fallback={<p>{tr("Carregando código…")}</p>}>
         <DiffCode
           view={view}
           language={language}
@@ -298,7 +303,7 @@ export function UnifiedDiff({
           size={size}
         />
       </Suspense>
-      {!rows.length && <p>Arquivo vazio.</p>}
+      {!rows.length && <p>{tr("Arquivo vazio.")}</p>}
     </>
   );
 }
@@ -321,7 +326,7 @@ function Suggest({
         if (live) prepare(value);
       })
       .catch((e) => {
-        if (live) fail(String(e));
+        if (live) fail(trm(String(e)));
       });
     return () => {
       live = false;
@@ -341,26 +346,26 @@ function Suggest({
         await invoke<string>("review_message", { project, id, agent, preview }),
       );
     } catch (e) {
-      fail(String(e));
+      fail(trm(String(e)));
     } finally {
       work(false);
     }
   }
   return (
-    <Dialog title="Mensagem de commit" close={close} busy={busy}>
+    <Dialog title={tr("Mensagem de commit")} close={close} busy={busy}>
       <p>
-        O agente receberá nomes de arquivos e trechos das alterações ainda não
-        desfeitas desta execução. O envio usa sua conta. Nenhum commit será
-        criado.
+        {tr(
+          "O agente receberá nomes de arquivos e trechos das alterações ainda não desfeitas desta execução. O envio usa sua conta. Nenhum commit será criado.",
+        )}
       </p>
       <details>
-        <summary>Conferir conteúdo do envio</summary>
+        <summary>{tr("Conferir conteúdo do envio")}</summary>
         <pre>{preview}</pre>
       </details>
       <div className="reviewControls">
         <select
           disabled={busy}
-          aria-label="Agente para sugestão"
+          aria-label={tr("Agente para sugestão")}
           value={agent}
           onChange={(e) => select(e.target.value)}
         >
@@ -372,14 +377,14 @@ function Suggest({
           disabled={busy || !preview}
           onClick={generate}
         >
-          {busy ? "Gerando…" : "Gerar sugestão"}
+          {busy ? tr("Gerando…") : tr("Gerar sugestão")}
         </button>
       </div>
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{trm(error)}</p>}
       {text !== undefined && (
         <>
           <textarea
-            aria-label="Mensagem sugerida"
+            aria-label={tr("Mensagem sugerida")}
             value={text}
             rows={6}
             onChange={(e) => {
@@ -393,10 +398,12 @@ function Suggest({
               navigator.clipboard
                 .writeText(text)
                 .then(() => copy(true))
-                .catch(() => fail("Selecione e copie a mensagem manualmente."))
+                .catch(() =>
+                  fail(tr("Selecione e copie a mensagem manualmente.")),
+                )
             }
           >
-            {copied ? "Copiada" : "Copiar mensagem"}
+            {copied ? tr("Copiada") : tr("Copiar mensagem")}
           </button>
         </>
       )}
@@ -425,13 +432,13 @@ function RunFiles({
         set(data);
       })
       .catch((e) => {
-        if (live) fail(String(e));
+        if (live) fail(trm(String(e)));
       });
     return () => {
       live = false;
     };
   }, [project, id, revision]);
-  if (!items) return <p role="status">{error || "Conferindo arquivos…"}</p>;
+  if (!items) return <p role="status">{error || tr("Conferindo arquivos…")}</p>;
   const remaining = items.filter((f) => !f.undone);
   const git =
     remaining[0]?.repository != null &&
@@ -440,14 +447,14 @@ function RunFiles({
   return (
     <>
       {summary.partial && (
-        <p role="alert">Apenas parte das alterações foi registrada.</p>
+        <p role="alert">{tr("Apenas parte das alterações foi registrada.")}</p>
       )}
       {summary.overlap && (
         <p role="alert">
-          Esta revisão pode incluir mudanças de pedidos simultâneos.
+          {tr("Esta revisão pode incluir mudanças de pedidos simultâneos.")}
         </p>
       )}
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{trm(error)}</p>}
 
       <div className="reviewList">
         {items.map((file, i) => {
@@ -469,21 +476,23 @@ function RunFiles({
                 <small>{file.path.slice(0, -name.length)}</small>
               )}
               <small>
-                {[label, lineSummary(file)].filter(Boolean).join(" · ")}
+                {[tr(label), lineSummary(file)].filter(Boolean).join(" · ")}
               </small>
               {file.undone ? (
-                <small>Desfeito</small>
+                <small>{tr("Desfeito")}</small>
               ) : file.conflict ? (
                 <small className="warning">
-                  Mudou depois ou está indisponível
+                  {tr("Mudou depois ou está indisponível")}
                 </small>
               ) : null}
               {file.uncertain && (
                 <small
                   className="warning"
-                  title="O agente não registrou edição deste arquivo no turno. Pode ter vindo de um comando, de outra pessoa ou de outro programa."
+                  title={tr(
+                    "O agente não registrou edição deste arquivo no turno. Pode ter vindo de um comando, de outra pessoa ou de outro programa.",
+                  )}
                 >
-                  Autoria incerta
+                  {tr("Autoria incerta")}
                 </small>
               )}
             </button>
@@ -493,7 +502,7 @@ function RunFiles({
       {git && (
         <button className="reviewLink" onClick={() => generate(true)}>
           <Sparkles />
-          Mensagem de commit
+          {tr("Mensagem de commit")}
         </button>
       )}
       {suggest && (
@@ -508,22 +517,22 @@ function RunFiles({
         <Dialog wide title={current.path} close={() => show(undefined)}>
           <div className="reviewMeta">{run.request}</div>
           <div className="reviewControls">
-            <strong>{actions[current.kind].label}</strong>
+            <strong>{tr(actions[current.kind].label)}</strong>
             {lineSummary(current) && <span>· {lineSummary(current)}</span>}
             {items.length > 1 && (
               <>
                 <button
                   className="icon"
-                  aria-label="Arquivo anterior"
+                  aria-label={tr("Arquivo anterior")}
                   disabled={!index}
                   onClick={() => show(index - 1)}
                 >
                   <ChevronLeft />
                 </button>
-                {index + 1} de {items.length}
+                {tr("{0} de {1}", index + 1, items.length)}
                 <button
                   className="icon"
-                  aria-label="Próximo arquivo"
+                  aria-label={tr("Próximo arquivo")}
                   disabled={index === items.length - 1}
                   onClick={() => show(index + 1)}
                 >
@@ -540,9 +549,9 @@ function RunFiles({
             file={current}
           />
           {current.undone ? (
-            <small>Desfeito</small>
+            <small>{tr("Desfeito")}</small>
           ) : current.conflict ? (
-            <small>O arquivo mudou depois ou está indisponível.</small>
+            <small>{tr("O arquivo mudou depois ou está indisponível.")}</small>
           ) : null}
         </Dialog>
       )}
@@ -571,7 +580,7 @@ export function Changes({
         }
       })
       .catch((e) => {
-        if (live) fail(String(e));
+        if (live) fail(trm(String(e)));
       });
     return () => {
       live = false;
@@ -587,7 +596,7 @@ export function Changes({
   }, [project]);
   const run = id ? runs?.find((r) => r.id === id) : runs?.[0];
   const date = (r: Run) =>
-    new Date(r.at * 1000).toLocaleString("pt-BR", {
+    new Date(r.at * 1000).toLocaleString(locale(), {
       day: "2-digit",
       month: "2-digit",
       hour: "2-digit",
@@ -595,24 +604,26 @@ export function Changes({
     });
   return (
     <div className="reviewPanel">
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{trm(error)}</p>}
 
       {!runs?.length ? (
         <p>
           {runs
-            ? "As mudanças de código e texto aparecerão aqui após uma execução."
-            : "Carregando…"}
+            ? tr(
+                "As mudanças de código e texto aparecerão aqui após uma execução.",
+              )
+            : tr("Carregando…")}
         </p>
       ) : (
         <>
           {(runs.length > 1 || !run) && (
             <div className="reviewHistory">
               <span>
-                {run ? "Pedido de " + date(run) : "Escolha um pedido"}
+                {run ? tr("Pedido de {0}", date(run)) : tr("Escolha um pedido")}
               </span>
               <ChevronDown />
               <select
-                aria-label="Pedido"
+                aria-label={tr("Pedido")}
                 value={run?.id ?? ""}
                 onChange={(e) => {
                   const next = Number(e.target.value);
@@ -621,7 +632,7 @@ export function Changes({
               >
                 {!run && (
                   <option disabled value="">
-                    Escolha um pedido
+                    {tr("Escolha um pedido")}
                   </option>
                 )}
                 {runs.map((r) => (
@@ -650,7 +661,7 @@ export function Changes({
               />
             </>
           ) : (
-            <p>Execução fora do histórico disponível.</p>
+            <p>{tr("Execução fora do histórico disponível.")}</p>
           )}
         </>
       )}

@@ -1,3 +1,4 @@
+import { tr, trm } from "../i18n";
 import { ArrowDown, ArrowUp, Play, Square } from "lucide-react";
 import type { Instance, Manager } from "./useEnvironment";
 
@@ -17,7 +18,7 @@ export function Environment({
   }
   return (
     <div className="labEnvironment">
-      <h3>Ambiente de desenvolvimento</h3>
+      <h3>{tr("Ambiente de desenvolvimento")}</h3>
       {catalog?.links.map((path) => (
         <div key={path} className="envLink">
           <span>{path}</span>
@@ -26,30 +27,34 @@ export function Environment({
             disabled={busy}
             onClick={() => void m.link(path)}
           >
-            Desvincular
+            {tr("Desvincular")}
           </button>
         </div>
       ))}
       {catalog?.warnings.map((w) => (
         <p key={w} role="alert">
-          {w}
+          {trm(w)}
         </p>
       ))}
       {m.missing && (
         <p role="alert">
-          Uma aplicação ou um script salvo está indisponível. Revise o ambiente
-          antes de iniciar.
+          {tr(
+            "Uma aplicação ou um script salvo está indisponível. Revise o ambiente antes de iniciar.",
+          )}
         </p>
       )}
       {m.scanning ? (
-        <p role="status">Procurando aplicações…</p>
+        <p role="status">{tr("Procurando aplicações…")}</p>
       ) : !entries.length ? (
-        <p>Nenhuma aplicação com scripts no package.json foi encontrada.</p>
+        <p>
+          {tr("Nenhuma aplicação com scripts no package.json foi encontrada.")}
+        </p>
       ) : (
         <>
           <p>
-            Marque as aplicações na ordem desejada e escolha qual abrir no
-            dispositivo. Deixe a porta em branco para seleção automática.
+            {tr(
+              "Marque as aplicações na ordem desejada e escolha qual abrir no dispositivo. Deixe a porta em branco para seleção automática.",
+            )}
           </p>
           {entries.map((entry, i) => {
             const {
@@ -103,7 +108,7 @@ export function Environment({
                     <>
                       <button
                         className="icon"
-                        aria-label={"Subir " + label}
+                        aria-label={tr("Subir {0}", label)}
                         disabled={!i}
                         onClick={() => move(i, -1)}
                       >
@@ -111,7 +116,7 @@ export function Environment({
                       </button>
                       <button
                         className="icon"
-                        aria-label={"Descer " + label}
+                        aria-label={tr("Descer {0}", label)}
                         disabled={i === entries.length - 1}
                         onClick={() => move(i, 1)}
                       >
@@ -122,14 +127,16 @@ export function Environment({
                 </div>
                 <div className="envRow">
                   <select
-                    aria-label={"Script de " + label}
+                    aria-label={tr("Script de {0}", label)}
                     value={name}
                     onChange={(e) => patch({ name: e.target.value })}
                   >
-                    {!name && <option value="">Escolha o script</option>}
+                    {!name && (
+                      <option value="">{tr("Escolha o script")}</option>
+                    )}
                     {scripts.map((s) => (
                       <option key={s} value={s}>
-                        {manager} run {s}
+                        {tr("{0} run {1}", manager, s)}
                       </option>
                     ))}
                   </select>
@@ -137,8 +144,8 @@ export function Environment({
                     type="number"
                     min={1024}
                     max={65535}
-                    aria-label={"Porta de " + label}
-                    placeholder="Porta"
+                    aria-label={tr("Porta de {0}", label)}
+                    placeholder={tr("Porta")}
                     value={port ?? ""}
                     onChange={(e) =>
                       patch({
@@ -152,13 +159,13 @@ export function Environment({
                     disabled={!name || ambiguous}
                     title={
                       ambiguous
-                        ? "Escolha a instância em Servidores locais"
+                        ? tr("Escolha a instância em Servidores locais")
                         : undefined
                     }
                     onClick={() => (job ? void stop(job) : void m.run(entry))}
                   >
                     {job ? <Square /> : <Play />}
-                    {job ? "Parar" : "Iniciar"}
+                    {job ? tr("Parar") : tr("Iniciar")}
                   </button>
                 </div>
                 {checked && (
@@ -169,7 +176,7 @@ export function Environment({
                       checked={target}
                       onChange={() => patch({ target: true })}
                     />
-                    Abrir no dispositivo
+                    {tr("Abrir no dispositivo")}
                   </label>
                 )}
               </fieldset>
@@ -181,7 +188,7 @@ export function Environment({
               disabled={busy || (!m.dirty && !m.missing)}
               onClick={() => void m.save()}
             >
-              Salvar ambiente
+              {tr("Salvar ambiente")}
             </button>
           </div>
         </>

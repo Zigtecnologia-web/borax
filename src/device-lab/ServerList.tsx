@@ -1,3 +1,4 @@
+import { tr, trm } from "../i18n";
 import { RefreshIcon } from "../RefreshIcon";
 import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useState } from "react";
@@ -19,7 +20,7 @@ function Logs({ job }: { job: Instance }) {
           timer = window.setTimeout(read, 1500);
         }
       } catch (e) {
-        if (live) set(String(e));
+        if (live) set(trm(String(e)));
       }
     }
     void read();
@@ -28,7 +29,7 @@ function Logs({ job }: { job: Instance }) {
       clearTimeout(timer);
     };
   }, [project, pid]);
-  return <pre className="serverLog">{text || "Sem saída até agora."}</pre>;
+  return <pre className="serverLog">{text || tr("Sem saída até agora.")}</pre>;
 }
 
 export function ServerList({
@@ -50,14 +51,16 @@ export function ServerList({
   const external = listeners.filter((l) => !l.owner);
   return (
     <>
-      {error && <p role="alert">{error}</p>}
-      {canLaunch && !data && !error && <p role="status">Consultando portas…</p>}
+      {error && <p role="alert">{trm(error)}</p>}
+      {canLaunch && !data && !error && (
+        <p role="status">{tr("Consultando portas…")}</p>
+      )}
       {pending && <p role="status">{pending}</p>}
       {data && (
         <>
-          <h3>Servidores locais</h3>
+          <h3>{tr("Servidores locais")}</h3>
           {!instances.length && !external.length && (
-            <p>Nenhum servidor detectado.</p>
+            <p>{tr("Nenhum servidor detectado.")}</p>
           )}
           {instances.map((job) => {
             const { pid, name, running } = job;
@@ -67,20 +70,27 @@ export function ServerList({
                 <div className="serverLine">
                   <div>
                     <strong>
-                      {manager.entries.find(
-                        (e) => e.directory === job.directory,
-                      )?.label ?? "BÓRAX"}{" "}
-                      · {job.manager} run {name}
+                      {tr(
+                        "{0} · {1} run {2}",
+                        manager.entries.find(
+                          (e) => e.directory === job.directory,
+                        )?.label ?? "BÓRAX",
+                        job.manager,
+                        name,
+                      )}
                     </strong>
                     <small>
-                      {running
-                        ? ports.length
-                          ? "Em execução"
-                          : "Aguardando porta"
-                        : job.conflict
-                          ? "Porta em uso"
-                          : "Encerrado"}{" "}
-                      · PID {pid}
+                      {tr(
+                        "{0} · PID {1}",
+                        running
+                          ? ports.length
+                            ? tr("Em execução")
+                            : tr("Aguardando porta")
+                          : job.conflict
+                            ? tr("Porta em uso")
+                            : tr("Encerrado"),
+                        pid,
+                      )}
                     </small>
                   </div>
                   <button
@@ -88,7 +98,7 @@ export function ServerList({
                     aria-expanded={logs === pid}
                     onClick={() => show(logs === pid ? undefined : pid)}
                   >
-                    {logs === pid ? "Ocultar logs" : "Ver logs"}
+                    {logs === pid ? tr("Ocultar logs") : tr("Ver logs")}
                   </button>
                   {running && (
                     <>
@@ -103,7 +113,7 @@ export function ServerList({
                         }}
                       >
                         <RefreshIcon spinning={restarting === pid} />
-                        Reiniciar
+                        {tr("Reiniciar")}
                       </button>
                       <button
                         className="action"
@@ -111,7 +121,7 @@ export function ServerList({
                         onClick={() => void stop(job)}
                       >
                         <Square />
-                        Parar
+                        {tr("Parar")}
                       </button>
                     </>
                   )}
@@ -131,11 +141,9 @@ export function ServerList({
             <div key={pid + "-" + port} className="serverLine">
               <Radio />
               <div>
-                <strong>Externo</strong>
+                <strong>{tr("Externo")}</strong>
                 <code>{url}</code>
-                <small>
-                  {program} · PID {pid}
-                </small>
+                <small>{tr("{0} · PID {1}", program, pid)}</small>
               </div>
             </div>
           ))}
@@ -144,7 +152,7 @@ export function ServerList({
       {canLaunch ? (
         <Environment manager={manager} stop={stop} />
       ) : (
-        <p>Selecione um projeto para iniciar um servidor.</p>
+        <p>{tr("Selecione um projeto para iniciar um servidor.")}</p>
       )}
     </>
   );

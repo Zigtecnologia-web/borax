@@ -13,7 +13,7 @@ import {
   rgb,
   turnDown,
 } from "../diagramShared";
-import { chart, type ChartSpec } from "./chart";
+import { chart, type ChartSpec, english } from "./chart";
 
 type Message =
   | { type: "ready" }
@@ -207,7 +207,7 @@ async function drawMermaid(
       "http://www.w3.org/2000/svg",
       "title",
     );
-    title.textContent = "Abrir " + path;
+    title.textContent = (english() ? "Open " : "Abrir ") + path;
     node.prepend(title);
   }
 }
@@ -244,7 +244,7 @@ async function drawBlock(block: Block, index: number) {
     errors.push(`Bloco ${index + 1} (${block.kitKind}): ${message}`);
     const box = document.createElement("div");
     box.className = "kit-error";
-    box.textContent = `Não foi possível desenhar este bloco: ${message}`;
+    box.textContent = `${english() ? "Could not draw this block" : "Não foi possível desenhar este bloco"}: ${message}`;
     block.replaceChildren(box);
   }
 }

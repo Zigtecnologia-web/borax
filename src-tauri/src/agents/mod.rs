@@ -2,10 +2,13 @@ mod activity;
 mod outputs;
 mod workers;
 use activity::{Action, Phase};
+pub mod card;
 mod claude;
 mod codex;
 pub mod commands;
+pub mod consent;
 pub mod diagnosis;
+mod elicitation;
 pub mod models;
 pub mod process;
 pub mod questions;
@@ -49,6 +52,16 @@ pub struct Request {
     action_id: Option<String>,
     pub key: String,
     pub detail: String,
+    /// Pedidos que esperam atrás deste.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub waiting: usize,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub card: Option<card::Card>,
+    /// Conexão e ferramenta, para a permissão por conversa.
+    #[serde(skip)]
+    tool: Option<(String, String)>,
+    #[serde(skip)]
+    elicitation: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub fields: Option<Vec<questions::Field>>,
     #[serde(skip)]
@@ -56,7 +69,28 @@ pub struct Request {
     #[serde(skip)]
     input: Value,
 }
+fn is_zero(n: &usize) -> bool {
+    *n == 0
+}
+impl Request {
+    fn new(id: Value, detail: String) -> Self {
+        Self {
+            action_id: None,
+            key: String::new(),
+            detail,
+            waiting: 0,
+            card: None,
+            tool: None,
+            elicitation: false,
+            fields: None,
+            id,
+            input: Value::Null,
+        }
+    }
+}
 pub enum Control {
+    /// Autoriza o pedido e repete a decisão nesta conversa.
+    Remember(String),
     Mode(PermissionMode, tokio::sync::oneshot::Sender<bool>),
     Cancel,
     Answer(String, bool),
@@ -99,11 +133,15 @@ pub fn planning_prompt(prompt: &str) -> String {
     if prompt.starts_with(['/', '$']) {
         return prompt.to_owned();
     }
-    format!(
+    crate::i18n::say!(
         "[Planejamento do BÓRAX] Não altere arquivos nem execute comandos que modifiquem o sistema. \
 Investigue o necessário e responda só com um plano: etapas numeradas, arquivos que pretende \
 alterar e critérios de aceite. A execução só começa depois que a pessoa aprovar, em outra mensagem.\n\n\
-Pedido:\n{prompt}"
+Pedido:\n{prompt}",
+        "[BÓRAX planning] Do not change files or run commands that modify the system. \
+Investigate what is needed and answer only with a plan: numbered steps, the files you intend to \
+change and acceptance criteria. Execution only starts after the person approves it, in another message.\n\n\
+Request:\n{prompt}"
     )
 }
 pub struct Turn {
@@ -123,6 +161,10 @@ pub struct Turn {
     pub blocks: Vec<Block>,
     delegations: std::collections::HashMap<String, workers::Delegation>,
     pub permission: Option<Request>,
+    waiting: std::collections::VecDeque<Request>,
+    pub grants: consent::Grants,
+    /// Chamadas MCP do Codex em andamento, por item.
+    calls: std::collections::HashMap<String, Value>,
     pub model: Option<String>,
     pub context: Option<(u64, u64)>,
     claude_usage: Option<(String, u64)>,
@@ -165,6 +207,9 @@ impl Turn {
             blocks: vec![],
             delegations: Default::default(),
             permission: None,
+            waiting: Default::default(),
+            grants: Default::default(),
+            calls: Default::default(),
             model: None,
             context: None,
             claude_usage: None,
@@ -233,51 +278,6 @@ impl Turn {
         } else if !text.is_empty() {
             self.add("assistant", text.to_owned())
         }
-    }
-    fn request(&mut self, id: Value, detail: String, input: Value) -> Result<Step, String> {
-        if id.is_null() || self.permission.is_some() {
-            return Err(
-                "Pedido de autorização simultâneo ou inválido. Operação interrompida.".into(),
-            );
-        }
-        self.request_no += 1;
-        self.permission = Some(Request {
-            action_id: None,
-            key: format!("{}-{}", self.request_no, id),
-            detail,
-            fields: None,
-            id,
-            input,
-        });
-        Ok(Step::Continue)
-    }
-    fn answer(&mut self, key: &str, allow: bool) -> Option<Value> {
-        if self.permission.as_ref()?.key != key || self.permission.as_ref()?.fields.is_some() {
-            return None;
-        }
-        let req = self.permission.take()?;
-        self.activity(
-            req.action_id.as_deref(),
-            Action::Tool,
-            if allow {
-                Phase::Approved
-            } else {
-                Phase::Denied
-            },
-            format!(
-                "{}\n{}",
-                if allow {
-                    "Autorizado uma vez"
-                } else {
-                    "Recusado"
-                },
-                req.detail
-            ),
-        );
-        Some(match self.agent {
-            Agent::Claude => claude::answer(req, allow),
-            Agent::Codex => codex::answer(req, allow),
-        })
     }
     fn handle(&mut self, event: Value) -> Result<Step, String> {
         match self.agent {
@@ -363,6 +363,12 @@ impl Turn {
                             publish(self)?;
                         }
                     }
+                    Ok(Control::Remember(key)) => {
+                        if let Some(msg) = self.decide(&key, true, true) {
+                            child.send(msg)?;
+                            publish(self)?;
+                        }
+                    }
                     Ok(Control::Answer(key, allow)) => {
                         if let Some(msg) = self.answer(&key, allow) {
                             child.send(msg)?;
@@ -407,7 +413,7 @@ impl Turn {
                 let before = self.context;
                 let had_usage = self.claude_usage.is_some();
                 let streaming = self.live.is_some();
-                let had_request = self.permission.is_some();
+                let shown = self.request_state();
                 let had_id = self.external.is_some();
                 match self.handle(value)? {
                     Step::WritePair(first, second) => {
@@ -428,7 +434,7 @@ impl Turn {
                 if before != self.context
                     || had_usage != self.claude_usage.is_some()
                     || (!streaming && self.live.is_some())
-                    || had_request != self.permission.is_some()
+                    || shown != self.request_state()
                     || had_id != self.external.is_some()
                 {
                     publish(self)?;

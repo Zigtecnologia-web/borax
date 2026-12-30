@@ -1,3 +1,4 @@
+import { tr, trm } from "../i18n";
 import { RefreshIcon } from "../RefreshIcon";
 import { useState } from "react";
 import { Search, Unplug } from "lucide-react";
@@ -43,34 +44,35 @@ export function serverState(
   also: Also[],
 ): State {
   const { live } = server;
-  if (project && !link) return { tone: "off", label: "Desativado no projeto" };
+  if (project && !link)
+    return { tone: "off", label: tr("Desativado no projeto") };
   if (live.status === "connecting")
-    return { tone: "idle", label: "Conectando…" };
+    return { tone: "idle", label: tr("Conectando…") };
   if (live.status === "stopping")
-    return { tone: "idle", label: "Desconectando…" };
+    return { tone: "idle", label: tr("Desconectando…") };
   if (live.status === "error")
-    return { tone: "warn", label: "Erro na conexão", connect: true };
+    return { tone: "warn", label: tr("Erro na conexão"), connect: true };
   if (live.status === "connected") {
     if (project && live.project !== project)
-      return { tone: "idle", label: "Em outro projeto" };
-    if (!project) return { tone: "ok", label: "Conectado" };
+      return { tone: "idle", label: tr("Em outro projeto") };
+    if (!project) return { tone: "ok", label: tr("Conectado") };
     const counts = chatAccess(live, project, link)?.counts;
     const agents = agentIds.filter((a) => counts?.[a]?.total);
     return agents.length
-      ? { tone: "ok", label: "Conectado", agents }
-      : { tone: "warn", label: "Conectado · sem ferramentas liberadas" };
+      ? { tone: "ok", label: tr("Conectado"), agents }
+      : { tone: "warn", label: tr("Conectado · sem ferramentas liberadas") };
   }
   const via = also.find((x) => x.entry.status === "connected");
   if (via)
     return {
       tone: "ok",
-      label: "Usando " + originLabel(via.agent, via.entry.origin),
+      label: tr("Usando {0}", originLabel(via.agent, via.entry.origin)),
       agents: agentIds.filter((a) =>
         also.some((x) => x.agent === a && x.entry.status === "connected"),
       ),
       connect: true,
     };
-  return { tone: "warn", label: "Não conectado", connect: true };
+  return { tone: "warn", label: tr("Não conectado"), connect: true };
 }
 
 // Três abas (ADR 074): BÓRAX, Claude e Codex. Cada aba lista só as conexões
@@ -83,11 +85,11 @@ const tabs: Record<Tab, string> = {
 };
 
 function agentState(e: Native): State {
-  if (e.status === "connected") return { tone: "ok", label: "Conectado" };
+  if (e.status === "connected") return { tone: "ok", label: tr("Conectado") };
   if (e.status === "failed" || e.status === "pending")
-    return { tone: "warn", label: statusLabel[e.status] };
-  if (e.status === "off") return { tone: "off", label: statusLabel.off };
-  return { tone: "idle", label: statusLabel[e.status] };
+    return { tone: "warn", label: tr(statusLabel[e.status]) };
+  if (e.status === "off") return { tone: "off", label: tr(statusLabel.off) };
+  return { tone: "idle", label: tr(statusLabel[e.status]) };
 }
 
 export function rowsFor(
@@ -140,7 +142,7 @@ export function rowsFor(
 const filters = {
   all: "Todos",
   ok: "Conectados",
-  warn: "Pendentes",
+  warn: "A conectar",
 } as const;
 type Filter = keyof typeof filters;
 
@@ -197,7 +199,7 @@ export function ServiceList({
   const agent = tab !== "borax";
   return (
     <div className="mcpServices">
-      <div role="tablist" aria-label="Origem" className="mcpTabs">
+      <div role="tablist" aria-label={tr("Origem")} className="mcpTabs">
         {(Object.keys(tabs) as Tab[]).map((t) => (
           <button
             key={t}
@@ -225,20 +227,20 @@ export function ServiceList({
             <Search size={14} aria-hidden="true" />
             <input
               type="search"
-              aria-label="Buscar conexão"
-              placeholder={"Buscar em " + tabs[tab]}
+              aria-label={tr("Buscar conexão")}
+              placeholder={tr("Buscar em {0}", tabs[tab])}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
           </label>
-          <div role="group" aria-label="Filtro">
+          <div role="group" aria-label={tr("Filtro")}>
             {(Object.keys(filters) as Filter[]).map((f) => (
               <button
                 key={f}
                 aria-pressed={filter === f}
                 onClick={() => setFilter(f)}
               >
-                {filters[f]} · {count(f)}
+                {tr(filters[f])} · {count(f)}
               </button>
             ))}
           </div>
@@ -246,34 +248,36 @@ export function ServiceList({
             <button
               className="mcpIconButton"
               disabled={checking}
-              aria-label="Atualizar agentes"
-              title="Atualizar agentes"
+              aria-label={tr("Atualizar agentes")}
+              title={tr("Atualizar agentes")}
               onClick={() => void c.refresh()}
             >
               <RefreshIcon size={14} spinning={checking} />
-              {checking && "Consultando agentes…"}
+              {checking && tr("Consultando agentes…")}
             </button>
           )}
         </div>
         {!agent && !servers.length ? (
           <div className="mcpEmpty">
             <Unplug size={30} />
-            <h2>Nenhum servidor cadastrado</h2>
-            <p>Adicione um servidor ou consulte as abas Claude e Codex.</p>
+            <h2>{tr("Nenhum servidor cadastrado")}</h2>
+            <p>
+              {tr("Adicione um servidor ou consulte as abas Claude e Codex.")}
+            </p>
           </div>
         ) : agent && !project ? (
           <p className="mcpEmptyList">
-            Selecione um projeto para ver as conexões do {tabs[tab]}.
+            {tr("Selecione um projeto para ver as conexões do {0}.", tabs[tab])}
           </p>
         ) : shown.length ? (
           <ul className="mcpCards">{shown.map(item)}</ul>
         ) : (
           <p className="mcpEmptyList">
             {q
-              ? `Nada encontrado para “${query.trim()}”.`
+              ? tr("Nada encontrado para “{0}”.", query.trim())
               : agent && checking
-                ? "Consultando agentes…"
-                : "Nada por aqui."}
+                ? tr("Consultando agentes…")
+                : tr("Nada por aqui.")}
           </p>
         )}
         {idle.length > 0 && (
@@ -283,15 +287,15 @@ export function ServiceList({
               aria-expanded={more || !!q}
               onClick={() => showMore(!more)}
             >
-              Disponíveis para conectar · {idle.length}
-              <span>{more || q ? "Ocultar" : "Mostrar"}</span>
+              {tr("Disponíveis para conectar · {0}", idle.length)}
+              <span>{more || q ? tr("Ocultar") : tr("Mostrar")}</span>
             </button>
             {(more || !!q) && <ul className="mcpCards">{idle.map(item)}</ul>}
           </>
         )}
         {agent && c.data[tab]?.error && (
           <p role="alert">
-            {agentNames[tab]}: {c.data[tab]!.error}
+            {agentNames[tab]}: {trm(c.data[tab]!.error)}
           </p>
         )}
       </div>

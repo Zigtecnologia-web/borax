@@ -1,3 +1,4 @@
+import { tr, trm, useLanguage } from "../i18n";
 import { LabButton } from "./LabButton";
 import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
@@ -67,6 +68,7 @@ const jpeg = (data: string) => "data:image/jpeg;base64," + data;
 
 /** Conteúdo da janela flutuante: apenas o aparelho, do tamanho da moldura. */
 export function FloatingDevice() {
+  useLanguage();
   const [shown, setShown] = useState<Shown | null>(null);
   const screen = useRef<HTMLImageElement>(null);
   const latest = useRef("");
@@ -142,10 +144,10 @@ export function FloatingDevice() {
             <Smartphone />
             <p>
               {v.status === "loading"
-                ? "Carregando…"
+                ? tr("Carregando…")
                 : v.status === "error"
-                  ? v.message || "Falha no Device Lab."
-                  : "Abra uma aplicação no Device Lab."}
+                  ? trm(v.message) || tr("Falha no Device Lab.")
+                  : tr("Abra uma aplicação no Device Lab.")}
             </p>
           </div>
         )}
@@ -153,11 +155,11 @@ export function FloatingDevice() {
       <div
         className="floatControls"
         role="toolbar"
-        aria-label="Janela do aparelho"
+        aria-label={tr("Janela do aparelho")}
       >
         <LabButton
           type="button"
-          aria-label="Diminuir aparelho"
+          aria-label={tr("Diminuir aparelho")}
           disabled={!step(scale, -1)}
           onClick={() => zoom(-1)}
         >
@@ -165,7 +167,7 @@ export function FloatingDevice() {
         </LabButton>
         <LabButton
           type="button"
-          aria-label="Aumentar aparelho"
+          aria-label={tr("Aumentar aparelho")}
           disabled={!step(scale, 1)}
           onClick={() => zoom(1)}
         >
@@ -173,7 +175,9 @@ export function FloatingDevice() {
         </LabButton>
         <LabButton
           type="button"
-          aria-label={pinned ? "Soltar do topo" : "Manter sempre no topo"}
+          aria-label={
+            pinned ? tr("Soltar do topo") : tr("Manter sempre no topo")
+          }
           aria-pressed={pinned}
           onClick={() =>
             void invoke("lab_float_pin", { pinned: !pinned }).catch(() => {})
@@ -183,7 +187,7 @@ export function FloatingDevice() {
         </LabButton>
         <LabButton
           type="button"
-          aria-label="Recolher para o Device Lab"
+          aria-label={tr("Recolher para o Device Lab")}
           onClick={() => void invoke("lab_float_close").catch(() => {})}
         >
           <Minimize2 />

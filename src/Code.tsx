@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import { memo, useEffect, useRef, useState } from "react";
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
 import { toJsxRuntime } from "hast-util-to-jsx-runtime";
@@ -105,18 +106,18 @@ export default function Code({
     <div className="codeBlock">
       {!minimal && (
         <div className="codeBar">
-          <span>{known ? language : "Texto"}</span>
+          <span>{known ? language : tr("Texto")}</span>
           <button
-            aria-label="Numerar linhas"
-            title="Numerar linhas"
+            aria-label={tr("Numerar linhas")}
+            title={tr("Numerar linhas")}
             aria-pressed={numbered}
             onClick={() => numbers(!numbered)}
           >
             <ListOrdered />
           </button>
           <button
-            aria-label="Quebrar linhas"
-            title="Quebrar linhas"
+            aria-label={tr("Quebrar linhas")}
+            title={tr("Quebrar linhas")}
             aria-pressed={wrap}
             onClick={() => setWrap(!wrap)}
           >
@@ -133,7 +134,7 @@ export default function Code({
             }}
           >
             {state === "Copiado" ? <Check /> : <Copy />}
-            {state}
+            {tr(state)}
           </button>
         </div>
       )}

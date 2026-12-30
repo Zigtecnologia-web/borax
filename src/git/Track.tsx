@@ -1,3 +1,4 @@
+import { tr } from "../i18n";
 import { Check } from "lucide-react";
 import { stageOf, type Row } from "./model";
 
@@ -5,27 +6,27 @@ import { stageOf, type Row } from "./model";
 export function Track({ row }: { row: Row }) {
   const { branch, repo } = row;
   const stage = stageOf(row);
-  const base = repo.data?.base ?? "principal";
+  const base = repo.data?.base ?? tr("principal");
   const steps = [
-    { label: "Neste computador", on: branch.local, need: false },
+    { label: tr("Neste computador"), on: branch.local, need: false },
     {
-      label: "No remoto",
+      label: tr("No remoto"),
       on: !!branch.remote || stage.done,
       need: stage.waiting,
     },
     ...(repo.pulls?.state === "ok"
       ? [
           {
-            label: "Em revisão",
+            label: tr("Em revisão"),
             on: !!stage.open || stage.done,
             need: !!stage.open?.failed,
           },
         ]
       : []),
-    { label: "Na " + base, on: stage.done, need: false },
+    { label: tr("Na {0}", base), on: stage.done, need: false },
   ];
   return (
-    <ol className="gitTrack" aria-label="Caminho até subir">
+    <ol className="gitTrack" aria-label={tr("Caminho até subir")}>
       {steps.map((s) => (
         <li
           key={s.label}
@@ -35,7 +36,9 @@ export function Track({ row }: { row: Row }) {
           <i aria-hidden="true">{s.on && <Check />}</i>
           <span>
             {s.label}
-            <span className="srOnly">{s.on ? ": sim" : ": ainda não"}</span>
+            <span className="srOnly">
+              {s.on ? tr(": sim") : tr(": ainda não")}
+            </span>
           </span>
         </li>
       ))}

@@ -1,4 +1,6 @@
+import { tr, trm } from "./i18n";
 import { useId, useState } from "react";
+import { Waiting, type Card } from "./PermissionCard";
 
 export type Field = {
   id: string;
@@ -6,27 +8,75 @@ export type Field = {
   options: { label: string; description: string }[];
   multiple: boolean;
   custom: boolean;
+  optional?: boolean;
+  kind?: Kind;
+  initial?: string[];
+  min?: number | null;
+  max?: number | null;
 };
+type Kind =
+  | "text"
+  | "email"
+  | "uri"
+  | "date"
+  | "dateTime"
+  | "number"
+  | "integer"
+  | "boolean";
+const inputs: Partial<Record<Kind, string>> = {
+  email: "email",
+  uri: "url",
+  date: "date",
+  dateTime: "datetime-local",
+  number: "number",
+  integer: "number",
+};
+/** O campo local não tem fuso. O formulário pede data e hora com fuso. */
+function outgoing(kind: Kind | undefined, text: string) {
+  const value = text.trim();
+  if (kind !== "dateTime" || !value) return value;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? value : date.toISOString();
+}
+function local(kind: Kind | undefined, value: string) {
+  if (kind !== "dateTime") return value;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60000)
+    .toISOString()
+    .slice(0, 16);
+}
 
 export function ReplyForm({
   fields,
+  card,
+  waiting,
   disabled,
   reply,
 }: {
   fields: Field[];
+  card?: Card;
+  waiting?: number;
   disabled: boolean;
   reply: (answers: string[][] | null) => void;
 }) {
   const id = useId();
   const [choices, setChoices] = useState<string[][]>(() =>
-    fields.map(() => []),
+    fields.map((f) => (f.custom ? [] : (f.initial ?? []))),
   );
-  const [texts, setTexts] = useState<string[]>(() => fields.map(() => ""));
+  const [texts, setTexts] = useState<string[]>(() =>
+    fields.map((f) => (f.custom ? local(f.kind, f.initial?.[0] ?? "") : "")),
+  );
   const answers = choices.map((values, i) =>
-    texts[i].trim() ? [...values, texts[i].trim()] : values,
+    texts[i].trim() ? [...values, outgoing(fields[i].kind, texts[i])] : values,
   );
   const ready = answers.every(
-    (row) => row.length && new Set(row).size === row.length,
+    (row, i) =>
+      (row.length
+        ? !fields[i].multiple ||
+          (row.length >= (fields[i].min ?? 0) &&
+            row.length <= (fields[i].max ?? Infinity))
+        : fields[i].optional) && new Set(row).size === row.length,
   );
   function select(i: number, values: string[]) {
     setChoices((old) => old.map((row, j) => (j === i ? values : row)));
@@ -36,15 +86,20 @@ export function ReplyForm({
   return (
     <form
       className="replyForm"
-      aria-label="Resposta guiada"
+      aria-label={tr("Resposta guiada")}
       autoComplete="off"
       onSubmit={(e) => {
         e.preventDefault();
         if (ready && !disabled) reply(answers);
       }}
     >
-      <strong>Resposta guiada</strong>
-      {fields.map(({ label, options, multiple, custom }, i) => {
+      <strong>{trm(card?.title) ?? tr("Resposta guiada")}</strong>
+      {card && <small>{tr("Pedido da conexão {0}", card.connection)}</small>}
+      {fields.map((field, i) => {
+        const { options, multiple, custom, optional, kind, min, max } = field;
+        const label = field.label + (optional ? tr(" (opcional)") : "");
+        const type = inputs[kind ?? "text"] ?? "text";
+        const numeric = type === "number";
         const name = id + "-" + i;
         const values = choices[i];
         return (
@@ -59,9 +114,11 @@ export function ReplyForm({
                     select(i, e.target.value ? [e.target.value] : [])
                   }
                 >
-                  <option value="">Selecione uma opção</option>
+                  <option value="">{tr("Selecione uma opção")}</option>
                   {options.map((o) => (
-                    <option key={o.label}>{o.label}</option>
+                    <option key={o.label} value={o.label}>
+                      {tr(o.label)}
+                    </option>
                   ))}
                 </select>
                 <small>
@@ -87,20 +144,33 @@ export function ReplyForm({
                     }
                   />
                   <span>
-                    {o.label}
+                    {tr(o.label)}
                     {o.description && <small>{o.description}</small>}
                   </span>
                 </label>
               ))
             )}
+            {optional && !multiple && !custom && values.length > 0 && (
+              <button type="button" onClick={() => select(i, [])}>
+                {tr("Limpar escolha")}
+              </button>
+            )}
             {custom && (
               <input
-                type="text"
-                aria-label={
-                  options.length ? "Outra resposta · " + label : label
+                type={type}
+                step={numeric ? (kind === "integer" ? 1 : "any") : undefined}
+                min={numeric ? (min ?? undefined) : undefined}
+                max={numeric ? (max ?? undefined) : undefined}
+                minLength={
+                  type === "text" && kind ? (min ?? undefined) : undefined
                 }
-                placeholder={options.length ? "Outra resposta" : "Sua resposta"}
-                maxLength={2000}
+                aria-label={
+                  options.length ? tr("Outra resposta · {0}", label) : label
+                }
+                placeholder={
+                  options.length ? tr("Outra resposta") : tr("Sua resposta")
+                }
+                maxLength={numeric ? undefined : Math.min(max ?? 2000, 2000)}
                 value={texts[i]}
                 onChange={(e) => {
                   const value = e.target.value;
@@ -115,17 +185,18 @@ export function ReplyForm({
           </fieldset>
         );
       })}
-      <small>Não informe senhas, chaves ou outros segredos.</small>
+      <Waiting count={waiting} />
+      <small>{tr("Não informe senhas, chaves ou outros segredos.")}</small>
       <div>
         <button
           type="submit"
           className="action primary"
           disabled={disabled || !ready}
         >
-          Enviar respostas
+          {tr("Enviar respostas")}
         </button>
         <button type="button" disabled={disabled} onClick={() => reply(null)}>
-          Recusar perguntas
+          {tr("Recusar perguntas")}
         </button>
       </div>
     </form>

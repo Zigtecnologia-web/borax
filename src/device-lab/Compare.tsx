@@ -1,3 +1,4 @@
+import { tr } from "../i18n";
 import { useEffect, useRef, useState } from "react";
 import { Smartphone } from "lucide-react";
 import { DeviceFrame } from "./DeviceFrame";
@@ -61,10 +62,10 @@ function Compared({
             <Smartphone />
             <p>
               {session.status === "loading"
-                ? "Carregando…"
+                ? tr("Carregando…")
                 : session.status === "error"
                   ? session.message
-                  : "Informe a URL e toque em Abrir."}
+                  : tr("Informe a URL e toque em Abrir.")}
             </p>
           </div>
         )}
@@ -117,7 +118,7 @@ export function Compare({
         {ids.map((id, i) => (
           <select
             key={i}
-            aria-label={`Aparelho ${i + 1} da comparação`}
+            aria-label={tr("Aparelho {0} da comparação", i + 1)}
             value={id}
             onChange={(e) =>
               setIds(ids.map((v, j) => (j === i ? e.target.value : v)))
@@ -136,7 +137,7 @@ export function Compare({
             checked={mirrored}
             onChange={() => setMirrored(!mirrored)}
           />
-          Espelhar rolagem e navegação
+          {tr("Espelhar rolagem e navegação")}
         </label>
       </div>
       <div className="compareGrid">

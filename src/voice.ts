@@ -1,3 +1,4 @@
+import { tr, trm } from "./i18n";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { useCallback, useEffect, useState } from "react";
@@ -83,7 +84,7 @@ export function stripAudioBrief(text: string) {
 }
 
 function message(error: unknown) {
-  return typeof error === "string" ? error : "A voz não respondeu.";
+  return typeof error === "string" ? trm(error) : tr("A voz não respondeu.");
 }
 
 export function useVoice(ready: boolean) {

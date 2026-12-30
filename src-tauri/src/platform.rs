@@ -16,7 +16,7 @@ pub fn open(_path: &std::path::Path, _text: bool) -> Result<(), String> {
     Err("Abertura externa disponível apenas no macOS.".into())
 }
 
-fn web_url(text: &str) -> Result<url::Url, String> {
+pub(crate) fn web_url(text: &str) -> Result<url::Url, String> {
     let url = url::Url::parse(text).map_err(|_| "Endereço inválido.")?;
     if text.len() > 4096
         || !matches!(url.scheme(), "https" | "http")
@@ -32,7 +32,10 @@ fn web_url(text: &str) -> Result<url::Url, String> {
 pub async fn open_link(href: String) -> Result<(), String> {
     let url = web_url(&href)?;
     let confirm = rfd::AsyncMessageDialog::new()
-        .set_title("Abrir no navegador padrão?")
+        .set_title(crate::i18n::pick(
+            "Abrir no navegador padrão?",
+            "Open in the default browser?",
+        ))
         .set_description(url.as_str())
         .set_buttons(rfd::MessageButtons::OkCancel)
         .show()
@@ -88,7 +91,7 @@ pub(crate) async fn confirm(
             .set_description(description)
             .set_buttons(rfd::MessageButtons::OkCancelCustom(
                 accept.into(),
-                "Cancelar".into(),
+                crate::i18n::pick("Cancelar", "Cancel").into(),
             ))
             .show();
         tauri::async_runtime::spawn(async move {

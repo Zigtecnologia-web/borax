@@ -19,6 +19,7 @@ pub struct Jobs(Arc<Mutex<Scheduler>>);
 struct Scheduler {
     controls: HashMap<i64, Active>,
     queues: HashMap<i64, Queue>,
+    grants: HashMap<i64, crate::agents::consent::Grants>,
     serial: u64,
     closing: bool,
 }
@@ -814,7 +815,7 @@ pub fn edit_session(
     title: String,
     archived: bool,
 ) -> Result<(), String> {
-    let jobs = jobs.lock()?;
+    let mut jobs = jobs.lock()?;
     if jobs.queues.contains_key(&session) {
         return Err("Conclua ou remova a fila antes de editar a conversa.".into());
     }
@@ -824,6 +825,9 @@ pub fn edit_session(
     let count=store.db()?.execute("UPDATE sessions SET title=?,archived=? WHERE id=? AND project_id=? AND NOT EXISTS(SELECT 1 FROM turns WHERE session_id=? AND status IN ('running','permission'))",params![title.trim(),archived,session,project,session]).map_err(db_error)?;
     if count != 1 {
         return Err("Aguarde o agente terminar antes de alterar a conversa.".into());
+    }
+    if archived {
+        jobs.grants.remove(&session);
     }
     Ok(())
 }
@@ -882,8 +886,38 @@ pub fn reply_turn(
     }
     jobs.signal(id, Control::Reply(key, answers))
 }
+/// Um link só é aberto pelo endereço do pedido que ainda está na tela.
 #[tauri::command]
-pub fn decide_turn(jobs: State<'_, Jobs>, id: i64, key: String, allow: bool) -> Result<(), String> {
+pub fn decide_turn(
+    store: State<'_, Store>,
+    jobs: State<'_, Jobs>,
+    id: i64,
+    key: String,
+    allow: bool,
+    remember: Option<bool>,
+) -> Result<(), String> {
+    if allow {
+        let raw: Option<String> = store
+            .db()?
+            .query_row(
+                "SELECT permission FROM turns WHERE id=? AND status='permission'",
+                [id],
+                |r| r.get(0),
+            )
+            .map_err(|_| "Pedido encerrado.")?;
+        let pending: serde_json::Value =
+            serde_json::from_str(&raw.unwrap_or_default()).map_err(|_| "Pedido encerrado.")?;
+        if pending["key"] != key.as_str() {
+            return Err("Pedido encerrado.".into());
+        }
+        if let Some(link) = pending["card"]["link"].as_str() {
+            let url = crate::platform::web_url(link)?;
+            crate::platform::browse(url.as_str())?;
+        }
+        if remember == Some(true) {
+            return jobs.signal(id, Control::Remember(key));
+        }
+    }
     jobs.signal(id, Control::Answer(key, allow))
 }
 
@@ -1011,11 +1045,14 @@ fn announce_end(voice: &crate::voice::Voice, agent: &str, turn: i64, done: &Turn
 /// How the BÓRAX draws diagrams, so the agent answers in a form the reading area renders well (ADR 090).
 const DIAGRAM_GUIDE: &str = "# Diagramas no BÓRAX\n\nO BÓRAX desenha blocos ```mermaid da resposta como diagramas. Quando um desenho explicar melhor que texto (arquitetura, fluxo, sequência de chamadas, antes e depois), use um bloco mermaid em vez de desenho em ASCII. Prefira flowchart TB, no máximo 12 caixas por diagrama (divida em dois se precisar) e rótulos curtos. Use o caminho real do arquivo, relativo ao projeto, como rótulo da caixa quando ela representar um arquivo: o usuário clica para abri-lo. Não defina cores com style, classDef ou linkStyle: o tema do aplicativo já define as cores. Baseie cada caixa e seta no que você leu ou mediu.";
 
+const DIAGRAM_GUIDE_EN: &str = "# Diagrams in BÓRAX\n\nBÓRAX draws ```mermaid blocks from the response as diagrams. When a drawing explains better than text (architecture, flow, call sequence, before and after), use a mermaid block instead of ASCII art. Prefer flowchart TB, at most 12 boxes per diagram (split it in two if needed) and short labels. Use the real file path, relative to the project, as the box label when the box represents a file: the user clicks it to open the file. Do not set colors with style, classDef or linkStyle: the app theme already defines the colors. Base every box and arrow on what you read or measured.";
+
 /// What every turn adds to the agent's system prompt: the diagram guide, then the voice brief when it is on.
 fn turn_instructions(voice: Option<String>) -> Option<String> {
+    let guide = crate::i18n::pick(DIAGRAM_GUIDE, DIAGRAM_GUIDE_EN);
     Some(match voice {
-        Some(voice) => format!("{DIAGRAM_GUIDE}\n\n{voice}"),
-        None => DIAGRAM_GUIDE.to_string(),
+        Some(voice) => format!("{guide}\n\n{voice}"),
+        None => guide.to_string(),
     })
 }
 
@@ -1048,6 +1085,9 @@ fn dispatch(app: tauri::AppHandle, project: i64, session: i64, work: Option<Work
         };
         let label = agent_label(agent);
         let mut announced: Option<String> = None;
+        if let Ok(mut jobs) = jobs.lock() {
+            turn.grants = jobs.grants.entry(session).or_default().clone();
+        }
         turn.instructions = turn_instructions(voice.instructions());
         let files_changed = || {
             let _ = app.emit_to("main", "files-change", project);

@@ -1,3 +1,4 @@
+import { tr } from "../i18n";
 import {
   useEffect,
   type KeyboardEvent,
@@ -81,7 +82,7 @@ export function LabScreen({
       draggable={false}
       tabIndex={active ? 0 : -1}
       hidden={!active}
-      aria-label="Tela da aplicação"
+      aria-label={tr("Tela da aplicação")}
       onPointerDown={pointer("down")}
       onPointerMove={pointer("move")}
       onPointerUp={pointer("up")}

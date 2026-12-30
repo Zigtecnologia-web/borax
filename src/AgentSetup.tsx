@@ -1,3 +1,4 @@
+import { tr, trm } from "./i18n";
 import { RefreshIcon } from "./RefreshIcon";
 import { CloseButton } from "./CloseButton";
 import { AgentLogo } from "./AgentLogo";
@@ -34,32 +35,39 @@ export function describe(row?: Availability): string {
   const version = row?.version ? ` · ${row.version}` : "";
   switch (stateOf(row)) {
     case undefined:
-      return "Verificando…";
+      return tr("Verificando…");
     case "missing":
-      return "Não instalado";
+      return tr("Não instalado");
     case "needs_node":
-      return "Instalado pelo npm, mas o Node não foi encontrado";
+      return tr("Instalado pelo npm, mas o Node não foi encontrado");
     case "outdated":
-      return `Versão incompatível com o BÓRAX${version}`;
+      return tr("Versão incompatível com o BÓRAX{0}", version);
     case "login":
-      return `Instalado${version} · entre com sua conta`;
+      return tr("Instalado{0} · entre com sua conta", version);
     case "ready":
-      return `Pronto${version}${row?.auth_source ? " · " + row.auth_source : ""}`;
+      return tr(
+        "Pronto{0}{1}",
+        version,
+        row?.auth_source ? " · " + trm(row.auth_source) : "",
+      );
     default:
-      return "Não foi possível verificar";
+      return tr("Não foi possível verificar");
   }
 }
 function hint(agent: AgentId, row?: Availability): string | undefined {
   switch (stateOf(row)) {
     case "missing":
     case "needs_node":
-      return `${requirements[agent]} O instalador oficial não precisa de Node.`;
+      return tr(
+        "{0} O instalador oficial não precisa de Node.",
+        tr(requirements[agent]),
+      );
     case "login":
-      return "O navegador abrirá para você entrar. Depois, volte ao BÓRAX.";
+      return tr("O navegador abrirá para você entrar. Depois, volte ao BÓRAX.");
     case "outdated":
-      return "A atualização usa o comando oficial do próprio CLI.";
+      return tr("A atualização usa o comando oficial do próprio CLI.");
     case "unknown":
-      return "O CLI demorou a responder. Tente de novo em instantes.";
+      return tr("O CLI demorou a responder. Tente de novo em instantes.");
     default:
       return undefined;
   }
@@ -105,8 +113,9 @@ export function AgentSetup({
     if (!job) return;
     if (job.action === "login" && !failure) {
       if (!(await verifyLogin(job.agent)))
-        failure =
-          "Não foi possível confirmar o login. Verifique sua conta e tente novamente.";
+        failure = tr(
+          "Não foi possível confirmar o login. Verifique sua conta e tente novamente.",
+        );
       else if (alive.current && onConnected) {
         onConnected();
         return;
@@ -120,18 +129,22 @@ export function AgentSetup({
         <div className="setupHeader">
           <span>
             <h2>
-              {onClose ? "Agente conectado" : "Conecte um agente para começar"}
+              {onClose
+                ? tr("Agente conectado")
+                : tr("Conecte um agente para começar")}
             </h2>
             <p className="setupLead">
               {onClose
-                ? "Abra uma pasta para conversar. Você pode conectar o outro agente depois."
-                : "Um agente basta. Você pode conectar o outro depois."}
+                ? tr(
+                    "Abra uma pasta para conversar. Você pode conectar o outro agente depois.",
+                  )
+                : tr("Um agente basta. Você pode conectar o outro depois.")}
             </p>
           </span>
           {onClose && <CloseButton onClick={onClose} />}
         </div>
       )}
-      {error && <div role="alert">{error}</div>}
+      {error && <div role="alert">{trm(error)}</div>}
       {order.map((agent) => {
         const row = rows?.find((r) => r.agent === agent);
         const state = stateOf(row);
@@ -155,8 +168,8 @@ export function AgentSetup({
                   <small>
                     {failure && !failure.resolved && state === "ready"
                       ? failure.reason === "revoked"
-                        ? "Acesso revogado na última tentativa"
-                        : "Login necessário na última tentativa"
+                        ? tr("Acesso revogado na última tentativa")
+                        : tr("Login necessário na última tentativa")
                       : describe(row)}
                   </small>
                 </span>
@@ -166,7 +179,7 @@ export function AgentSetup({
                     disabled={!!job && job.phase !== "done"}
                     onClick={() => setJob({ agent, action, phase: "confirm" })}
                   >
-                    {actionLabels[action]}
+                    {tr(actionLabels[action])}
                   </button>
                 )}
                 {!mine && state === "unknown" && (
@@ -176,19 +189,19 @@ export function AgentSetup({
                     onClick={recheck}
                   >
                     <RefreshIcon spinning={checking} />
-                    Tentar de novo
+                    {tr("Tentar de novo")}
                   </button>
                 )}
                 {!mine && state === "ready" && row?.update_recommended && (
                   <button
                     className="action"
                     disabled={!!job && job.phase !== "done"}
-                    title={`Testado com a versão ${row.verified}`}
+                    title={tr("Testado com a versão {0}", row.verified)}
                     onClick={() =>
                       setJob({ agent, action: "update", phase: "confirm" })
                     }
                   >
-                    Atualizar
+                    {tr("Atualizar")}
                   </button>
                 )}
               </div>
@@ -204,13 +217,15 @@ export function AgentSetup({
                     setJob({ agent, action: "login", phase: "confirm" })
                   }
                 >
-                  Entrar novamente
+                  {tr("Entrar novamente")}
                 </button>
               )}
             {!mine && text && <p className="setupHint">{text}</p>}
             {!mine && state === "ready" && row?.update_recommended && (
               <p className="setupHint">
-                Atualização recomendada. O BÓRAX foi verificado com a versão{" "}
+                {tr(
+                  "Atualização recomendada. O BÓRAX foi verificado com a versão",
+                )}{" "}
                 {row.verified}.
               </p>
             )}
@@ -223,21 +238,29 @@ export function AgentSetup({
                   )
                 }
               >
-                Ver planos
+                {tr("Ver planos")}
               </button>
             )}
             {!compact && !mine && !!row?.alternatives?.length && (
               <p className="setupHint">
-                Em uso: {row.path}. Outras cópias encontradas:{" "}
-                {row.alternatives.join(", ")}.
+                {tr("Em uso:")} {row.path}
+                {tr(
+                  ". Outras cópias encontradas: {0}.",
+                  row.alternatives.join(", "),
+                )}
               </p>
             )}
             {mine?.phase === "confirm" && (
               <div className="setupConfirm">
                 <p>
                   {mine.action === "login"
-                    ? `O ${agentNames[agent]} abrirá o navegador. Entre com a mesma conta para retomar a conversa e volte ao BÓRAX.`
-                    : "O BÓRAX vai executar o comando oficial abaixo no seu usuário."}
+                    ? tr(
+                        "O {0} abrirá o navegador. Entre com a mesma conta para retomar a conversa e volte ao BÓRAX.",
+                        agentNames[agent],
+                      )
+                    : tr(
+                        "O BÓRAX vai executar o comando oficial abaixo no seu usuário.",
+                      )}
                 </p>
                 <code>{commandFor(row, mine.action)}</code>
                 <div className="actions">
@@ -246,10 +269,10 @@ export function AgentSetup({
                     disabled={!commandFor(row, mine.action)}
                     onClick={() => setJob({ ...mine, phase: "running" })}
                   >
-                    {actionLabels[mine.action]} agora
+                    {tr("{0} agora", tr(actionLabels[mine.action]))}
                   </button>
                   <button className="action" onClick={close}>
-                    Cancelar
+                    {tr("Cancelar")}
                   </button>
                 </div>
               </div>
@@ -259,11 +282,11 @@ export function AgentSetup({
                 {mine.action === "login" && mine.phase === "running" && (
                   <span role="status">
                     {checking
-                      ? "Verificando conta…"
-                      : "Aguardando login no navegador…"}
+                      ? tr("Verificando conta…")
+                      : tr("Aguardando login no navegador…")}
                   </span>
                 )}
-                <Suspense fallback={<div role="status">Abrindo…</div>}>
+                <Suspense fallback={<div role="status">{tr("Abrindo…")}</div>}>
                   <SetupConsole
                     agent={agent}
                     action={mine.action}
@@ -272,23 +295,24 @@ export function AgentSetup({
                 </Suspense>
                 {mine.phase === "running" && (
                   <button className="action" onClick={close}>
-                    Cancelar
+                    {tr("Cancelar")}
                   </button>
                 )}
                 {mine.phase === "done" && (
                   <div className="setupResult" role="status">
                     {mine.error ? (
-                      <span role="alert">{mine.error}</span>
+                      <span role="alert">{trm(mine.error)}</span>
                     ) : checking ? (
-                      "Verificando…"
+                      tr("Verificando…")
                     ) : state === "ready" ? (
                       <>
-                        <Check /> {agentNames[agent]} pronto para conversar.
+                        <Check />{" "}
+                        {tr("{0} pronto para conversar.", agentNames[agent])}
                       </>
                     ) : (
                       <>
-                        <TriangleAlert /> {describe(row)}. Confira a saída
-                        acima.
+                        <TriangleAlert />{" "}
+                        {tr("{0}. Confira a saída acima.", describe(row))}
                       </>
                     )}
                     <CloseButton onClick={close} />
@@ -302,7 +326,7 @@ export function AgentSetup({
       {!compact && !reconnect && (
         <button className="action" disabled={checking} onClick={recheck}>
           <RefreshIcon spinning={checking} />
-          {checking ? "Verificando…" : "Verificar novamente"}
+          {checking ? tr("Verificando…") : tr("Verificar novamente")}
         </button>
       )}
     </section>

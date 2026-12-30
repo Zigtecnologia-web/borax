@@ -6,7 +6,7 @@ try {
   for (const engine of [chromium, webkit]) {
     const browser = await engine.launch();
     try {
-      const page = await browser.newPage();
+      const page = await browser.newPage({ locale: "pt-BR" });
       page.setDefaultTimeout(20000);
       await page.addInitScript(() => {
         let connected = false,

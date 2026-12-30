@@ -27,6 +27,225 @@ fn approval_is_single_use_and_bound_to_request() {
     );
     assert!(turn.answer(&key, true).is_none());
 }
+#[test]
+fn codex_mcp_confirmation_waits_for_the_person() {
+    let ask = |id: &str| json!({"id":id,"method":"mcpServer/elicitation/request","params":{"threadId":"t","turnId":"u","serverName":"email","mode":"form","message":"Permitir enviar?","_meta":{"codex_approval_kind":"mcp_tool_call","persist":["session","always"],"tool_params":{"to":"ana@example.com"}},"requestedSchema":{"type":"object","properties":{}}}});
+    let mut turn = Turn::new(Agent::Codex, PathBuf::new(), "test".into(), None);
+    for (allow, action, content) in [(true, "accept", json!({})), (false, "decline", Value::Null)] {
+        assert!(matches!(turn.handle(ask(action)).unwrap(), Step::Continue));
+        let req = turn.permission.as_ref().unwrap();
+        assert!(req.fields.is_none());
+        for part in ["Permitir enviar?", "email", "ana@example.com"] {
+            assert!(req.detail.contains(part));
+        }
+        let key = req.key.clone();
+        assert_eq!(
+            turn.answer(&key, allow).unwrap(),
+            json!({"id":action,"result":{"action":action,"content":content,"_meta":null}})
+        );
+        assert!(turn.answer(&key, true).is_none());
+    }
+}
+#[test]
+fn simultaneous_requests_wait_in_order() {
+    let mut t = Turn::new(Agent::Claude, PathBuf::new(), "test".into(), None);
+    let ask = |id: &str| json!({"type":"control_request","request_id":id,"request":{"subtype":"can_use_tool","tool_name":"Bash","input":{"command":id}}});
+    for id in ["a", "b", "c"] {
+        t.handle(ask(id)).unwrap();
+    }
+    assert!(t.handle(ask("b")).is_err());
+    let shown = |t: &Turn| {
+        let r = t.permission.as_ref().unwrap();
+        (r.id.clone(), r.waiting, r.key.clone())
+    };
+    let first = shown(&t);
+    assert_eq!((&first.0, first.1), (&json!("a"), 2));
+    // Cancelar um pedido da fila preserva o que está na tela.
+    t.handle(json!({"type":"control_cancel_request","request_id":"b"}))
+        .unwrap();
+    assert_eq!((shown(&t).0, shown(&t).1), (json!("a"), 1));
+    let reply = t.answer(&first.2, true).unwrap();
+    assert_eq!(reply["response"]["request_id"], "a");
+    assert!(t.answer(&first.2, true).is_none());
+    assert_eq!((shown(&t).0, shown(&t).1), (json!("c"), 0));
+    t.handle(json!({"type":"control_cancel_request","request_id":"c"}))
+        .unwrap();
+    assert!(t.permission.is_none());
+}
+#[test]
+fn conversation_grant_covers_only_the_same_low_risk_tool() {
+    let ask = |id: &str, tool: &str| json!({"type":"control_request","request_id":id,"request":{"subtype":"can_use_tool","tool_name":tool,"input":{"to":"ana@example.com"}}});
+    let mut t = Turn::new(Agent::Claude, PathBuf::new(), "test".into(), None);
+    t.handle(ask("a", "mcp__gmail__send_email")).unwrap();
+    let key = t.permission.as_ref().unwrap().key.clone();
+    assert!(t.decide(&key, true, true).is_none());
+    t.answer(&key, false).unwrap();
+    t.handle(ask("b", "mcp__gmail__create_draft")).unwrap();
+    let key = t.permission.as_ref().unwrap().key.clone();
+    t.decide(&key, true, true).unwrap();
+    // O turno seguinte da mesma conversa herda a permissão.
+    let mut next = Turn::new(Agent::Claude, PathBuf::new(), "test".into(), None);
+    next.grants = t.grants.clone();
+    let Step::Write(reply) = next.handle(ask("c", "mcp__gmail__create_draft")).unwrap() else {
+        panic!("Deveria responder sem perguntar")
+    };
+    assert_eq!(reply["response"]["response"]["behavior"], "allow");
+    for tool in ["mcp__gmail__send_email", "mcp__outro__create_draft"] {
+        next.handle(ask(tool, tool)).unwrap();
+    }
+    assert_eq!(next.permission.as_ref().unwrap().waiting, 1);
+    let mut plan = Turn::new(Agent::Claude, PathBuf::new(), "test".into(), None);
+    plan.grants = t.grants.clone();
+    plan.mode = PermissionMode::Plan;
+    plan.handle(ask("d", "mcp__gmail__create_draft")).unwrap();
+    assert!(plan.permission.is_some());
+}
+/// Uma mensagem no CLI instalado, com modelo e servidor de e-mail fictícios.
+/// Devolve os pedidos mostrados e o que chegou ao servidor.
+fn consent(
+    agent: Agent,
+    tool: &str,
+    grants: &consent::Grants,
+    decide: impl Fn(&Request) -> Control,
+) -> (Vec<Request>, Vec<Value>) {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().canonicalize().unwrap();
+    let script =
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../tests/fixtures/agent-email.mjs");
+    let mut model = std::process::Command::new("node")
+        .arg(&script)
+        .args(["model", agent.name(), tool])
+        .stdout(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut port = String::new();
+    std::io::BufRead::read_line(
+        &mut std::io::BufReader::new(model.stdout.take().unwrap()),
+        &mut port,
+    )
+    .unwrap();
+    let port = port.trim();
+    let calls = root.join("calls.jsonl");
+    let args = json!([script, "mcp", calls]);
+    let mut cmd = process::command(agent).unwrap();
+    match agent {
+        Agent::Codex => {
+            std::fs::write(root.join("config.toml"), format!("model='fixture'\nmodel_provider='fixture'\n[model_providers.fixture]\nname='fixture'\nbase_url='http://127.0.0.1:{port}/v1'\nwire_api='responses'\n[mcp_servers.email]\ncommand='node'\nargs={args}\n")).unwrap();
+            cmd.env("CODEX_HOME", &root);
+        }
+        Agent::Claude => {
+            let config = root.join("mcp.json");
+            std::fs::write(
+                &config,
+                json!({"mcpServers":{"email":{"command":"node","args":args}}}).to_string(),
+            )
+            .unwrap();
+            cmd.env_clear()
+                .env("PATH", std::env::var_os("PATH").unwrap())
+                .env("HOME", &root)
+                .env("CLAUDE_CONFIG_DIR", &root)
+                .env("ANTHROPIC_BASE_URL", format!("http://127.0.0.1:{port}"))
+                .env("ANTHROPIC_AUTH_TOKEN", "fixture")
+                .env("CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC", "1")
+                .arg("--strict-mcp-config")
+                .arg("--mcp-config")
+                .arg(config);
+        }
+    }
+    let mut turn = Turn::new(agent, root.clone(), "Envie o e-mail".into(), None);
+    turn.grants = grants.clone();
+    turn.selected_model = Some("fixture".into());
+    let (tx, rx) = mpsc::channel();
+    let stop = tx.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_secs(40));
+        let _ = stop.send(Control::Cancel);
+    });
+    let mut shown: Vec<Request> = vec![];
+    let result = turn.run_command(cmd, &rx, |state| {
+        if let Some(req) = &state.permission {
+            if shown.iter().all(|r| r.key != req.key) {
+                shown.push(req.clone());
+                tx.send(decide(req)).unwrap();
+            }
+        }
+        Ok(())
+    });
+    let _ = model.kill();
+    let _ = model.wait();
+    result.unwrap_or_else(|e| panic!("{agent:?} {tool}: {e}"));
+    let received = std::fs::read_to_string(&calls).unwrap_or_default();
+    let received = received
+        .lines()
+        .map(|l| serde_json::from_str(l).unwrap())
+        .collect();
+    (shown, received)
+}
+fn consent_scenarios(agent: Agent) {
+    let allow = |r: &Request| Control::Answer(r.key.clone(), true);
+    let last = |shown: &[Request]| shown.last().unwrap().card.clone().unwrap();
+    std::thread::scope(|scope| {
+        scope.spawn(|| {
+            for accept in [true, false] {
+                let (shown, calls) = consent(agent, "send_email", &Default::default(), |r| {
+                    Control::Answer(r.key.clone(), accept)
+                });
+                assert_eq!((shown.len(), calls.len()), (1, usize::from(accept)));
+                let card = last(&shown);
+                assert_eq!(card.confirm, "Enviar e-mail");
+                assert_eq!(card.rows[0].items, ["ana@example.com"]);
+                assert!(!card.remember);
+            }
+        });
+        scope.spawn(|| {
+            let grants = consent::Grants::default();
+            for asked in [1, 0] {
+                let (shown, calls) = consent(agent, "create_draft", &grants, |r| {
+                    Control::Remember(r.key.clone())
+                });
+                assert_eq!((shown.len(), calls.len()), (asked, 1));
+            }
+        });
+        scope.spawn(|| {
+            let (shown, calls) = consent(agent, "ask_form", &Default::default(), |r| {
+                match &r.fields {
+                    Some(fields) => Control::Reply(
+                        r.key.clone(),
+                        Some(
+                            fields
+                                .iter()
+                                .map(|f| if f.optional { vec![] } else { vec!["2".into()] })
+                                .collect(),
+                        ),
+                    ),
+                    None => allow(r),
+                }
+            });
+            assert_eq!(last(&shown).title, "Escolha a assinatura");
+            assert_eq!(calls[0]["action"], "accept");
+            assert_eq!(calls[0]["content"], json!({"copias":2}));
+        });
+        scope.spawn(|| {
+            // O navegador é aberto por decide_turn, fora deste teste.
+            let (shown, calls) = consent(agent, "ask_link", &Default::default(), allow);
+            assert_eq!(
+                last(&shown).link.as_deref(),
+                Some("https://example.com/conectar")
+            );
+            assert_eq!(calls[0]["action"], "accept");
+        });
+    });
+}
+#[test]
+#[ignore]
+fn mcp_consent_fixture_codex() {
+    consent_scenarios(Agent::Codex)
+}
+#[test]
+#[ignore]
+fn mcp_consent_fixture_claude() {
+    consent_scenarios(Agent::Claude)
+}
 fn real(agent: Agent) {
     let temp = tempfile::tempdir().unwrap();
     let path = temp.path().canonicalize().unwrap();

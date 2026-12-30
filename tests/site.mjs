@@ -12,7 +12,7 @@ try {
   for (const engine of [chromium, webkit]) {
     const browser = await engine.launch();
     try {
-      const page = await browser.newPage({ reducedMotion: "reduce" });
+      const page = await browser.newPage({ locale: "pt-BR", reducedMotion: "reduce" });
       const errors = [];
       page.on("pageerror", (e) => errors.push(e.message));
       page.on("response", (r) => {

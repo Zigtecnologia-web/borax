@@ -37,6 +37,14 @@ cargo test --locked --manifest-path src-tauri/Cargo.toml lab_chromium -- --ignor
 
 Após o build, execute `NO_SHOTS=1 node tests/tasks.mjs` e repita com `JIRA_SOURCE=claude` e `JIRA_SOURCE=codex`. O teste usa IPC simulado. Para testar os CLIs instalados com HOME temporário, Node e servidor MCP fictício, execute `cargo test --locked --manifest-path src-tauri/Cargo.toml jira_agent_fixture -- --ignored`. Não há consulta à Atlassian.
 
+## Autorizações MCP
+
+Com Claude Code, Codex CLI e Node instalados, execute `cargo test --locked --manifest-path src-tauri/Cargo.toml mcp_consent -- --ignored`. O teste usa os CLIs reais com modelo e servidor de e-mail fictícios. Nenhum e-mail é enviado.
+
+## Idioma
+
+Escreva o texto da tela em português dentro de `tr("…")` e a tradução em `src/i18n/en.json`. Para mensagens que chegam prontas do Rust, use `trm()`. No Rust, use `pick` ou `say!` só para o que aparece fora da janela ou vai para os agentes. `node scripts/i18n-scan.mjs` lista o que falta traduzir, e `npm test` falha se houver algum. Após o build, execute `node tests/i18n.mjs`, que usa IPC simulado em Chromium e WebKit ([ADR 118](docs/adr/118-idioma-da-interface.md)).
+
 ## Página Git
 
 Após o build, execute `node tests/git.mjs`. O roteiro usa IPC simulado em Chromium e WebKit. Os testes Rust `git::` criam repositórios e um remoto local em pastas temporárias. Para conferir a leitura de um repositório real, sem alterá-lo, execute `BORAX_GIT_REPO=/caminho cargo test --locked --manifest-path src-tauri/Cargo.toml local_repository_real -- --ignored --nocapture`.

@@ -1,3 +1,4 @@
+import { tr, trm, locale } from "./i18n";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { ArrowRight, ExternalLink, Users } from "lucide-react";
@@ -21,12 +22,30 @@ export type Mate = { id: string; name: string; avatar: string; count: number };
 export type Who = "me" | "all" | (string & {});
 /** Filtro de tipo: "" mostra todos. */
 export type Kind = "" | "story" | "task";
-export const kinds: { value: Kind; label: string; names: string[]; match: RegExp }[] = [
-  { value: "story", label: "Histórias", names: ["História", "Story"], match: /^(história|historia|story)$/i },
-  { value: "task", label: "Tarefas", names: ["Tarefa", "Task"], match: /^(tarefa|task)$/i },
+export const kinds: {
+  value: Kind;
+  label: string;
+  names: string[];
+  match: RegExp;
+}[] = [
+  {
+    value: "story",
+    label: "Histórias",
+    names: ["História", "Story"],
+    match: /^(história|historia|story)$/i,
+  },
+  {
+    value: "task",
+    label: "Tarefas",
+    names: ["Tarefa", "Task"],
+    match: /^(tarefa|task)$/i,
+  },
 ];
 /** Confere o tipo de uma demanda. Tarefas locais não têm tipo do Jira e ficam de fora quando há filtro. */
-export function matchesKind(jira: { kind: string } | null | undefined, kind: Kind) {
+export function matchesKind(
+  jira: { kind: string } | null | undefined,
+  kind: Kind,
+) {
   if (!kind) return true;
   const k = kinds.find((x) => x.value === kind);
   return !!jira && !!k && k.match.test(jira.kind.trim());
@@ -57,17 +76,19 @@ export function teamJql({
   kind?: Kind;
   epic?: string;
 }) {
-  if (!projectKey.test(code)) throw Error("Projeto Jira inválido.");
+  if (!projectKey.test(code)) throw Error(tr("Projeto Jira inválido."));
   const parts = ["project = " + quote(code)];
   if (who !== "all") {
-    if (!accountId.test(who)) throw Error("Pessoa inválida.");
+    if (!accountId.test(who)) throw Error(tr("Pessoa inválida."));
     // Envolvimento: demandas atribuídas à pessoa ou reportadas por ela.
-    parts.push("(assignee = " + quote(who) + " OR reporter = " + quote(who) + ")");
+    parts.push(
+      "(assignee = " + quote(who) + " OR reporter = " + quote(who) + ")",
+    );
   }
   const k = kinds.find((x) => x.value === kind);
   if (k) parts.push("issuetype in (" + k.names.map(quote).join(", ") + ")");
   if (epic) {
-    if (!issueKey.test(epic)) throw Error("Épico inválido.");
+    if (!issueKey.test(epic)) throw Error(tr("Épico inválido."));
     parts.push("parent = " + quote(epic.toUpperCase()));
   }
   if (tab === "Ativas") parts.push("statusCategory != Done");
@@ -75,7 +96,8 @@ export function teamJql({
   const names = statuses.filter(
     (s) => s.trim() && s.length <= 256 && !/[\p{Cc}]/u.test(s),
   );
-  if (names.length) parts.push("status in (" + names.map(quote).join(", ") + ")");
+  if (names.length)
+    parts.push("status in (" + names.map(quote).join(", ") + ")");
   const q = search.trim();
   if (issueKey.test(q)) parts.push("key = " + quote(q.toUpperCase()));
   else {
@@ -96,7 +118,8 @@ export function teamPeople(rows: Row[], into = new Map<string, Mate>()) {
       const raw = f[role];
       if (!raw || typeof raw !== "object") continue;
       const id = (raw as Row).accountId;
-      if (typeof id !== "string" || !accountId.test(id) || ids.has(id)) continue;
+      if (typeof id !== "string" || !accountId.test(id) || ids.has(id))
+        continue;
       const p = people({ assignee: raw });
       if (!p.assignee) continue;
       ids.add(id);
@@ -112,7 +135,9 @@ export function teamPeople(rows: Row[], into = new Map<string, Mate>()) {
 export function shortNames(mates: Mate[]) {
   const first = (n: string) => n.split(/\s+/)[0] ?? n;
   const seen = new Map<string, number>();
-  mates.forEach((m) => seen.set(first(m.name), (seen.get(first(m.name)) ?? 0) + 1));
+  mates.forEach((m) =>
+    seen.set(first(m.name), (seen.get(first(m.name)) ?? 0) + 1),
+  );
   return new Map(
     mates.map((m) => {
       const words = m.name.split(/\s+/);
@@ -125,7 +150,14 @@ export function shortNames(mates: Mate[]) {
   );
 }
 
-const teamFields = ["issuetype", "assignee", "reporter", "summary", "status", "updated"];
+const teamFields = [
+  "issuetype",
+  "assignee",
+  "reporter",
+  "summary",
+  "status",
+  "updated",
+];
 const teams = new Map<string, Promise<Mate[]>>();
 /** Pessoas com demandas abertas ou movimentadas nos últimos 30 dias, até 150 demandas. */
 export function loadTeam(
@@ -158,7 +190,9 @@ export function loadTeam(
       token = result.token;
       if (!token) break;
     }
-    const missing = [...found.values()].filter((m) => !m.avatar).map((m) => m.id);
+    const missing = [...found.values()]
+      .filter((m) => !m.avatar)
+      .map((m) => m.id);
     const photos = await photosOf(binding, project, missing, background).catch(
       () => new Map<string, string>(),
     );
@@ -186,13 +220,19 @@ export function loadTeam(
 
 const epicCache = new Map<string, Promise<Epic[]>>();
 /** Épicos do projeto, até 150, os abertos primeiro. */
-export function loadEpics(binding: JiraBinding, project: number, fresh = false) {
+export function loadEpics(
+  binding: JiraBinding,
+  project: number,
+  fresh = false,
+) {
   const key = [project, binding.server, binding.cloud, binding.code].join(":");
   const cached = epicCache.get(key);
   if (cached && !fresh) return cached;
   const job = (async () => {
     const jql =
-      "project = " + quote(binding.code) + " AND issuetype = Epic ORDER BY updated DESC";
+      "project = " +
+      quote(binding.code) +
+      " AND issuetype = Epic ORDER BY updated DESC";
     const found: Epic[] = [];
     let token = "";
     for (let page = 0; page < 3; page++) {
@@ -203,12 +243,18 @@ export function loadEpics(binding: JiraBinding, project: number, fresh = false) 
         fields: ["issuetype", "summary", "status", "updated"],
       });
       for (const { body } of result.items)
-        found.push({ key: body.jira!.key, name: body.title, done: body.jira!.completed });
+        found.push({
+          key: body.jira!.key,
+          name: body.title,
+          done: body.jira!.completed,
+        });
       token = result.token;
       if (!token) break;
     }
     return found.sort(
-      (a, b) => Number(a.done) - Number(b.done) || a.name.localeCompare(b.name, "pt-BR"),
+      (a, b) =>
+        Number(a.done) - Number(b.done) ||
+        a.name.localeCompare(b.name, "pt-BR"),
     );
   })();
   job.catch(() => {
@@ -235,41 +281,41 @@ export function TeamBar({
 }) {
   const names = shortNames(mates);
   return (
-    <div className="jiraTeam" role="group" aria-label="Pessoas do Jira">
+    <div className="jiraTeam" role="group" aria-label={tr("Pessoas do Jira")}>
       <button
         aria-pressed={who === "all"}
-        title="Todas as demandas do projeto"
+        title={tr("Todas as demandas do projeto")}
         onClick={() => choose("all")}
       >
         <span className="jiraPortrait" aria-hidden="true">
           <Users />
         </span>
-        <span>Todos</span>
+        <span>{tr("Todos")}</span>
       </button>
       <button
         aria-pressed={who === "me"}
-        title="Minhas demandas: atribuídas a mim ou reportadas por mim"
+        title={tr("Minhas demandas: atribuídas a mim ou reportadas por mim")}
         onClick={() => choose("me")}
       >
         <Portrait name={me?.name ?? ""} url={me?.avatar} />
-        <span>Minhas</span>
+        <span>{tr("Minhas")}</span>
       </button>
       {mates.map((m) => (
         <button
           key={m.id}
           aria-pressed={who === m.id}
           title={m.name}
-          aria-label={"Demandas de " + m.name}
+          aria-label={tr("Demandas de {0}", m.name)}
           onClick={() => choose(m.id)}
         >
           <Portrait name={m.name} url={m.avatar} />
           <span>{names.get(m.id)}</span>
         </button>
       ))}
-      {state === "loading" && <small>Carregando equipe…</small>}
+      {state === "loading" && <small>{tr("Carregando equipe…")}</small>}
       {state === "error" && (
         <button className="jiraTeamRetry" onClick={retry}>
-          Carregar equipe
+          {tr("Carregar equipe")}
         </button>
       )}
     </div>
@@ -313,18 +359,21 @@ export function useRemote(
       });
       skip((n) => n + page.skipped.length);
       // A busca não traz fotos: completa pelo cache e pelo getPeopleInfo e redesenha.
-      void fillPhotos(binding, project, page.items, true).then((changed) => {
-        if (changed && run === seq.current) set((old) => [...old]);
-      }, () => {});
+      void fillPhotos(binding, project, page.items, true).then(
+        (changed) => {
+          if (changed && run === seq.current) set((old) => [...old]);
+        },
+        () => {},
+      );
       next(page.token === from ? "" : page.token);
     } catch (e) {
       if (run !== seq.current) return;
       fail(
         issueKey.test(jql.match(/key = "([^"]+)"/)?.[1] ?? "")
-          ? "Demanda não encontrada neste projeto."
+          ? tr("Demanda não encontrada neste projeto.")
           : e instanceof Error
             ? e.message
-            : String(e),
+            : trm(String(e)),
       );
     } finally {
       if (run === seq.current) {
@@ -400,10 +449,14 @@ export function RemoteRows({
       {items.map((b) => {
         const j = b.jira!;
         return (
-          <div className="taskRow" key={j.issue} data-active={selected === j.issue}>
+          <div
+            className="taskRow"
+            key={j.issue}
+            data-active={selected === j.issue}
+          >
             <span
               className="jiraSign"
-              aria-label={j.subtask ? "Subtarefa" : "Jira"}
+              aria-label={j.subtask ? tr("Subtarefa") : "Jira"}
             >
               {j.subtask ? "↳" : "◆"}
             </span>
@@ -416,7 +469,9 @@ export function RemoteRows({
                   {j.children.length
                     ? " · " +
                       j.children.length +
-                      (j.children.length === 1 ? " subtarefa" : " subtarefas")
+                      (j.children.length === 1
+                        ? tr(" subtarefa")
+                        : tr(" subtarefas"))
                     : ""}
                 </small>
                 <JiraOwner jira={j} />
@@ -428,24 +483,24 @@ export function RemoteRows({
       })}
       <div ref={sentinel} className="taskMore" role="status">
         {loading ? (
-          "Carregando demandas…"
+          tr("Carregando demandas…")
         ) : error ? (
           <>
-            {error}
-            <button onClick={remote.retry}>Tentar de novo</button>
+            {trm(error)}
+            <button onClick={remote.retry}>{tr("Tentar de novo")}</button>
           </>
         ) : more ? (
-          <button onClick={loadMore}>Carregar mais</button>
+          <button onClick={loadMore}>{tr("Carregar mais")}</button>
         ) : items.length ? (
-          "Fim da lista"
+          tr("Fim da lista")
         ) : (
-          "Nenhuma demanda encontrada."
+          tr("Nenhuma demanda encontrada.")
         )}
         {skipped > 0 && !loading && (
           <small>
             {skipped === 1
-              ? "1 demanda ignorada por dados incompletos."
-              : skipped + " demandas ignoradas por dados incompletos."}
+              ? tr("1 demanda ignorada por dados incompletos.")
+              : tr("{0} demandas ignoradas por dados incompletos.", skipped)}
           </small>
         )}
       </div>
@@ -465,19 +520,19 @@ export function RemoteDetail({
   return (
     <div className="taskDetail">
       <div className="taskFlex">
-        <strong>Detalhes</strong>
+        <strong>{tr("Detalhes")}</strong>
       </div>
       <small>
         {j.key} · {j.status}
       </small>
       <h3>{body.title}</h3>
       <small className="jiraOwner">
-        {j.kind || "Demanda"} <JiraOwner jira={j} />
+        {j.kind || tr("Demanda")} <JiraOwner jira={j} />
       </small>
-      {j.parent && <small>Pertence a {j.parent}</small>}
+      {j.parent && <small>{tr("Pertence a {0}", j.parent)}</small>}
       {goLocal && (
         <button className="taskWide" onClick={goLocal}>
-          Ver na minha lista <ArrowRight />
+          {tr("Ver na minha lista")} <ArrowRight />
         </button>
       )}
       <button
@@ -485,22 +540,24 @@ export function RemoteDetail({
         onClick={() => {
           fail("");
           void invoke("open_link", { href: j.url }).catch((e) =>
-            fail(String(e)),
+            fail(trm(String(e))),
           );
         }}
       >
-        Abrir no Jira <ExternalLink />
+        {tr("Abrir no Jira")} <ExternalLink />
       </button>
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{trm(error)}</p>}
       {body.notes.trim() && (
         <Suspense fallback={<p>{body.notes}</p>}>
           <Reading source={body.notes} breaks className="taskNotes" />
         </Suspense>
       )}
-      <h4>Somente leitura</h4>
+      <h4>{tr("Somente leitura")}</h4>
       <small>
-        Consultada no Jira em {new Date(j.synced).toLocaleString("pt-BR")}.
-        Esta demanda não fica salva no BÓRAX.
+        {tr(
+          "Consultada no Jira em {0}. Esta demanda não fica salva no BÓRAX.",
+          new Date(j.synced).toLocaleString(locale()),
+        )}
       </small>
     </div>
   );

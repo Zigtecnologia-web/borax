@@ -223,12 +223,30 @@ th {
   stroke: var(--line);
   stroke-dasharray: 2 3;
 }
-.chart .s1 { fill: var(--series-1); stroke: var(--series-1); }
-.chart .s2 { fill: var(--series-2); stroke: var(--series-2); }
-.chart .s3 { fill: var(--series-3); stroke: var(--series-3); }
-.chart .s4 { fill: var(--series-4); stroke: var(--series-4); }
-.chart .s5 { fill: var(--series-5); stroke: var(--series-5); }
-.chart .s6 { fill: var(--series-6); stroke: var(--series-6); }
+.chart .s1 {
+  fill: var(--series-1);
+  stroke: var(--series-1);
+}
+.chart .s2 {
+  fill: var(--series-2);
+  stroke: var(--series-2);
+}
+.chart .s3 {
+  fill: var(--series-3);
+  stroke: var(--series-3);
+}
+.chart .s4 {
+  fill: var(--series-4);
+  stroke: var(--series-4);
+}
+.chart .s5 {
+  fill: var(--series-5);
+  stroke: var(--series-5);
+}
+.chart .s6 {
+  fill: var(--series-6);
+  stroke: var(--series-6);
+}
 .chart path.line {
   fill: none;
   stroke-width: 2;

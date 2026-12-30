@@ -50,6 +50,7 @@ const source = [
 try {
   for (const theme of ["light", "dark"]) {
     const page = await browser.newPage({
+      locale: "pt-BR",
       viewport: { width: 1250, height: 900 },
     });
     page.setDefaultTimeout(15000);

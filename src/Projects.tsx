@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import { useState } from "react";
 import {
   FolderOpen,
@@ -17,7 +18,7 @@ export function ProjectNavigation({ ws }: { ws: Workspace }) {
   if (!favorites.length) return null;
   return (
     <div className="recent">
-      <h2>Favoritos</h2>
+      <h2>{tr("Favoritos")}</h2>
       {favorites.map((p) => (
         <button
           key={p.id}
@@ -36,7 +37,7 @@ export function ProjectNavigation({ ws }: { ws: Workspace }) {
 function ProjectRow({ project: p, ws }: { project: Project; ws: Workspace }) {
   const [confirm, setConfirm] = useState(false);
   const active = ws.current?.id === p.id;
-  const label = p.favorite ? "Desfavoritar" : "Favoritar";
+  const label = p.favorite ? tr("Desfavoritar") : tr("Favoritar");
   return (
     <div className="projectItem">
       <div className="projectLine">
@@ -49,7 +50,7 @@ function ProjectRow({ project: p, ws }: { project: Project; ws: Workspace }) {
           <span className="tile">{active ? <FolderOpen /> : <Folder />}</span>
           <span className="truncate">
             <strong>{p.name}</strong>
-            {active && <em>Aberto</em>}
+            {active && <em>{tr("Aberto")}</em>}
             <small className="truncate">{p.path}</small>
           </span>
         </button>
@@ -65,8 +66,8 @@ function ProjectRow({ project: p, ws }: { project: Project; ws: Workspace }) {
         <button
           className="icon"
           disabled={ws.busy}
-          aria-label={"Mostrar " + p.name + " no Finder"}
-          title="Mostrar no Finder"
+          aria-label={tr("Mostrar {0} no Finder", p.name)}
+          title={tr("Mostrar no Finder")}
           onClick={() => ws.external(p.id)}
         >
           <Eye />
@@ -74,8 +75,8 @@ function ProjectRow({ project: p, ws }: { project: Project; ws: Workspace }) {
         <button
           className="icon"
           disabled={ws.busy}
-          aria-label={"Remover " + p.name + " da lista"}
-          title="Remover da lista"
+          aria-label={tr("Remover {0} da lista", p.name)}
+          title={tr("Remover da lista")}
           onClick={() => setConfirm(!confirm)}
         >
           <MinusCircle />
@@ -84,19 +85,21 @@ function ProjectRow({ project: p, ws }: { project: Project; ws: Workspace }) {
       {confirm && (
         <div className="confirm">
           <p>
-            Remover <strong>{p.name}</strong> da lista? Os arquivos serão
-            mantidos no disco. As tarefas voltam ao cadastrar a mesma pasta.
+            {tr("Remover")} <strong>{p.name}</strong>{" "}
+            {tr(
+              "da lista? Os arquivos serão mantidos no disco. As tarefas voltam ao cadastrar a mesma pasta.",
+            )}
           </p>
           <div className="actions">
             <button className="action" onClick={() => setConfirm(false)}>
-              Cancelar
+              {tr("Cancelar")}
             </button>
             <button
               className="action"
               disabled={ws.busy}
               onClick={() => ws.remove(p.id)}
             >
-              Remover da lista
+              {tr("Remover da lista")}
             </button>
           </div>
         </div>
@@ -108,10 +111,11 @@ function ProjectRow({ project: p, ws }: { project: Project; ws: Workspace }) {
 /** Mesmas regras do Rust (valid_name): até 255 bytes, sem barras nem dois-pontos. */
 function nameProblem(value: string) {
   if (!value) return "";
-  if (value.startsWith(".")) return "O nome não pode começar com ponto.";
+  if (value.startsWith(".")) return tr("O nome não pode começar com ponto.");
   if (/[/:\\]/.test(value) || /\p{Cc}/u.test(value))
-    return "Use um nome sem barras ou dois-pontos.";
-  if (new TextEncoder().encode(value).length > 255) return "Use um nome menor.";
+    return tr("Use um nome sem barras ou dois-pontos.");
+  if (new TextEncoder().encode(value).length > 255)
+    return tr("Use um nome menor.");
   return "";
 }
 
@@ -148,7 +152,7 @@ export function ProjectActions({
         }}
       >
         <label>
-          Nome do projeto
+          {tr("Nome do projeto")}
           <input
             autoFocus
             value={name}
@@ -156,17 +160,21 @@ export function ProjectActions({
               change(e.target.value);
               setExists("");
             }}
-            placeholder="Meu projeto"
+            placeholder={tr("Meu projeto")}
             maxLength={255}
           />
         </label>
         {exists ? (
           <small role="alert">
-            Já existe um projeto chamado “{exists}”. Abra esse projeto ou digite
-            outro nome.
+            {tr(
+              "Já existe um projeto chamado “{0}”. Abra esse projeto ou digite outro nome.",
+              exists,
+            )}
           </small>
         ) : (
-          <small>{problem || "O projeto fica em Documentos › BÓRAX."}</small>
+          <small>
+            {problem || tr("O projeto fica em Documentos › BÓRAX.")}
+          </small>
         )}
         <div className="actions">
           {exists ? (
@@ -177,7 +185,7 @@ export function ProjectActions({
               onClick={() => void create(true)}
             >
               <FolderOpen />
-              Abrir “{exists}”
+              {tr("Abrir “{0}”", exists)}
             </button>
           ) : (
             <button
@@ -185,7 +193,7 @@ export function ProjectActions({
               type="submit"
               disabled={!valid || ws.busy}
             >
-              Criar projeto <ArrowRight />
+              {tr("Criar projeto")} <ArrowRight />
             </button>
           )}
           <button
@@ -199,7 +207,7 @@ export function ProjectActions({
               ws.dismiss();
             }}
           >
-            Cancelar
+            {tr("Cancelar")}
           </button>
           <button
             className="link"
@@ -207,7 +215,7 @@ export function ProjectActions({
             disabled={!valid || ws.busy}
             onClick={() => ws.pick(value)}
           >
-            Criar em outro local…
+            {tr("Criar em outro local…")}
           </button>
         </div>
       </form>
@@ -221,14 +229,14 @@ export function ProjectActions({
           onClick={() => toggle(true)}
         >
           <Plus />
-          Criar meu primeiro projeto
+          {tr("Criar meu primeiro projeto")}
         </button>
         <button
           className="link"
           disabled={ws.busy}
           onClick={() => ws.pick(null)}
         >
-          ou abra uma pasta que já existe
+          {tr("ou abra uma pasta que já existe")}
         </button>
       </div>
     );
@@ -240,7 +248,7 @@ export function ProjectActions({
         onClick={() => toggle(true)}
       >
         <Plus />
-        Novo projeto
+        {tr("Novo projeto")}
       </button>
       <button
         className="action"
@@ -248,7 +256,7 @@ export function ProjectActions({
         onClick={() => ws.pick(null)}
       >
         <FolderOpen />
-        Abrir projeto existente
+        {tr("Abrir projeto existente")}
       </button>
     </div>
   );
@@ -257,27 +265,27 @@ export function ProjectActions({
 export function Projects({ ws, chat }: { ws: Workspace; chat: () => void }) {
   return (
     <>
-      <h1>Projetos</h1>
-      <p>Crie uma pasta ou abra um projeto do seu Mac.</p>
+      <h1>{tr("Projetos")}</h1>
+      <p>{tr("Crie uma pasta ou abra um projeto do seu Mac.")}</p>
       <ProjectActions key={ws.activation} ws={ws} />
       {ws.current && (
         <div className="activeHint">
-          <Check /> <span className="truncate">{ws.current.name}</span> ·
-          Projeto ativo{" "}
+          <Check /> <span className="truncate">{ws.current.name}</span>{" "}
+          {tr("· Projeto ativo")}{" "}
           <button className="action" onClick={chat}>
-            Iniciar conversa <ArrowRight />
+            {tr("Iniciar conversa")} <ArrowRight />
           </button>
         </div>
       )}
       {!ws.projects.length ? (
         <div className="empty">
           <FolderOpen size={32} strokeWidth={1.35} />
-          <strong>Nenhum projeto cadastrado</strong>
-          <p>Seus projetos recentes e favoritos aparecerão aqui.</p>
+          <strong>{tr("Nenhum projeto cadastrado")}</strong>
+          <p>{tr("Seus projetos recentes e favoritos aparecerão aqui.")}</p>
         </div>
       ) : (
         <>
-          <h2>Últimos acessos</h2>
+          <h2>{tr("Últimos acessos")}</h2>
           {ws.projects.map((p) => (
             <ProjectRow key={p.id} project={p} ws={ws} />
           ))}

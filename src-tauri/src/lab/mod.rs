@@ -288,7 +288,10 @@ async fn save_media(
         .map(|d| d.as_secs())
         .unwrap_or_default();
     let mut dialog = rfd::AsyncFileDialog::new()
-        .set_title("Salvar captura do Device Lab")
+        .set_title(crate::i18n::pick(
+            "Salvar captura do Device Lab",
+            "Save Device Lab capture",
+        ))
         .set_file_name(format!("device-lab-{stamp}.{extension}"))
         .add_filter(extension.to_uppercase(), &[extension]);
     if let Some(base) = base {

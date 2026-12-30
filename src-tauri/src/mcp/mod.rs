@@ -291,20 +291,30 @@ async fn approve(
 ) -> Result<Option<std::path::PathBuf>, String> {
     let path = config.validate()?;
     let target = if config.url.is_empty() {
-        format!(
+        crate::i18n::say!(
             "Executável: {:?}\nArgumentos: {:?}\nPasta: {}",
+            "Executable: {:?}\nArguments: {:?}\nFolder: {}",
             path,
             config.args,
             config
                 .directory
                 .as_ref()
-                .map_or("temporária".into(), |d| d.display().to_string())
+                .map_or(crate::i18n::pick("temporária", "temporary").into(), |d| d
+                    .display()
+                    .to_string())
         )
     } else {
         config.url.clone()
     };
-    let description=format!("{} · {}\n{}\nCampos públicos: {:?}\nReferência no Chaves: {:?} · {}\nReconexões: {}. Autorize apenas servidores confiáveis. Processos locais têm acesso à sua conta.",config.name,project.map(|p|store.project_path(p).map(|d|d.display().to_string())).transpose()?.unwrap_or_else(||"Descoberta global".into()),target,config.settings.values,config.settings.credential,config.settings.variable,config.retries);
-    if !confirm(app, "Iniciar servidor MCP?", description, "Iniciar").await? {
+    let description=crate::i18n::say!("{} · {}\n{}\nCampos públicos: {:?}\nReferência no Chaves: {:?} · {}\nReconexões: {}. Autorize apenas servidores confiáveis. Processos locais têm acesso à sua conta.","{} · {}\n{}\nPublic fields: {:?}\nKeychain reference: {:?} · {}\nReconnections: {}. Only authorize servers you trust. Local processes have access to your account.",config.name,project.map(|p|store.project_path(p).map(|d|d.display().to_string())).transpose()?.unwrap_or_else(||crate::i18n::pick("Descoberta global","Global discovery").into()),target,config.settings.values,config.settings.credential,config.settings.variable,config.retries);
+    if !confirm(
+        app,
+        crate::i18n::pick("Iniciar servidor MCP?", "Start MCP server?"),
+        description,
+        crate::i18n::pick("Iniciar", "Start"),
+    )
+    .await?
+    {
         return Ok(None);
     }
     Ok(Some(path))

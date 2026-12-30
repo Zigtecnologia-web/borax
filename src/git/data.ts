@@ -1,3 +1,4 @@
+import { trm } from "../i18n";
 import { invoke } from "@tauri-apps/api/core";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Task } from "../Tasks";
@@ -35,7 +36,7 @@ export async function loadGit(
         });
         return { path, data };
       } catch (e) {
-        return { path, error: String(e) };
+        return { path, error: trm(String(e)) };
       }
     }),
   );
@@ -92,7 +93,7 @@ export function useGit(project: number) {
           }),
         );
       } catch (e) {
-        if (live()) fail(String(e));
+        if (live()) fail(trm(String(e)));
       } finally {
         if (live()) load(false);
       }

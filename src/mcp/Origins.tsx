@@ -1,3 +1,4 @@
+import { tr, trm, locale } from "../i18n";
 import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useState } from "react";
 import type { Link } from "./Access";
@@ -23,7 +24,7 @@ export function Origins({
         if (!disposed) setNames(Array.isArray(data) ? data : []);
       })
       .catch((e) => {
-        if (!disposed) fail(String(e));
+        if (!disposed) fail(trm(String(e)));
       });
     return () => {
       disposed = true;
@@ -43,7 +44,7 @@ export function Origins({
         rule: { agent, kind: "origin", identifier, policy },
       });
     } catch (e) {
-      fail(String(e));
+      fail(trm(String(e)));
     } finally {
       setBusy(false);
     }
@@ -51,37 +52,44 @@ export function Origins({
   return (
     <div className="mcpOrigins">
       <details>
-        <summary>Contas e diagnóstico</summary>
+        <summary>{tr("Contas e diagnóstico")}</summary>
         <p>
-          Origem prioritária · BÓRAX ·{" "}
-          {agent === "claude" ? "Claude Code" : "Codex CLI"}
+          {tr(
+            "Origem prioritária · BÓRAX · {0}",
+            agent === "claude" ? "Claude Code" : "Codex CLI",
+          )}
           <br />
-          Autenticação ·{" "}
-          {auth === "completed"
-            ? "concluída nesta execução"
-            : auth === "pending"
-              ? live.status === "connecting"
-                ? "aguardando autorização"
-                : "sem confirmação de conclusão"
-              : auth === "failed"
-                ? "falhou"
-                : "sem confirmação do provedor"}
+          {tr(
+            "Autenticação · {0}",
+            auth === "completed"
+              ? tr("concluída nesta execução")
+              : auth === "pending"
+                ? live.status === "connecting"
+                  ? tr("aguardando autorização")
+                  : tr("sem confirmação de conclusão")
+                : auth === "failed"
+                  ? tr("falhou")
+                  : tr("sem confirmação do provedor"),
+          )}
           <br />
           {live.status !== "connected"
-            ? "Sem conexão ativa. Use Conectar para oferecer ferramentas."
+            ? tr("Sem conexão ativa. Use Conectar para oferecer ferramentas.")
             : !local
-              ? "Conecte neste projeto."
+              ? tr("Conecte neste projeto.")
               : listed
-                ? "Última consulta do catálogo pelo agente · " +
-                  new Date(listed * 1000).toLocaleString("pt-BR")
-                : "O agente ainda não consultou este catálogo."}
+                ? tr(
+                    "Última consulta do catálogo pelo agente · {0}",
+                    new Date(listed * 1000).toLocaleString(locale()),
+                  )
+                : tr("O agente ainda não consultou este catálogo.")}
         </p>
 
         {names.length > 0 && (
           <p>
-            Origens equivalentes no agente · {names.join(" · ")}. Ficam
-            suspensas enquanto o BÓRAX estiver conectado e voltam ao chat quando
-            ele desconecta.
+            {tr(
+              "Origens equivalentes no agente · {0}. Ficam suspensas enquanto o BÓRAX estiver conectado e voltam ao chat quando ele desconecta.",
+              names.join(" · "),
+            )}
           </p>
         )}
         <form
@@ -92,18 +100,18 @@ export function Origins({
           }}
         >
           <label>
-            Outro servidor equivalente
+            {tr("Outro servidor equivalente")}
             <input
               required
               name="native"
               maxLength={128}
-              placeholder="Nome exato no agente"
+              placeholder={tr("Nome exato no agente")}
             />
           </label>
-          <button disabled={busy}>Usar somente BÓRAX</button>
+          <button disabled={busy}>{tr("Usar somente BÓRAX")}</button>
         </form>
       </details>
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{trm(error)}</p>}
     </div>
   );
 }

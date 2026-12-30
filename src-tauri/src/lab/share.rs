@@ -528,7 +528,12 @@ fn serve(mut client: TcpStream, ctx: &Context, id: u64) -> io::Result<()> {
         parts.next().unwrap_or("HTTP/1.1"),
     );
     if !path.starts_with('/') {
-        return reply(&mut client, "400 Bad Request", "", "Requisição inválida.");
+        return reply(
+            &mut client,
+            "400 Bad Request",
+            "",
+            crate::i18n::pick("Requisição inválida.", "Invalid request."),
+        );
     }
     let headers: Vec<(&str, &str)> = lines
         .filter_map(|l| l.split_once(':'))
@@ -540,7 +545,10 @@ fn serve(mut client: TcpStream, ctx: &Context, id: u64) -> io::Result<()> {
                 &mut client,
                 "403 Forbidden",
                 "",
-                "Link expirado. Leia o QR Code novamente no BÓRAX.",
+                crate::i18n::pick(
+                    "Link expirado. Leia o QR Code novamente no BÓRAX.",
+                    "Link expired. Scan the QR code again in BÓRAX.",
+                ),
             );
         }
         let cookie = format!(
@@ -554,7 +562,10 @@ fn serve(mut client: TcpStream, ctx: &Context, id: u64) -> io::Result<()> {
             &mut client,
             "403 Forbidden",
             "",
-            "Endereço não liberado. Leia o QR Code novamente no BÓRAX.",
+            crate::i18n::pick(
+                "Endereço não liberado. Leia o QR Code novamente no BÓRAX.",
+                "Address not allowed. Scan the QR code again in BÓRAX.",
+            ),
         );
     };
     if cookie && !authorized(&headers, &ctx.token) {
@@ -562,7 +573,10 @@ fn serve(mut client: TcpStream, ctx: &Context, id: u64) -> io::Result<()> {
             &mut client,
             "403 Forbidden",
             "",
-            "Acesso não autorizado. Leia o QR Code no BÓRAX.",
+            crate::i18n::pick(
+                "Acesso não autorizado. Leia o QR Code no BÓRAX.",
+                "Access not authorized. Scan the QR code in BÓRAX.",
+            ),
         );
     }
     let addrs: Vec<SocketAddr> = if port == ctx.port {
@@ -581,8 +595,9 @@ fn serve(mut client: TcpStream, ctx: &Context, id: u64) -> io::Result<()> {
             &mut client,
             "502 Bad Gateway",
             "",
-            &format!(
-                "O servidor local na porta {port} não respondeu. Confira se ele está em execução."
+            &crate::i18n::say!(
+                "O servidor local na porta {port} não respondeu. Confira se ele está em execução.",
+                "The local server on port {port} did not respond. Check that it is running."
             ),
         );
     };

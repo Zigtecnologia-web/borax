@@ -1,3 +1,4 @@
+import { locale, tr } from "./i18n";
 import { useLayoutEffect, useRef } from "react";
 import { basicSetup } from "codemirror";
 import { EditorView, keymap } from "@codemirror/view";
@@ -58,7 +59,7 @@ export default function FileEditor({
       doc: initial,
       extensions: [
         basicSetup,
-        labels,
+        locale() === "en-US" ? [] : labels,
         EditorState.changeFilter.of(
           (transaction) => !transaction.startState.readOnly,
         ),
@@ -66,7 +67,7 @@ export default function FileEditor({
         editorSyntax(path),
         readonly.current.of(EditorState.readOnly.of(readOnly)),
         EditorView.contentAttributes.of({
-          "aria-label": (readOnly ? "Visualizar " : "Editar ") + path,
+          "aria-label": (readOnly ? tr("Visualizar ") : tr("Editar ")) + path,
           spellcheck: "false",
         }),
         EditorView.updateListener.of((update) => {

@@ -1,3 +1,4 @@
+import { tr, trm } from "./i18n";
 import { useEffect, useRef, useState } from "react";
 import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
@@ -57,11 +58,13 @@ export default function SetupConsole({
       ended = true;
       if (!ok) {
         term.options.disableStdin = true;
-        done.current("O comando não foi concluído. Tente novamente.");
+        done.current(tr("O comando não foi concluído. Tente novamente."));
         return;
       }
       term.options.disableStdin = true;
-      term.writeln("\r\n\x1b[90mConcluído. Verificando o agente…\x1b[0m");
+      term.writeln(
+        tr("\r\n\u001b[90mConcluído. Verificando o agente…\u001b[0m"),
+      );
       done.current();
     };
     term.onResize(({ cols, rows }) => {
@@ -91,8 +94,8 @@ export default function SetupConsole({
       })
       .catch((e) => {
         if (!alive) return;
-        fail(String(e));
-        done.current(String(e));
+        fail(trm(String(e)));
+        done.current(trm(String(e)));
       });
     return () => {
       alive = false;
@@ -103,7 +106,7 @@ export default function SetupConsole({
   }, [agent, action]);
   return (
     <div className="setupConsole">
-      {error && <div role="alert">{error}</div>}
+      {error && <div role="alert">{trm(error)}</div>}
       <div className="terminalFrame" ref={mount} />
     </div>
   );

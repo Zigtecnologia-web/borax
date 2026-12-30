@@ -1,3 +1,4 @@
+import { tr, trm } from "../i18n";
 import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -107,7 +108,7 @@ export function GitPage({
           { project: id, repo: folder },
         )
           .then((o) => live && look({ ...o, place: folder }))
-          .catch((e) => live && fail(String(e))),
+          .catch((e) => live && fail(trm(String(e)))),
       0,
     );
     return () => {
@@ -163,7 +164,7 @@ export function GitPage({
     void reload(online);
   }
   const browse = (href: string) =>
-    void invoke("open_link", { href }).catch((e) => fail(String(e)));
+    void invoke("open_link", { href }).catch((e) => fail(trm(String(e))));
   const step = (
     label: string,
     command: string,
@@ -181,29 +182,35 @@ export function GitPage({
     const main = r.data?.bases.includes(b.name);
     open({
       kind: "confirm",
-      title: "Enviar ao remoto",
+      title: tr("Enviar ao remoto"),
       text: (
         <>
           <p>
-            Publica{" "}
-            {b.remote ? plural(b.unpushed, "commit", "commits") : "a branch"} de{" "}
-            <code>{b.name}</code> em <b>{r.data?.web ?? r.data?.remote}</b>. O
-            time passa a ver esse trabalho.
+            {tr(
+              "Publica {0} de",
+              b.remote
+                ? plural(b.unpushed, "commit", "commits")
+                : tr("a branch"),
+            )}{" "}
+            <code>{b.name}</code> {tr("em")}{" "}
+            <b>{r.data?.web ?? r.data?.remote}</b>
+            {tr(". O time passa a ver esse trabalho.")}
           </p>
           {main && (
             <p role="alert" className="gitAlert">
-              Esta é uma branch principal. O envio vai direto para ela, sem
-              revisão.
+              {tr(
+                "Esta é uma branch principal. O envio vai direto para ela, sem revisão.",
+              )}
             </p>
           )}
         </>
       ),
       steps: [
         step(
-          "Enviar",
+          tr("Enviar"),
           "git_push",
           { repo: r.path, branch: b.name },
-          `${b.name} enviada ao remoto.`,
+          tr("{0} enviada ao remoto.", b.name),
         ),
       ],
     });
@@ -221,7 +228,7 @@ export function GitPage({
         kind: "ask",
         ask: {
           kind: "branch",
-          title: "Explicar " + (target.key ?? b.name),
+          title: tr("Explicar {0}", target.key ?? b.name),
           repo: r.path,
           target: b.name,
           against: r.data?.base ?? "",
@@ -237,30 +244,36 @@ export function GitPage({
     if (action === "copy")
       return open({
         kind: "confirm",
-        title: "Abrir cópia para um agente",
+        title: tr("Abrir cópia para um agente"),
         text: (
           <p>
-            Cria uma segunda pasta do projeto com <code>{b.name}</code>, em
-            .worktrees. O agente trabalha nela sem mexer nos arquivos que você
-            tem abertos. Dependências, como node_modules, precisam ser
-            instaladas de novo.
+            {tr("Cria uma segunda pasta do projeto com")} <code>{b.name}</code>
+            {tr(
+              ", em .worktrees. O agente trabalha nela sem mexer nos arquivos que você tem abertos. Dependências, como node_modules, precisam ser instaladas de novo.",
+            )}
           </p>
         ),
-        steps: [step("Criar cópia", "git_copy", args, "Cópia criada.")],
+        steps: [step(tr("Criar cópia"), "git_copy", args, tr("Cópia criada."))],
       });
     if (action === "uncopy")
       return open({
         kind: "confirm",
-        title: "Remover cópia isolada",
+        title: tr("Remover cópia isolada"),
         text: (
           <p>
-            Apaga a pasta <code>{b.copy}</code>, inclusive os arquivos ignorados
-            pelo Git, como .env. A branch e os commits continuam. O Git recusa
-            se houver alterações não salvas.
+            {tr("Apaga a pasta")} <code>{b.copy}</code>
+            {tr(
+              ", inclusive os arquivos ignorados pelo Git, como .env. A branch e os commits continuam. O Git recusa se houver alterações não salvas.",
+            )}
           </p>
         ),
         steps: [
-          step("Remover cópia", "git_copy_remove", args, "Cópia removida."),
+          step(
+            tr("Remover cópia"),
+            "git_copy_remove",
+            args,
+            tr("Cópia removida."),
+          ),
         ],
       });
     // Trocar de branch muda os arquivos da pasta: avisa sobre o que está aberto.
@@ -278,33 +291,41 @@ export function GitPage({
     );
     open({
       kind: "confirm",
-      title: "Trocar de branch",
+      title: tr("Trocar de branch"),
       text: (
         <>
           <p>
-            Os arquivos da pasta passam a ser os de <code>{b.name}</code>.
+            {tr("Os arquivos da pasta passam a ser os de")}{" "}
+            <code>{b.name}</code>.
           </p>
           {work > 0 && (
             <p>
-              {plural(
-                work,
-                "alteração não salva vai",
-                "alterações não salvas vão",
-              )}{" "}
-              junto. Se elas conflitarem com a outra branch, o Git recusa a
-              troca e nada se perde.
+              {tr(
+                "{0} junto. Se elas conflitarem com a outra branch, o Git recusa a troca e nada se perde.",
+                plural(
+                  work,
+                  tr("alteração não salva vai"),
+                  tr("alterações não salvas vão"),
+                ),
+              )}
             </p>
           )}
           {running && (
             <p role="alert" className="gitAlert">
-              Há um agente trabalhando neste projeto. Espere terminar ou abra
-              uma cópia isolada, para ele não continuar na branch errada.
+              {tr(
+                "Há um agente trabalhando neste projeto. Espere terminar ou abra uma cópia isolada, para ele não continuar na branch errada.",
+              )}
             </p>
           )}
         </>
       ),
       steps: [
-        step("Trocar", "git_switch", args, `Agora você está em ${b.name}.`),
+        step(
+          tr("Trocar"),
+          "git_switch",
+          args,
+          tr("Agora você está em {0}.", b.name),
+        ),
       ],
     });
   }
@@ -315,8 +336,11 @@ export function GitPage({
       branch: target.branch.name,
       task,
     }).then(
-      () => finish(task === null ? "Vínculo removido." : "Tarefa vinculada."),
-      (e) => fail(String(e)),
+      () =>
+        finish(
+          task === null ? tr("Vínculo removido.") : tr("Tarefa vinculada."),
+        ),
+      (e) => fail(trm(String(e))),
     );
   async function refresh() {
     say("");
@@ -326,9 +350,9 @@ export function GitPage({
       for (const r of repos)
         if (r.data?.remote)
           await invoke("git_sync", { project: id, repo: r.path, pull: false });
-      say("Novidades do remoto recebidas.");
+      say(tr("Novidades do remoto recebidas."));
     } catch (e) {
-      fail(String(e));
+      fail(trm(String(e)));
     }
     await reload(true);
     sync(false);
@@ -342,27 +366,27 @@ export function GitPage({
       add(path);
       pick(path);
     } catch (e) {
-      fail(String(e));
+      fail(trm(String(e)));
     }
   };
 
   if (!data)
     return (
       <div className="gitPage">
-        <h1>Versionamento Git</h1>
-        <p role="status">{error || "Lendo os repositórios…"}</p>
+        <h1>{tr("Versionamento Git")}</h1>
+        <p role="status">{error || tr("Lendo os repositórios…")}</p>
       </div>
     );
   return (
     <div className="gitPage">
       <div className="gitTop">
         <div>
-          <h1>Versionamento Git</h1>
+          <h1>{tr("Versionamento Git")}</h1>
           <span>{project.name}</span>
         </div>
         {repos.length > 1 && (
           <select
-            aria-label="Repositório"
+            aria-label={tr("Repositório")}
             value={repo?.path}
             onChange={(e) => {
               pick(e.target.value);
@@ -372,15 +396,15 @@ export function GitPage({
           >
             {repos.map((r) => (
               <option key={r.path} value={r.path}>
-                {r.path || "Raiz do projeto"}
+                {r.path || tr("Raiz do projeto")}
               </option>
             ))}
           </select>
         )}
         <button
           className="icon"
-          aria-label="Escolher repositório em outra pasta"
-          title="Escolher repositório em outra pasta"
+          aria-label={tr("Escolher repositório em outra pasta")}
+          title={tr("Escolher repositório em outra pasta")}
           onClick={() => void browseRepo()}
         >
           <FolderOpen />
@@ -390,18 +414,18 @@ export function GitPage({
             <button
               className="action"
               disabled={syncing || loading}
-              title="Consulta o remoto sem mudar seus arquivos"
+              title={tr("Consulta o remoto sem mudar seus arquivos")}
               onClick={() => void refresh()}
             >
               <RefreshIcon spinning={syncing || loading} />
-              Buscar novidades
+              {tr("Buscar novidades")}
             </button>
             <button
               className="action primary"
               onClick={() => open({ kind: "branch" })}
             >
               <Plus />
-              Nova branch
+              {tr("Nova branch")}
             </button>
           </>
         )}
@@ -409,22 +433,23 @@ export function GitPage({
       {!repo && (
         <div className="gitEmpty">
           <GitBranch />
-          <h3>Sem repositório Git</h3>
+          <h3>{tr("Sem repositório Git")}</h3>
           <p>
-            Este projeto ainda não guarda versões. Escolha uma subpasta com
-            repositório ou use git init no Terminal para começar.
+            {tr(
+              "Este projeto ainda não guarda versões. Escolha uma subpasta com repositório ou use git init no Terminal para começar.",
+            )}
           </p>
         </div>
       )}
       {(problem || error || repo?.error) && (
         <p role="alert" className="gitAlert">
-          {problem || error || repo?.error}
+          {problem || error || trm(repo?.error)}
           {repo?.error?.startsWith("Instale as Ferramentas") && (
             <button
               className="link"
               onClick={() => void invoke("install_developer_tools")}
             >
-              Instalar ferramentas
+              {tr("Instalar ferramentas")}
             </button>
           )}
         </p>
@@ -434,14 +459,16 @@ export function GitPage({
       </p>
       {repo && git && (
         <>
-          <section className="gitHere" aria-label="Onde você está">
+          <section className="gitHere" aria-label={tr("Onde você está")}>
             <div>
               <small>
-                {folder === repo.path ? "Você está em" : "Cópia isolada"}
+                {folder === repo.path
+                  ? tr("Você está em")
+                  : tr("Cópia isolada")}
               </small>
               <strong>
                 <GitBranch aria-hidden="true" />
-                <code>{here?.name ?? git.current ?? "nenhuma branch"}</code>
+                <code>{here?.name ?? git.current ?? tr("nenhuma branch")}</code>
               </strong>
               {row && !isBase && (row.task || row.key) && (
                 <span>
@@ -450,7 +477,9 @@ export function GitPage({
                 </span>
               )}
               {isBase && (
-                <span>Branch principal, recebe o trabalho das outras.</span>
+                <span>
+                  {tr("Branch principal, recebe o trabalho das outras.")}
+                </span>
               )}
             </div>
             {row && !isBase && <Track row={row} />}
@@ -462,10 +491,10 @@ export function GitPage({
                 {unsaved
                   ? plural(
                       unsaved,
-                      "alteração não salva",
-                      "alterações não salvas",
+                      tr("alteração não salva"),
+                      tr("alterações não salvas"),
                     )
-                  : "Tudo salvo"}
+                  : tr("Tudo salvo")}
               </button>
               {!!here?.incoming && folder === repo.path && (
                 <button
@@ -473,49 +502,54 @@ export function GitPage({
                   onClick={() =>
                     open({
                       kind: "confirm",
-                      title: "Puxar do remoto",
+                      title: tr("Puxar do remoto"),
                       text: (
                         <p>
-                          Traz {plural(here.incoming, "commit", "commits")} do
-                          remoto para <code>{here.name}</code>. Se as duas
-                          versões tiverem mudado, nada é alterado.
+                          {tr(
+                            "Traz {0} do remoto para",
+                            plural(here.incoming, "commit", "commits"),
+                          )}{" "}
+                          <code>{here.name}</code>
+                          {tr(
+                            ". Se as duas versões tiverem mudado, nada é alterado.",
+                          )}
                         </p>
                       ),
                       steps: [
                         step(
-                          "Puxar",
+                          tr("Puxar"),
                           "git_sync",
                           { repo: repo.path, pull: true },
-                          "Branch atualizada com o remoto.",
+                          tr("Branch atualizada com o remoto."),
                         ),
                       ],
                     })
                   }
                 >
                   <ArrowDownToLine />
-                  Puxar {here.incoming}
+                  {tr("Puxar {0}", here.incoming)}
                 </button>
               )}
               {!!here?.unpushed && row && (
                 <button className="action" onClick={() => confirmPush(row)}>
                   <Upload />
-                  Enviar {here.unpushed}
+                  {tr("Enviar {0}", here.unpushed)}
                 </button>
               )}
             </div>
           </section>
           <div className="gitTabs">
-            <div role="group" aria-label="Seções do Git">
+            <div role="group" aria-label={tr("Seções do Git")}>
               {(Object.keys(tabs) as Tab[]).map((t) => (
                 <button key={t} aria-pressed={t === tab} onClick={() => go(t)}>
-                  {tabs[t]}
+                  {tr(tabs[t])}
                   {t === "changes" && unsaved > 0 && <b>{unsaved}</b>}
                 </button>
               ))}
             </div>
             {tab === "branches" && git.bases.length > 0 && (
               <label>
-                Subir para
+                {tr("Subir para")}
                 <select
                   value={git.base ?? ""}
                   onChange={(e) =>
@@ -525,7 +559,7 @@ export function GitPage({
                       branch: e.target.value,
                     }).then(
                       () => reload(),
-                      (e) => fail(String(e)),
+                      (e) => fail(trm(String(e))),
                     )
                   }
                 >
@@ -537,14 +571,14 @@ export function GitPage({
             )}
             {tab === "changes" && copies.length > 0 && (
               <label>
-                Pasta
+                {tr("Pasta")}
                 <select value={folder} onChange={(e) => move(e.target.value)}>
                   <option value={repo.path}>
-                    Principal · {git.current ?? "sem branch"}
+                    {tr("Principal · {0}", git.current ?? tr("sem branch"))}
                   </option>
                   {copies.map((b) => (
                     <option key={b.name} value={b.copy!}>
-                      Cópia · {b.name}
+                      {tr("Cópia · {0}", b.name)}
                     </option>
                   ))}
                 </select>
@@ -587,23 +621,29 @@ export function GitPage({
                       message: text,
                     });
                     write("");
-                    say("Commit feito.");
+                    say(tr("Commit feito."));
                   };
                   let saved = false;
                   open({
                     kind: "confirm",
-                    title: "Fazer commit",
+                    title: tr("Fazer commit"),
                     text: (
                       <>
                         <p>
-                          Salva {plural(paths.length, "arquivo", "arquivos")} em{" "}
-                          <code>{target}</code>. As verificações do projeto
-                          podem rodar antes.
+                          {tr(
+                            "Salva {0} em",
+                            plural(paths.length, tr("arquivo"), tr("arquivos")),
+                          )}{" "}
+                          <code>{target}</code>
+                          {tr(
+                            ". As verificações do projeto podem rodar antes.",
+                          )}
                         </p>
                         {isBase && (
                           <p role="alert" className="gitAlert">
-                            Você está em uma branch principal. O mais comum é
-                            criar uma branch para a tarefa.
+                            {tr(
+                              "Você está em uma branch principal. O mais comum é criar uma branch para a tarefa.",
+                            )}
                           </p>
                         )}
                         <pre>{text}</pre>
@@ -613,7 +653,7 @@ export function GitPage({
                       ...(git.remote && !isBase
                         ? [
                             {
-                              label: "Commit e enviar",
+                              label: tr("Commit e enviar"),
                               run: async () => {
                                 // Repetir após falha no envio não refaz o commit.
                                 if (!saved) await save();
@@ -623,13 +663,13 @@ export function GitPage({
                                   repo: repo.path,
                                   branch: target,
                                 });
-                                say("Commit feito e enviado ao remoto.");
+                                say(tr("Commit feito e enviado ao remoto."));
                               },
                             },
                           ]
                         : []),
                       {
-                        label: "Fazer commit",
+                        label: tr("Fazer commit"),
                         run: async () => {
                           if (!saved) await save();
                           saved = true;
@@ -640,7 +680,7 @@ export function GitPage({
                 }}
               />
             ) : (
-              <p role="status">Lendo as alterações…</p>
+              <p role="status">{tr("Lendo as alterações…")}</p>
             )
           ) : tab === "history" ? (
             <HistoryView
@@ -657,7 +697,9 @@ export function GitPage({
             <PullsView repo={repo} browse={browse} />
           )}
           {git.limited && (
-            <small>Mostrando as branches com atividade mais recente.</small>
+            <small>
+              {tr("Mostrando as branches com atividade mais recente.")}
+            </small>
           )}
         </>
       )}
@@ -687,7 +729,7 @@ export function GitPage({
           close={() => open(undefined)}
           done={(name) => {
             find("");
-            finish(`Agora você está em ${name}.`);
+            finish(tr("Agora você está em {0}.", name));
           }}
         />
       )}
@@ -698,7 +740,7 @@ export function GitPage({
           help={(use) =>
             openSide({
               kind: "pull",
-              title: "Escrever pull request",
+              title: tr("Escrever pull request"),
               repo: modal.row.repo.path,
               target: modal.row.branch.name,
               against: modal.row.repo.data?.base ?? "",
@@ -706,7 +748,7 @@ export function GitPage({
             })
           }
           close={() => open(undefined)}
-          done={() => finish("Pull request aberto.", true)}
+          done={() => finish(tr("Pull request aberto."), true)}
         />
       )}
       {side && (

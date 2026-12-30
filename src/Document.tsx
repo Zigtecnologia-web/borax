@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import { createContext, useContext, useState } from "react";
 import Markdown, {
   type Components,
@@ -38,7 +39,7 @@ function Link({
       >
         {children}
       </button>
-      {failed && <small>Não foi possível abrir este endereço.</small>}
+      {failed && <small>{tr("Não foi possível abrir este endereço.")}</small>}
     </>
   );
 }
@@ -122,7 +123,7 @@ const rehypePlugins: Options["rehypePlugins"] = [
 // block would be thrown away and drawn again whenever the screen around them re-renders.
 const components: Components = {
   a: Link,
-  img: ({ alt }) => <span className="imageAlt">{alt || "Imagem"}</span>,
+  img: ({ alt }) => <span className="imageAlt">{alt || tr("Imagem")}</span>,
   pre: Pre,
   table: ({ children }) => (
     <div className="tableFrame">
@@ -175,15 +176,15 @@ export default function Document({
         <div
           className="readMode"
           role="group"
-          aria-label="Visualização do Markdown"
+          aria-label={tr("Visualização do Markdown")}
         >
           <button aria-pressed={!raw} onClick={() => setRaw(false)}>
             <BookOpen />
-            Leitura
+            {tr("Leitura")}
           </button>
           <button aria-pressed={raw} onClick={() => setRaw(true)}>
             <CodeXml />
-            Código-fonte
+            {tr("Código-fonte")}
           </button>
         </div>
       )}

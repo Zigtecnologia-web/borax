@@ -1,3 +1,4 @@
+import { tr, trm } from "./i18n";
 import { invoke } from "@tauri-apps/api/core";
 import {
   ChevronLeft,
@@ -76,7 +77,7 @@ const marks: Record<Level, string> = {
 const plural = (n: number, one: string, many: string) =>
   `${n} ${n === 1 ? one : many}`;
 const readers = (agents: Agent[]) =>
-  "lido pelo " + agents.map((a) => agentNames[a]).join(" e pelo ");
+  tr("lido pelo {0}", agents.map((a) => agentNames[a]).join(tr(" e pelo ")));
 
 /** Itens de cada quadro do harness. Os formatos dos CLIs já vêm do Rust. */
 export function diagnose(h: Overview["harness"]) {
@@ -89,27 +90,28 @@ export function diagnose(h: Overview["harness"]) {
   if (!h.instructions.length)
     instructions.push({
       level: "bad",
-      title: "Nenhuma instrução para agentes",
-      detail:
+      title: tr("Nenhuma instrução para agentes"),
+      detail: tr(
         "Um AGENTS.md na raiz orienta o Claude Code e o Codex neste projeto",
+      ),
     });
   if (h.nested)
     instructions.push({
       level: "info",
       title: plural(
         h.nested,
-        "instrução em subpasta",
-        "instruções em subpastas",
+        tr("instrução em subpasta"),
+        tr("instruções em subpastas"),
       ),
-      detail: "Valem só dentro da própria pasta",
+      detail: tr("Valem só dentro da própria pasta"),
     });
   instructions.push({
     level: "info",
-    title: "Instruções globais do Mac",
+    title: tr("Instruções globais do Mac"),
     detail: h.global
       .map(
         (g) =>
-          `${g.path} (${g.tokens === null ? "não existe" : g.tokens ? `~${g.tokens} tokens` : "vazio"})`,
+          `${g.path} (${g.tokens === null ? tr("não existe") : g.tokens ? `~${g.tokens} tokens` : tr("vazio")})`,
       )
       .join(" · "),
   });
@@ -121,16 +123,16 @@ export function diagnose(h: Overview["harness"]) {
             level: "warn",
             title: plural(
               missing.length,
-              "documento citado não existe",
-              "documentos citados não existem",
+              tr("documento citado não existe"),
+              tr("documentos citados não existem"),
             ),
             detail: missing.map((d) => d.path).join(", "),
           }
         : {
             level: "ok",
-            title: "Documentos citados",
+            title: tr("Documentos citados"),
             detail: h.documents.map((d) => d.path).join(", "),
-            side: "todos existem",
+            side: tr("todos existem"),
           },
     );
 
@@ -138,48 +140,52 @@ export function diagnose(h: Overview["harness"]) {
     h.claude.permissions
       ? {
           level: "ok",
-          title: "Permissões do Claude Code",
+          title: tr("Permissões do Claude Code"),
           detail: h.claude.permissions,
         }
       : {
           level: "warn",
-          title: "Nenhuma permissão de projeto",
-          detail: "Cada ação do Claude Code pede aprovação na hora",
+          title: tr("Nenhuma permissão de projeto"),
+          detail: tr("Cada ação do Claude Code pede aprovação na hora"),
         },
   ];
   if (h.broad)
     permissions.push({
       level: "warn",
-      title: "Terminal liberado sem aprovação",
-      detail: "O Claude Code pode rodar qualquer comando sozinho",
+      title: tr("Terminal liberado sem aprovação"),
+      detail: tr("O Claude Code pode rodar qualquer comando sozinho"),
     });
   permissions.push(
     h.hooks
       ? {
           level: "info",
-          title: plural(h.hooks, "hook configurado", "hooks configurados"),
-          detail: "Scripts que rodam sozinhos nas ações do Claude Code",
+          title: plural(
+            h.hooks,
+            tr("hook configurado"),
+            tr("hooks configurados"),
+          ),
+          detail: tr("Scripts que rodam sozinhos nas ações do Claude Code"),
         }
       : {
           level: "ok",
-          title: "Nenhum hook",
-          detail: "Nenhum script roda sozinho nas ações do agente",
+          title: tr("Nenhum hook"),
+          detail: tr("Nenhum script roda sozinho nas ações do agente"),
         },
     h.claude.mcp
       ? {
           level: "ok",
           title: plural(
             h.claude.mcp,
-            "servidor MCP do projeto",
-            "servidores MCP do projeto",
+            tr("servidor MCP do projeto"),
+            tr("servidores MCP do projeto"),
           ),
           detail: ".mcp.json",
         }
       : {
           level: "info",
-          title: "Nenhum servidor MCP do projeto",
+          title: tr("Nenhum servidor MCP do projeto"),
           detail: h.codex.mcpGlobal
-            ? `Só os ${h.codex.mcp} globais do Codex valem aqui`
+            ? tr("Só os {0} globais do Codex valem aqui", h.codex.mcp)
             : undefined,
         },
   );
@@ -189,49 +195,49 @@ export function diagnose(h: Overview["harness"]) {
     verification.push({
       level: "ok",
       title: h.checks
-        .map((c) => kinds[c.kind])
+        .map((c) => tr(kinds[c.kind]))
         .join(", ")
-        .replace(/, ([^,]*)$/, " e $1")
+        .replace(/, ([^,]*)$/, tr(" e ") + "$1")
         .replace(/^./, (c) => c.toUpperCase()),
       detail: [...new Set(h.checks.flatMap((c) => c.tools))].join(", "),
     });
     if (!h.checks.some((c) => c.kind === "tests"))
       verification.push({
         level: "warn",
-        title: "Sem testes automáticos",
-        detail: "O agente só confere tipos e estilo",
+        title: tr("Sem testes automáticos"),
+        detail: tr("O agente só confere tipos e estilo"),
       });
     if (h.instructions.length)
       verification.push(
         h.verifyTold
           ? {
               level: "ok",
-              title: "As instruções mandam verificar",
+              title: tr("As instruções mandam verificar"),
               detail: h.instructions.map((i) => i.path).join(", "),
             }
           : {
               level: "warn",
-              title: "As instruções não mandam verificar",
-              detail: "Peça para rodar as verificações antes de entregar",
+              title: tr("As instruções não mandam verificar"),
+              detail: tr("Peça para rodar as verificações antes de entregar"),
             },
       );
   } else
     verification.push({
       level: "bad",
-      title: "Nenhuma verificação automática",
-      detail: "O agente não tem como conferir o próprio trabalho",
+      title: tr("Nenhuma verificação automática"),
+      detail: tr("O agente não tem como conferir o próprio trabalho"),
     });
   verification.push(
     h.ci.length
       ? {
           level: "ok",
           title: "CI: " + h.ci.join(", "),
-          detail: "Confere o código fora deste Mac",
+          detail: tr("Confere o código fora deste Mac"),
         }
       : {
           level: "bad",
-          title: "Sem CI",
-          detail: "Nada confere o código fora deste Mac",
+          title: tr("Sem CI"),
+          detail: tr("Nada confere o código fora deste Mac"),
         },
   );
   return { instructions, permissions, verification };
@@ -285,7 +291,7 @@ function useOverview(id: number) {
         );
         if (live) setRepos(found);
       })
-      .catch((reason) => live && fail(String(reason)));
+      .catch((reason) => live && fail(trm(String(reason))));
     return () => {
       live = false;
     };
@@ -298,19 +304,19 @@ function RepoState({ git }: { git: Git }) {
   const last = git.history.split("\n")[0]?.split(" · ");
   return (
     <>
-      Branch <strong>{git.branch}</strong>
+      {tr("Branch")} <strong>{git.branch}</strong>
       <small>
         {git.changes.length
           ? plural(
               git.changes.length,
-              "alteração não salva no Git",
-              "alterações não salvas no Git",
+              tr("alteração não salva no Git"),
+              tr("alterações não salvas no Git"),
             )
-          : "Tudo salvo no Git"}
+          : tr("Tudo salvo no Git")}
       </small>
       {last && last.length >= 3 && (
         <small>
-          Último commit: {last.slice(2).join(" · ")} · {last[1]}
+          {tr("Último commit: {0} · {1}", last.slice(2).join(" · "), last[1])}
         </small>
       )}
     </>
@@ -346,12 +352,12 @@ export function ProjectOverview({
   return (
     <div className="overview">
       <button className="link back" onClick={list}>
-        <ChevronLeft /> Todos os projetos
+        <ChevronLeft /> {tr("Todos os projetos")}
       </button>
       <h1>{project.name}</h1>
       <p className="path truncate">{project.path}</p>
-      {error && <p role="alert">{error}</p>}
-      {!data && !error && <p role="status">Lendo o projeto…</p>}
+      {error && <p role="alert">{trm(error)}</p>}
+      {!data && !error && <p role="status">{tr("Lendo o projeto…")}</p>}
       {data && h && diagnosis && (
         <>
           {data.description && <p className="lead">{data.description}</p>}
@@ -363,7 +369,7 @@ export function ProjectOverview({
             </div>
           )}
           <div className="facts">
-            <Card title="Linguagens e comandos">
+            <Card title={tr("Linguagens e comandos")}>
               {data.languages.length ? (
                 <>
                   <div className="bar" aria-hidden="true">
@@ -384,37 +390,39 @@ export function ProjectOverview({
                     ))}
                   </p>
                   {data.limited && (
-                    <small>Projeto grande: proporção por amostra.</small>
+                    <small>
+                      {tr("Projeto grande: proporção por amostra.")}
+                    </small>
                   )}
                 </>
               ) : (
-                <small>Nenhum código reconhecido.</small>
+                <small>{tr("Nenhum código reconhecido.")}</small>
               )}
               {!!data.commands.length && (
                 <ul className="commands">
                   {data.commands.map((c) => (
                     <li key={c.run}>
                       <code>{c.run}</code>
-                      {c.label && <small>{c.label}</small>}
+                      {c.label && <small>{trm(c.label)}</small>}
                     </li>
                   ))}
                 </ul>
               )}
             </Card>
-            <Card title="Versão e Git">
+            <Card title={tr("Versão e Git")}>
               <p>
                 {data.version ? (
-                  <strong>Versão {data.version}</strong>
+                  <strong>{tr("Versão {0}", data.version)}</strong>
                 ) : (
-                  "Sem versão declarada"
+                  tr("Sem versão declarada")
                 )}
               </p>
               {repos === undefined ? (
-                <small>Lendo o Git…</small>
+                <small>{tr("Lendo o Git…")}</small>
               ) : !repos.length ? (
                 <p className="warn">
-                  Sem repositório Git
-                  <small>Alterações não ficam versionadas.</small>
+                  {tr("Sem repositório Git")}
+                  <small>{tr("Alterações não ficam versionadas.")}</small>
                 </p>
               ) : (
                 repos.map((r) => (
@@ -424,8 +432,10 @@ export function ProjectOverview({
                       <RepoState git={r.info} />
                     ) : (
                       <>
-                        Git indisponível
-                        <small>Não foi possível ler o repositório.</small>
+                        {tr("Git indisponível")}
+                        <small>
+                          {tr("Não foi possível ler o repositório.")}
+                        </small>
                       </>
                     )}
                   </p>
@@ -434,24 +444,26 @@ export function ProjectOverview({
             </Card>
           </div>
 
-          <h2>Harness de IA</h2>
+          <h2>{tr("Harness de IA")}</h2>
           <p className="sub">
-            O que molda o comportamento do Claude Code e do Codex neste projeto.
+            {tr(
+              "O que molda o comportamento do Claude Code e do Codex neste projeto.",
+            )}
           </p>
           <p className="score">
-            <span className="ok">✓ {count("ok")} em ordem</span>
+            <span className="ok">{tr("✓ {0} em ordem", count("ok"))}</span>
             {!!count("warn") && (
-              <span className="warn">! {count("warn")} atenção</span>
+              <span className="warn">{tr("! {0} atenção", count("warn"))}</span>
             )}
             {!!count("bad") && (
-              <span className="bad">× {count("bad")} faltando</span>
+              <span className="bad">{tr("× {0} faltando", count("bad"))}</span>
             )}
           </p>
           <div className="grid">
-            <Card title="Instruções">
+            <Card title={tr("Instruções")}>
               <Items items={diagnosis.instructions} />
             </Card>
-            <Card title="O que cada agente enxerga">
+            <Card title={tr("O que cada agente enxerga")}>
               <table>
                 <thead>
                   <tr>
@@ -462,77 +474,79 @@ export function ProjectOverview({
                 </thead>
                 <tbody>
                   <tr>
-                    <td>Instruções</td>
+                    <td>{tr("Instruções")}</td>
                     {[h.claude, h.codex].map((a, i) => (
                       <td
                         key={i}
                         className={a.instructions.length ? "yes" : "no"}
                       >
-                        {a.instructions.join(", ") || "nenhuma"}
+                        {a.instructions.join(", ") || tr("nenhuma")}
                       </td>
                     ))}
                   </tr>
                   <tr>
-                    <td>Permissões</td>
+                    <td>{tr("Permissões")}</td>
                     <td className={h.claude.permissions ? "" : "no"}>
-                      {h.claude.permissions ?? "nenhuma"}
+                      {trm(h.claude.permissions) ?? tr("nenhuma")}
                     </td>
-                    <td>{h.codex.permissions ?? "padrão"}</td>
+                    <td>{trm(h.codex.permissions) ?? tr("padrão")}</td>
                   </tr>
                   <tr>
                     <td>MCP</td>
                     <td>{h.claude.mcp}</td>
                     <td>
                       {h.codex.mcp}
-                      {h.codex.mcpGlobal && " globais"}
+                      {h.codex.mcpGlobal && tr(" globais")}
                     </td>
                   </tr>
                   <tr>
-                    <td>Skills e comandos</td>
+                    <td>{tr("Skills e comandos")}</td>
                     <td>{h.claude.extras ?? "—"}</td>
                     <td>{h.codex.extras ?? "—"}</td>
                   </tr>
                 </tbody>
               </table>
             </Card>
-            <Card title="Permissões e automações">
+            <Card title={tr("Permissões e automações")}>
               <Items items={diagnosis.permissions} />
             </Card>
-            <Card title="Como o agente confere o trabalho">
+            <Card title={tr("Como o agente confere o trabalho")}>
               <Items items={diagnosis.verification} />
             </Card>
           </div>
         </>
       )}
 
-      <h2>Seu trabalho aqui</h2>
+      <h2>{tr("Seu trabalho aqui")}</h2>
       <div className="grid">
-        <Card title="Conversas recentes">
+        <Card title={tr("Conversas recentes")}>
           <div>
             {recent?.sessions.map((s) => (
               <Row
                 key={s.id}
                 icon={<MessagesSquare />}
-                title={s.title || "Conversa sem título"}
-                detail={states[s.status] ?? agentNames[s.agent] ?? ""}
+                title={s.title || tr("Conversa sem título")}
+                detail={
+                  (tr(states[s.status] ?? "") || agentNames[s.agent]) ?? ""
+                }
                 onClick={() => chat({ session: s.id, agent: s.agent })}
               />
             ))}
             <Row
               icon={<MessageSquarePlus />}
-              title="Nova conversa"
-              detail={"Em " + project.name}
+              title={tr("Nova conversa")}
+              detail={tr("Em {0}", project.name)}
               onClick={() => chat({ session: null, agent })}
             />
           </div>
         </Card>
-        <Card title="Tarefas em aberto">
+        <Card title={tr("Tarefas em aberto")}>
           <div>
             {recent?.tasks.map((t) => (
               <Row
                 key={t.id}
                 icon={<ListChecks />}
-                title={t.body.title || "Tarefa sem título"}
+                title={t.body.title || tr("Tarefa sem título")}
                 detail={when(t, localDay())}
                 onClick={tasks}
               />
@@ -540,8 +554,8 @@ export function ProjectOverview({
             {recent && !recent.tasks.length && (
               <Row
                 icon={<ListChecks />}
-                title="Nenhuma tarefa em aberto"
-                detail="Abrir Tarefas"
+                title={tr("Nenhuma tarefa em aberto")}
+                detail={tr("Abrir Tarefas")}
                 onClick={tasks}
               />
             )}

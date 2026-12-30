@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import { forwardRef } from "react";
 import { X } from "lucide-react";
 
@@ -18,7 +19,7 @@ export const CloseButton = forwardRef<
     className?: string;
   }
 >(function CloseButton(
-  { onClick, label = "Fechar", hint, disabled, className = "icon" },
+  { onClick, label = tr("Fechar"), hint, disabled, className = "icon" },
   ref,
 ) {
   return (

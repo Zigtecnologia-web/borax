@@ -1,3 +1,4 @@
+import { tr, trm, locale } from "../i18n";
 import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useState } from "react";
 import {
@@ -38,7 +39,7 @@ type Detail = {
   }[];
 };
 const day = (at: number) =>
-  new Date(at * 1000).toLocaleDateString("pt-BR", {
+  new Date(at * 1000).toLocaleDateString(locale(), {
     weekday: "long",
     day: "2-digit",
     month: "long",
@@ -76,18 +77,18 @@ function CommitDetail({
         show(d);
         if (d.files.length === 1) toggle(d.files[0].path);
       })
-      .catch((e) => live && fail(String(e)));
+      .catch((e) => live && fail(trm(String(e))));
     return () => {
       live = false;
     };
   }, [project, repo, id]);
-  if (!data) return <p role="status">{error || "Lendo o commit…"}</p>;
+  if (!data) return <p role="status">{error || tr("Lendo o commit…")}</p>;
   const [title, ...rest] = data.message.split("\n");
   return (
     <div className="gitDetail">
       <h3>{title}</h3>
       <small>
-        {data.author} · {new Date(data.at * 1000).toLocaleString("pt-BR")} ·{" "}
+        {data.author} · {new Date(data.at * 1000).toLocaleString(locale())} ·{" "}
         <code>{id.slice(0, 7)}</code>
       </small>
       {rest.join("\n").trim() && <pre>{rest.join("\n").trim()}</pre>}
@@ -95,28 +96,34 @@ function CommitDetail({
         <button
           className="action"
           onClick={() =>
-            ask({ kind: "commit", title: "Explicar commit", repo, target: id })
+            ask({
+              kind: "commit",
+              title: tr("Explicar commit"),
+              repo,
+              target: id,
+            })
           }
         >
           <Sparkles />
-          Explicar com o agente
+          {tr("Explicar com o agente")}
         </button>
       </div>
       {data.conversations.length > 0 && (
         <div className="gitTalks">
-          <h4>Conversas que mexeram nestes arquivos antes do commit</h4>
+          <h4>{tr("Conversas que mexeram nestes arquivos antes do commit")}</h4>
           {data.conversations.map((c) => (
             <button key={c.session} onClick={() => chat(c.session, c.agent)}>
               <MessagesSquare />
               <span className="truncate">{c.title}</span>
               <small>
-                {agentNames[c.agent]} · {plural(c.files, "arquivo", "arquivos")}
+                {agentNames[c.agent]} ·{" "}
+                {plural(c.files, tr("arquivo"), tr("arquivos"))}
               </small>
             </button>
           ))}
         </div>
       )}
-      <h4>{plural(data.files.length, "arquivo", "arquivos")}</h4>
+      <h4>{plural(data.files.length, tr("arquivo"), tr("arquivos"))}</h4>
       {data.files.slice(0, 300).map((f) => (
         <div className="gitFile" key={f.path}>
           <button
@@ -134,7 +141,7 @@ function CommitDetail({
         </div>
       ))}
       {data.files.length > 300 && (
-        <small>Mostrando os primeiros 300 arquivos.</small>
+        <small>{tr("Mostrando os primeiros 300 arquivos.")}</small>
       )}
     </div>
   );
@@ -184,7 +191,7 @@ export function HistoryView({
             finish(rows.length < 50);
             list((old) => (skip ? [...(old ?? []), ...rows] : rows));
           })
-          .catch((e) => live && fail(String(e))),
+          .catch((e) => live && fail(trm(String(e)))),
       query ? 300 : 0,
     );
     return () => {
@@ -200,8 +207,8 @@ export function HistoryView({
           <Search aria-hidden="true" />
           <input
             type="search"
-            aria-label="Buscar commits"
-            placeholder="Buscar commits"
+            aria-label={tr("Buscar commits")}
+            placeholder={tr("Buscar commits")}
             value={query}
             onChange={(e) => {
               find(e.target.value);
@@ -210,26 +217,26 @@ export function HistoryView({
           />
         </label>
         <select
-          aria-label="Buscar por"
+          aria-label={tr("Buscar por")}
           value={by}
           onChange={(e) => {
             change(e.target.value);
             more(0);
           }}
         >
-          <option value="message">Por mensagem</option>
-          <option value="author">Por autor</option>
-          <option value="file">Por arquivo</option>
+          <option value="message">{tr("Por mensagem")}</option>
+          <option value="author">{tr("Por autor")}</option>
+          <option value="file">{tr("Por arquivo")}</option>
         </select>
         <select
-          aria-label="Branch do histórico"
+          aria-label={tr("Branch do histórico")}
           value={branch}
           onChange={(e) => {
             pick(e.target.value);
             more(0);
           }}
         >
-          {!branch && <option value="">Posição atual</option>}
+          {!branch && <option value="">{tr("Posição atual")}</option>}
           {data.branches.map((b) => (
             <option key={b.name}>{b.name}</option>
           ))}
@@ -237,15 +244,15 @@ export function HistoryView({
       </div>
       {error && (
         <p role="alert" className="gitAlert">
-          {error}
+          {trm(error)}
         </p>
       )}
       {!commits ? (
-        !error && <p role="status">Lendo o histórico…</p>
+        !error && <p role="status">{tr("Lendo o histórico…")}</p>
       ) : !commits.length || !current ? (
         <div className="gitEmpty">
           <GitCommitHorizontal />
-          <h3>Nenhum commit encontrado</h3>
+          <h3>{tr("Nenhum commit encontrado")}</h3>
         </div>
       ) : (
         <div className="gitSplit">
@@ -281,7 +288,7 @@ export function HistoryView({
             ))}
             {!end && (
               <button className="action" onClick={() => more(commits.length)}>
-                Ver mais commits
+                {tr("Ver mais commits")}
               </button>
             )}
           </div>

@@ -1,3 +1,4 @@
+import { tr, trm, locale, useLanguage } from "./i18n";
 import { RefreshIcon } from "./RefreshIcon";
 import { CloseButton } from "./CloseButton";
 import { memo, useState } from "react";
@@ -20,7 +21,7 @@ type Sort = keyof typeof columns;
 const date = (s: string) =>
   !s || s.startsWith("0001") || !Number.isFinite(Date.parse(s))
     ? "—"
-    : new Date(s).toLocaleString("pt-BR");
+    : new Date(s).toLocaleString(locale());
 function memory(bytes?: number) {
   if (bytes === undefined) return "—";
   const unit =
@@ -44,7 +45,7 @@ function State({ c }: { c: Container }) {
     <span
       className={problem(c) ? "dmWarn" : c.state === "running" ? "dmLive" : ""}
     >
-      ● {states[c.state] ?? c.state}
+      ● {tr(states[c.state] ?? c.state)}
     </span>
   );
 }
@@ -61,8 +62,8 @@ function Details({
   if (!c)
     return (
       <div className="dmDetails">
-        <strong>Container</strong>
-        <p>Selecione um container para ver os detalhes.</p>
+        <strong>{tr("Container")}</strong>
+        <p>{tr("Selecione um container para ver os detalhes.")}</p>
       </div>
     );
   const image = c.image.split("@")[0],
@@ -74,14 +75,16 @@ function Details({
     "Criado em": date(c.created),
     "Iniciado em": date(c.started),
     "Encerrado em": date(c.finished),
-    [stopped(c) ? "Última execução" : "Tempo ativo"]: duration(c, time),
+    [stopped(c) ? tr("Última execução") : tr("Tempo ativo")]: duration(c, time),
     Reinicialização: c.policy,
     Contexto: context,
-    Projeto: c.project || "Sem projeto",
+    Projeto: c.project || tr("Sem projeto"),
     Serviço: [c.service, c.number].filter(Boolean).join(" · "),
     CPU: cpu(c),
     Memória: memory(c.usage?.bytes),
-    "Limite configurado": c.limit ? memory(c.limit) : "Sem limite explícito",
+    "Limite configurado": c.limit
+      ? memory(c.limit)
+      : tr("Sem limite explícito"),
     "Uso do limite":
       c.limit && c.usage?.percent != null ? c.usage.percent + "%" : "—",
     Processos: c.usage?.pids,
@@ -106,12 +109,12 @@ function Details({
       >
         <Copy size={14} />
         <span>{c.id.slice(0, 12)}</span>
-        <span>{copy}</span>
+        <span>{tr(copy)}</span>
       </button>
       <dl>
         {Object.entries(fields).map(([key, value]) => (
           <div key={key}>
-            <dt>{key}</dt>
+            <dt>{tr(key)}</dt>
             <dd>
               {value ?? "—"}
               {value === "" ? "—" : ""}
@@ -139,8 +142,9 @@ const Row = memo(function Row({
   selected: boolean;
   choose: (id: string) => void;
 }) {
+  useLanguage();
   const running = c.state === "running";
-  const label = running ? "Parar" : "Iniciar";
+  const label = running ? tr("Parar") : tr("Iniciar");
   return (
     <tr aria-selected={selected} onClick={() => choose(c.id)}>
       <td>
@@ -171,7 +175,9 @@ const Row = memo(function Row({
       </td>
       <td>{cpu(c)}</td>
       <td>{memory(c.usage?.bytes)}</td>
-      <td title={stopped(c) ? "Última execução" : "Tempo ativo"}>{elapsed}</td>
+      <td title={stopped(c) ? tr("Última execução") : tr("Tempo ativo")}>
+        {elapsed}
+      </td>
       <td title={c.image}>{c.image}</td>
       <td title={c.ports}>{c.ports || "—"}</td>
       <td>{date(c.created)}</td>
@@ -228,15 +234,15 @@ export function DockerMonitor({
   );
   const connection = error
     ? error.offline
-      ? "Desconectado"
-      : "Erro"
+      ? tr("Desconectado")
+      : tr("Erro")
     : data
-      ? "Conectado"
-      : "Conectando…";
+      ? tr("Conectado")
+      : tr("Conectando…");
   return (
     <div className="dm">
       <div className="dmBar">
-        <h1>Docker Monitor</h1>
+        <h1>{tr("Docker Monitor")}</h1>
         {error?.runtime && (
           <button
             className="dmAction"
@@ -250,7 +256,7 @@ export function DockerMonitor({
                 );
             }}
           >
-            <Play size={15} /> Iniciar {error.runtime}
+            <Play size={15} /> {tr("Iniciar {0}", error.runtime)}
           </button>
         )}
         <button
@@ -261,7 +267,11 @@ export function DockerMonitor({
           }}
         >
           <RefreshIcon size={15} spinning={busy} />
-          {busy ? "Atualizando…" : error ? "Tentar novamente" : "Atualizar"}
+          {busy
+            ? tr("Atualizando…")
+            : error
+              ? tr("Tentar novamente")
+              : tr("Atualizar")}
         </button>
       </div>
       <div className="dmBar">
@@ -271,30 +281,36 @@ export function DockerMonitor({
         <span>{error?.context || context}</span>
         {updated && (
           <span>
-            Última atualização · {updated.toLocaleTimeString("pt-BR")}
+            {tr(
+              "Última atualização · {0}",
+              updated.toLocaleTimeString(locale()),
+            )}
           </span>
         )}
       </div>
       {progress && <p role="status">{progress}</p>}
       {failure && (
         <div className="dmBar" role="alert">
-          {failure}
-          <CloseButton label="Fechar aviso" onClick={dismiss} />
+          {trm(failure)}
+          <CloseButton label={tr("Fechar aviso")} onClick={dismiss} />
         </div>
       )}
       {error && !progress && !failure && (
         <p role="alert">
-          {error.message} {data && "Dados anteriores · " + context}
+          {trm(error.message)} {data && tr("Dados anteriores · {0}", context)}
         </p>
       )}
       {data && (
         <>
           <div className="dmBar dmSummary">
             {[
-              ["Total", all.length],
-              ["Em execução", all.filter((c) => c.state === "running").length],
-              ["Parados", all.filter(stopped).length],
-              ["Falha / reinício", all.filter(problem).length],
+              [tr("Total"), all.length],
+              [
+                tr("Em execução"),
+                all.filter((c) => c.state === "running").length,
+              ],
+              [tr("Parados"), all.filter(stopped).length],
+              [tr("Falha / reinício"), all.filter(problem).length],
             ].map(([label, n]) => (
               <span key={label}>
                 <b>{n}</b> {label}
@@ -302,31 +318,33 @@ export function DockerMonitor({
             ))}
           </div>
           {all.some((c) => c.state === "running" && !c.usage) && (
-            <p role="status">Métricas indisponíveis para alguns containers.</p>
+            <p role="status">
+              {tr("Métricas indisponíveis para alguns containers.")}
+            </p>
           )}
           {all.length === 0 ? (
-            <p>Nenhum container neste contexto.</p>
+            <p>{tr("Nenhum container neste contexto.")}</p>
           ) : (
             <>
               <div className="dmBar">
                 <input
                   type="search"
-                  aria-label="Buscar por nome ou imagem"
-                  placeholder="Buscar por nome ou imagem"
+                  aria-label={tr("Buscar por nome ou imagem")}
+                  placeholder={tr("Buscar por nome ou imagem")}
                   value={query}
                   onChange={(e) => search(e.target.value)}
                 />
                 <select
-                  aria-label="Filtrar estado"
+                  aria-label={tr("Filtrar estado")}
                   value={filter}
                   onChange={(e) => setFilter(e.target.value)}
                 >
-                  <option value="">Todos os estados</option>
+                  <option value="">{tr("Todos os estados")}</option>
                   {[...new Set([...all.map((c) => c.state), filter])]
                     .filter(Boolean)
                     .map((s) => (
                       <option key={s} value={s}>
-                        {states[s] ?? s}
+                        {tr(states[s] ?? s)}
                       </option>
                     ))}
                 </select>
@@ -357,15 +375,15 @@ export function DockerMonitor({
                                 );
                               }}
                             >
-                              {columns[k]}
+                              {tr(columns[k])}
                               {sort === k ? (desc ? " ↓" : " ↑") : ""}
                             </button>
                           </th>
                         ))}
-                        <th>Tempo ativo / último</th>
-                        <th>Imagem</th>
-                        <th>Portas</th>
-                        <th>Criado em</th>
+                        <th>{tr("Tempo ativo / último")}</th>
+                        <th>{tr("Imagem")}</th>
+                        <th>{tr("Portas")}</th>
+                        <th>{tr("Criado em")}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -385,7 +403,7 @@ export function DockerMonitor({
                   </table>
                 </div>
               ) : (
-                <p>Nenhum resultado para estes filtros.</p>
+                <p>{tr("Nenhum resultado para estes filtros.")}</p>
               )}
             </>
           )}

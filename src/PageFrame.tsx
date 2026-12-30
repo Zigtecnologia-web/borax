@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import { CloseButton } from "./CloseButton";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -170,8 +171,8 @@ export function PageFrame({ id, title }: { id: number; title: string }) {
         </span>
         <button
           type="button"
-          title="Ampliar"
-          aria-label="Ampliar página"
+          title={tr("Ampliar")}
+          aria-label={tr("Ampliar página")}
           onClick={() => setFull(true)}
         >
           <Maximize2 />
@@ -190,7 +191,7 @@ export function PageFrame({ id, title }: { id: number; title: string }) {
               <span>{title}</span>
               <CloseButton
                 className=""
-                hint="Fechar (Esc)"
+                hint={tr("Fechar (Esc)")}
                 onClick={() => setFull(false)}
               />
             </div>
@@ -236,7 +237,7 @@ function Check({ id, done }: { id: number; done: () => void }) {
     <iframe
       ref={frame}
       className="pageCheck"
-      title="Verificação da página"
+      title={tr("Verificação da página")}
       aria-hidden="true"
       tabIndex={-1}
       src={pageUrl(id, mode, true)}

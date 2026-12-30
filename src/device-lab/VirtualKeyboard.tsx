@@ -1,3 +1,4 @@
+import { tr } from "../i18n";
 import { useEffect, useState } from "react";
 import { keyboardHeight, rotated, type Settings } from "./registry";
 
@@ -54,8 +55,8 @@ export function keyRows({ layer, shift }: Face, ios: boolean): Key[][] {
     layer === "letters"
       ? go("123", "numbers", "mode")
       : go("ABC", "letters", "mode"),
-    { label: ios ? "espaço" : " ", value: " ", wide: "space" },
-    { label: ios ? "retorno" : "↵", value: "Enter", wide: "mode" },
+    { label: ios ? tr("espaço") : " ", value: " ", wide: "space" },
+    { label: ios ? tr("retorno") : "↵", value: "Enter", wide: "mode" },
   ]);
   return rows;
 }

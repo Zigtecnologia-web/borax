@@ -1,0 +1,2 @@
+"NSMicrophoneUsageDescription" = "BÓRAX uses the microphone while you dictate a message for review.";
+"NSSpeechRecognitionUsageDescription" = "BÓRAX converts your speech to text on the Mac to fill in the message draft.";

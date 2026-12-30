@@ -126,12 +126,18 @@ const QUESTION_WORDS: usize = 25;
 impl AgentEvent<'_> {
     /// Decide o que falar, respeitando as preferências de leitura.
     pub fn utterance(&self, s: &VoiceSettings, at: Instant) -> Option<Utterance> {
+        // Os avisos falados seguem o idioma da leitura, não o da tela.
+        let en = s.language.starts_with("en");
         let (text, priority, key) = match *self {
             Self::ResponseCompleted { agent, turn, text } => {
                 match content::brief(text).filter(|_| s.read_summaries) {
                     Some(brief) => (brief, Priority::Normal, format!("{turn}:summary")),
                     None if s.read_execution_results => (
-                        format!("{agent} concluiu a tarefa."),
+                        if en {
+                            format!("{agent} finished the task.")
+                        } else {
+                            format!("{agent} concluiu a tarefa.")
+                        },
                         Priority::Normal,
                         format!("{turn}:done"),
                     ),
@@ -151,6 +157,8 @@ impl AgentEvent<'_> {
                     .and_then(|q| content::clean(q, QUESTION_WORDS + 1))
                     .filter(|q| q.split_whitespace().count() <= QUESTION_WORDS);
                 let text = match short {
+                    Some(q) if en => format!("{agent} asks: {q}"),
+                    None if en => format!("{agent} is waiting for your answer."),
                     Some(q) => format!("{agent} pergunta: {q}"),
                     None => format!("{agent} está aguardando sua resposta."),
                 };
@@ -161,7 +169,11 @@ impl AgentEvent<'_> {
                     return None;
                 }
                 (
-                    format!("{agent} precisa da sua aprovação."),
+                    if en {
+                        format!("{agent} needs your approval.")
+                    } else {
+                        format!("{agent} precisa da sua aprovação.")
+                    },
                     Priority::High,
                     format!("{turn}:approval:{key}"),
                 )
@@ -171,7 +183,13 @@ impl AgentEvent<'_> {
                     return None;
                 }
                 (
-                    format!("A execução de {agent} terminou com um erro. Verifique os detalhes no painel."),
+                    if en {
+                        format!(
+                            "The {agent} run ended with an error. Check the details in the panel."
+                        )
+                    } else {
+                        format!("A execução de {agent} terminou com um erro. Verifique os detalhes no painel.")
+                    },
                     Priority::High,
                     format!("{turn}:failed"),
                 )
@@ -410,10 +428,12 @@ impl Voice {
     }
     /// Teste explícito pedido pela pessoa nas configurações.
     pub fn test(&self) -> Result<Status, String> {
-        self.say_now(
-            "A leitura por voz do BÓRAX está funcionando.".into(),
-            "test",
-        )
+        let text = if self.lock().settings.language.starts_with("en") {
+            "BÓRAX voice reading is working."
+        } else {
+            "A leitura por voz do BÓRAX está funcionando."
+        };
+        self.say_now(text.into(), "test")
     }
     fn say_now(&self, text: String, key: &str) -> Result<Status, String> {
         let blocked = |core: &Core| matches!(core.state(), State::Disabled | State::Muted);

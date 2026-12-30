@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import { invoke } from "@tauri-apps/api/core";
 import { ChevronRight } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
@@ -32,11 +33,11 @@ export function localDay() {
 export function when(task: Task, today: string) {
   const day = task.body.planned || task.body.due;
   const g = group(task.body, today);
-  if (g === 1) return "Atrasada";
-  if (g === 2) return "Para hoje";
-  if (!day) return "Sem data";
+  if (g === 1) return tr("Atrasada");
+  if (g === 2) return tr("Para hoje");
+  if (!day) return tr("Sem data");
   const [y, m, d] = day.split("-");
-  return `Para ${d}/${m}` + (y === today.slice(0, 4) ? "" : `/${y}`);
+  return tr("Para {0}/{1}", d, m) + (y === today.slice(0, 4) ? "" : `/${y}`);
 }
 
 /** Conversas não arquivadas e tarefas em aberto do projeto, as mais urgentes primeiro. */

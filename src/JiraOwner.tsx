@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { UserRound } from "lucide-react";
@@ -66,15 +67,15 @@ export function JiraOwner({ jira }: { jira: Jira }) {
         const reports = role === "reporter";
         const name = jira[role]?.trim() || "";
         const avatar = reports ? jira.reporterAvatar : jira.avatar;
-        const title = reports ? "Reportado por" : "Atribuído a";
+        const title = reports ? tr("Reportado por") : tr("Atribuído a");
         const label =
           name ||
           (jira[role] === undefined ||
           (!jira.kind && !jira.reporter && !jira.assignee)
-            ? "Aguardando sincronização"
+            ? tr("Aguardando sincronização")
             : reports
-              ? "Não informado"
-              : "Sem responsável");
+              ? tr("Não informado")
+              : tr("Sem responsável"));
         return (
           <span
             className="jiraPerson"

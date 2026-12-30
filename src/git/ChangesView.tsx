@@ -1,3 +1,4 @@
+import { tr } from "../i18n";
 import { useEffect, useState } from "react";
 import { CheckCheck, Sparkles, TriangleAlert } from "lucide-react";
 import { FileDiff } from "./FileDiff";
@@ -46,10 +47,11 @@ export function ChangesView({
     return (
       <div className="gitEmpty">
         <CheckCheck />
-        <h3>Tudo salvo no Git</h3>
+        <h3>{tr("Tudo salvo no Git")}</h3>
         <p>
-          Quando você ou um agente mudar um arquivo, ele aparece aqui para
-          conferir e salvar.
+          {tr(
+            "Quando você ou um agente mudar um arquivo, ele aparece aqui para conferir e salvar.",
+          )}
         </p>
       </div>
     );
@@ -73,8 +75,11 @@ export function ChangesView({
               touch(Object.fromEntries(changes.map((c) => [c.path, !all])))
             }
           />
-          {chosen.length} de {plural(changes.length, "arquivo", "arquivos")} no
-          commit
+          {tr(
+            "{0} de {1} no commit",
+            chosen.length,
+            plural(changes.length, tr("arquivo"), tr("arquivos")),
+          )}
         </label>
         <div className="gitFiles">
           {changes.map((c) => {
@@ -84,7 +89,7 @@ export function ChangesView({
               <div key={c.path} data-active={open.path === c.path || undefined}>
                 <input
                   type="checkbox"
-                  aria-label={"Incluir " + c.path}
+                  aria-label={tr("Incluir {0}", c.path)}
                   checked={marked(c)}
                   disabled={conflict(c)}
                   onChange={() => touch({ ...touched, [c.path]: !marked(c) })}
@@ -92,12 +97,12 @@ export function ChangesView({
                 <button title={c.path} onClick={() => select(c.path)}>
                   <span className="truncate">
                     {name}
-                    <small>{c.path.slice(0, -name.length) || "raiz"}</small>
+                    <small>{c.path.slice(0, -name.length) || tr("raiz")}</small>
                   </span>
                   {risky(c.path) && (
                     <TriangleAlert
                       className="gitRisk"
-                      aria-label="Pode conter credenciais"
+                      aria-label={tr("Pode conter credenciais")}
                     />
                   )}
                   <i data-tone={kind.tone} title={kind.label}>
@@ -112,14 +117,20 @@ export function ChangesView({
         <div className="gitCommit">
           {conflicts > 0 && (
             <p role="alert" className="gitAlert">
-              {plural(conflicts, "arquivo em conflito", "arquivos em conflito")}
-              . Resolva pelo Terminal ou peça a um agente.
+              {tr(
+                "{0}. Resolva pelo Terminal ou peça a um agente.",
+                plural(
+                  conflicts,
+                  tr("arquivo em conflito"),
+                  tr("arquivos em conflito"),
+                ),
+              )}
             </p>
           )}
           <textarea
-            aria-label="Mensagem do commit"
+            aria-label={tr("Mensagem do commit")}
             rows={3}
-            placeholder="O que você fez?"
+            placeholder={tr("O que você fez?")}
             value={message}
             onChange={(e) => write(e.target.value)}
           />
@@ -130,7 +141,7 @@ export function ChangesView({
                 checked={prefix}
                 onChange={() => usePrefix(!prefix)}
               />
-              Começar com {taskKey}, para achar depois
+              {tr("Começar com {0}, para achar depois", taskKey)}
             </label>
           )}
           <div className="gitActions start">
@@ -140,7 +151,7 @@ export function ChangesView({
               onClick={() =>
                 ask({
                   kind: "message",
-                  title: "Sugerir mensagem",
+                  title: tr("Sugerir mensagem"),
                   repo,
                   paths: chosen,
                   use: write,
@@ -148,7 +159,7 @@ export function ChangesView({
               }
             >
               <Sparkles />
-              Sugerir mensagem
+              {tr("Sugerir mensagem")}
             </button>
             <button
               className="action"
@@ -156,14 +167,14 @@ export function ChangesView({
               onClick={() =>
                 ask({
                   kind: "review",
-                  title: "Revisar com o agente",
+                  title: tr("Revisar com o agente"),
                   repo,
                   paths: chosen,
                 })
               }
             >
               <Sparkles />
-              Revisar
+              {tr("Revisar")}
             </button>
           </div>
           <button
@@ -171,15 +182,19 @@ export function ChangesView({
             disabled={!chosen.length || !text || !branch}
             onClick={() => commit(chosen, final)}
           >
-            Fazer commit de {plural(chosen.length, "arquivo", "arquivos")}
+            {tr(
+              "Fazer commit de {0}",
+              plural(chosen.length, tr("arquivo"), tr("arquivos")),
+            )}
           </button>
           <small>
             {branch ? (
               <>
-                Vai para <code>{branch}</code>, neste computador.
+                {tr("Vai para")} <code>{branch}</code>
+                {tr(", neste computador.")}
               </>
             ) : (
-              "Troque para uma branch antes do commit."
+              tr("Troque para uma branch antes do commit.")
             )}
           </small>
         </div>

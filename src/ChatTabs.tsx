@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import { CloseButton } from "./CloseButton";
 import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
@@ -166,21 +167,26 @@ export function ChatTabs({
 
   return (
     <div className="chatTabs">
-      <div className="chatTabBar" role="tablist" aria-label="Conversas abertas">
+      <div
+        className="chatTabBar"
+        role="tablist"
+        aria-label={tr("Conversas abertas")}
+      >
         {state.tabs.map((tab, i) => {
           const id = tab.position?.session;
           const row = id ? sessions.find((s) => s.id === id) : undefined;
-          const label = row?.title ?? (id ? "Conversa" : "Nova conversa");
+          const label =
+            row?.title ?? (id ? tr("Conversa") : tr("Nova conversa"));
           const chosen = tab.key === state.active;
           const note =
             row?.status === "permission"
-              ? "Aguardando decisão"
+              ? tr("Aguardando decisão")
               : row?.status === "running"
-                ? "Processando"
+                ? tr("Processando")
                 : row?.status === "failed"
-                  ? "Com erro"
+                  ? tr("Com erro")
                   : id && unseen.has(id)
-                    ? "Resposta nova"
+                    ? tr("Resposta nova")
                     : "";
           return (
             <div key={tab.key} className={chosen ? "chosen" : ""}>
@@ -215,8 +221,8 @@ export function ChatTabs({
               </button>
               <CloseButton
                 className="tabClose"
-                label={"Fechar aba " + label}
-                hint="Fechar aba (a conversa continua em Conversas)"
+                label={tr("Fechar aba {0}", label)}
+                hint={tr("Fechar aba (a conversa continua em Conversas)")}
                 onClick={() => setState((old) => closeTab(old, tab.key))}
               />
             </div>
@@ -225,13 +231,14 @@ export function ChatTabs({
         <button
           className="icon"
           disabled={full}
-          aria-label="Nova aba de conversa"
+          aria-label={tr("Nova aba de conversa")}
           title={
             full
-              ? "Limite de " +
-                MAX_CHAT_TABS +
-                " abas. Feche uma para abrir outra."
-              : "Nova aba de conversa"
+              ? tr(
+                  "Limite de {0} abas. Feche uma para abrir outra.",
+                  MAX_CHAT_TABS,
+                )
+              : tr("Nova aba de conversa")
           }
           onClick={add}
         >

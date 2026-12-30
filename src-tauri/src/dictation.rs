@@ -124,7 +124,12 @@ fn record(
         SFSpeechRecognizerAuthorizationStatus as Auth,
     };
     use std::ptr::NonNull;
-    const LOCAL:&str="Ditado local indisponível. Ative o Ditado em Português (Brasil) nos Ajustes do Sistema → Teclado e tente novamente.";
+    let english = crate::i18n::english();
+    let missing = if english {
+        "Ditado local em inglês indisponível. Ative o Ditado em Inglês (EUA) nos Ajustes do Sistema → Teclado e tente novamente."
+    } else {
+        "Ditado local indisponível. Ative o Ditado em Português (Brasil) nos Ajustes do Sistema → Teclado e tente novamente."
+    };
     const AUDIO: &str = "Microfone indisponível. Confira a entrada em Ajustes do Sistema → Som.";
     let permission = |name: &str| match rx.recv_timeout(Duration::from_secs(90)) {
         Ok(Signal::Permission(true)) => Ok(()),
@@ -153,11 +158,15 @@ fn record(
             let _ = speech.send(Signal::Permission(status == Auth::Authorized));
         }));
         permission("Reconhecimento de Fala")?;
-        let locale = NSLocale::localeWithLocaleIdentifier(&NSString::from_str("pt-BR"));
+        let locale = NSLocale::localeWithLocaleIdentifier(&NSString::from_str(if english {
+            "en-US"
+        } else {
+            "pt-BR"
+        }));
         let recognizer = SFSpeechRecognizer::initWithLocale(SFSpeechRecognizer::alloc(), &locale)
-            .ok_or(LOCAL)?;
+            .ok_or(missing)?;
         if !recognizer.supportsOnDeviceRecognition() || !recognizer.isAvailable() {
-            return Err(LOCAL.into());
+            return Err(missing.into());
         }
         let audio = tx.clone();
         AVCaptureDevice::requestAccessForMediaType_completionHandler(

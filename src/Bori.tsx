@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import welcome from "./assets/branding/bori-welcome.webp";
 import ready from "./assets/branding/bori-ready.webp";
 import thinking from "./assets/branding/bori-thinking.webp";
@@ -16,7 +17,9 @@ export function Bori({ pose }: { pose: Pose }) {
       className="bori"
       data-pose={pose}
       src={poses[pose]}
-      alt={pose === "welcome" ? "Bori, mascote do BÓRAX, dando um joinha" : ""}
+      alt={
+        pose === "welcome" ? tr("Bori, mascote do BÓRAX, dando um joinha") : ""
+      }
       draggable={false}
     />
   );

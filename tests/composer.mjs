@@ -10,6 +10,7 @@ const server = await preview({
 try {
   for (const theme of ["light", "dark"]) {
     const page = await browser.newPage({
+      locale: "pt-BR",
       viewport: { width: 1250, height: 800 },
     });
     page.setDefaultTimeout(6000);
@@ -112,6 +113,16 @@ try {
                     recovery: "revoked",
                   },
                 ];
+              if (window.card)
+                return [
+                  {
+                    id: 91,
+                    prompt: "Envie o relatório",
+                    status: "permission",
+                    blocks: [],
+                    permission: window.card,
+                  },
+                ];
               return window.replied
                 ? [
                     {
@@ -197,6 +208,11 @@ try {
                       },
                     },
                   ];
+            case "decide_turn":
+              window.decided = [params.allow, params.remember];
+              window.card = null;
+              window.dispatchEvent(new Event("focus"));
+              return;
             case "reply_turn":
               window.replied = params.answers;
               window.dispatchEvent(new Event("focus"));
@@ -264,6 +280,68 @@ try {
       ["C"],
       ["Docker", "Redis"],
     ]);
+    await page.evaluate((long) => {
+      window.longMail = long;
+      window.card = {
+        key: "mail",
+        detail: "",
+        waiting: 1,
+        card: {
+          kind: "mail",
+          title: "Enviar este e-mail?",
+          connection: "Gmail",
+          confirm: "Enviar e-mail",
+          remember: true,
+          rows: [
+            {
+              label: "Para",
+              style: "people",
+              items: ["ana@example.com", "Bia <bia@example.com>"].concat(
+                window.longMail ? "a".repeat(150) : [],
+              ),
+            },
+            { label: "Assunto", style: "subject", items: ["Relatório"] },
+            {
+              label: "Mensagem",
+              style: "body",
+              items: [
+                "Olá, Ana.\n\nSegue o relatório da semana.\n".repeat(
+                  window.longMail ? 20 : 1,
+                ),
+              ],
+            },
+            { label: "Anexos", style: "files", items: ["relatorio.pdf"] },
+          ],
+          details: [{ label: "Prioridade", style: "text", items: ["Alta"] }],
+        },
+      };
+      window.dispatchEvent(new Event("focus"));
+    }, !process.env.CONSENT_SHOTS);
+    const consent = page.locator(".permission");
+    await consent.getByText("Mais 1 pedido aguardando").waitFor();
+    for (const width of [850, 1250]) {
+      await page.setViewportSize({ width, height: 800 });
+      assert.ok(
+        await consent.evaluate(
+          (el) =>
+            el.scrollWidth <= el.clientWidth &&
+            el.querySelector("dl").scrollWidth <=
+              el.querySelector("dl").clientWidth,
+        ),
+      );
+      await consent
+        .getByRole("button", { name: "Enviar e-mail" })
+        .click({ trial: true });
+      if (process.env.CONSENT_SHOTS)
+        await consent.evaluate((el) => el.scrollIntoView({ block: "start" }));
+      if (process.env.CONSENT_SHOTS)
+        await page.screenshot({
+          path: `${process.env.CONSENT_SHOTS}/consent-${theme}-${width}.png`,
+        });
+    }
+    await consent.getByText("Permitir nesta conversa").click();
+    await consent.waitFor({ state: "detached" });
+    assert.deepEqual(await page.evaluate(() => window.decided), [true, true]);
     const gallery = page.getByRole("group", { name: "Imagens da resposta" });
     const picture = gallery.getByRole("button", {
       name: "Visualizar imagem da resposta 1",
@@ -675,7 +753,9 @@ try {
       if (result === "failed") {
         await login.getByText(/O comando não foi concluído/).waitFor();
         assert.equal(await page.getByText("Reenviar mensagem").count(), 0);
-        await login.getByRole("button", { name: "Fechar", exact: true }).click();
+        await login
+          .getByRole("button", { name: "Fechar", exact: true })
+          .click();
       } else {
         await page.getByText("Reenviar mensagem", { exact: true }).waitFor();
         await page.getByText("Agora não", { exact: true }).click();

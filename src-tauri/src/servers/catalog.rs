@@ -377,7 +377,10 @@ pub async fn dev_link(
         return link(&store, project, path, true);
     }
     let Some(folder) = rfd::AsyncFileDialog::new()
-        .set_title("Vincular pasta de aplicações")
+        .set_title(crate::i18n::pick(
+            "Vincular pasta de aplicações",
+            "Link application folder",
+        ))
         .set_directory(base.parent().unwrap_or(&base))
         .pick_folder()
         .await

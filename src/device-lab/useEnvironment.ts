@@ -1,3 +1,4 @@
+import { tr, trm } from "../i18n";
 import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useRef, useState } from "react";
 
@@ -126,7 +127,7 @@ export function useServerManager(visible: boolean, project: number) {
         mark(false);
       }
     } catch (e) {
-      if (scan.current === n) fail(String(e));
+      if (scan.current === n) fail(trm(String(e)));
     } finally {
       if (scan.current === n) scanningNow(false);
     }
@@ -146,7 +147,7 @@ export function useServerManager(visible: boolean, project: number) {
       try {
         if (!document.hidden) await snapshot();
       } catch (e) {
-        if (alive) fail(String(e));
+        if (alive) fail(trm(String(e)));
       } finally {
         if (alive) timer = window.setTimeout(poll, 4000);
       }
@@ -179,7 +180,9 @@ export function useServerManager(visible: boolean, project: number) {
       )
     )
       throw new Error(
-        "Escolha o script e use uma porta entre 1024 e 65535 ou deixe em branco.",
+        tr(
+          "Escolha o script e use uma porta entre 1024 e 65535 ou deixe em branco.",
+        ),
       );
     const choices = entries
       .filter((e) => e.name)
@@ -208,7 +211,7 @@ export function useServerManager(visible: boolean, project: number) {
         await snapshot();
       }
     } catch (e) {
-      fail(String(e));
+      fail(trm(String(e)));
     } finally {
       work(false);
     }
@@ -237,7 +240,9 @@ export function useServerManager(visible: boolean, project: number) {
         if (!pid) {
           if (started.length)
             fail(
-              "Inicialização cancelada. Os serviços já iniciados continuam ativos.",
+              tr(
+                "Inicialização cancelada. Os serviços já iniciados continuam ativos.",
+              ),
             );
           return false;
         }
@@ -246,13 +251,7 @@ export function useServerManager(visible: boolean, project: number) {
           target = pid;
         const label = "label" in item ? item.label : name;
         wait(
-          "Aguardando " +
-            label +
-            " (" +
-            started.length +
-            "/" +
-            items.length +
-            ")…",
+          tr("Aguardando {0} ({1}/{2})…", label, started.length, items.length),
         );
         const deadline = Date.now() + 30000;
         while (sequence.current === token) {
@@ -264,8 +263,10 @@ export function useServerManager(visible: boolean, project: number) {
           if (exited)
             throw new Error(
               exited.conflict
-                ? "Porta em uso. Escolha outra porta ou tente iniciar novamente."
-                : "Um servidor foi encerrado. Consulte os logs.",
+                ? tr(
+                    "Porta em uso. Escolha outra porta ou tente iniciar novamente.",
+                  )
+                : tr("Um servidor foi encerrado. Consulte os logs."),
             );
           if (started.every((id) => owned(current, id, project))) {
             if (started.length === items.length && target)
@@ -274,9 +275,10 @@ export function useServerManager(visible: boolean, project: number) {
           }
           if (Date.now() >= deadline)
             throw new Error(
-              "Não foi possível identificar a porta de " +
-                label +
-                ". Consulte os logs.",
+              tr(
+                "Não foi possível identificar a porta de {0}. Consulte os logs.",
+                label,
+              ),
             );
           await new Promise((resolve) => window.setTimeout(resolve, 650));
         }
@@ -285,9 +287,9 @@ export function useServerManager(visible: boolean, project: number) {
     } catch (e) {
       if (sequence.current === token)
         fail(
-          String(e) +
+          trm(String(e)) +
             (started.length > 1
-              ? " Confira os serviços que continuam ativos."
+              ? tr(" Confira os serviços que continuam ativos.")
               : ""),
         );
       return false;

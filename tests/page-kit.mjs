@@ -115,7 +115,7 @@ async function loadPage(page, name, mode) {
 
 try {
   for (const mode of ["dark", "light"]) {
-    const page = await browser.newPage({ viewport: { width: 900, height: 900 } });
+    const page = await browser.newPage({ locale: "pt-BR", viewport: { width: 900, height: 900 } });
     page.setDefaultTimeout(20000);
     const problems = [];
     page.on("pageerror", (e) => problems.push(e.message));

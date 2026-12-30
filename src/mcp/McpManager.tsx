@@ -1,3 +1,4 @@
+import { tr, trm, locale } from "../i18n";
 import { RefreshIcon } from "../RefreshIcon";
 import {
   Access,
@@ -91,7 +92,7 @@ export type Server = {
   };
 };
 const date = (time: number | null) =>
-  time ? new Date(time * 1000).toLocaleString("pt-BR") : "—";
+  time ? new Date(time * 1000).toLocaleString(locale()) : "—";
 
 function Editor({
   project,
@@ -139,43 +140,46 @@ function Editor({
           result("");
           try {
             result(
-              await invoke<string>("mcp_probe", {
-                config,
-                project: project || null,
-              }),
+              trm(
+                await invoke<string>("mcp_probe", {
+                  config,
+                  project: project || null,
+                }),
+              ),
             );
           } catch (e) {
-            result(String(e));
+            result(trm(String(e)));
           } finally {
             test(false);
           }
         } else save(config);
       }}
     >
-      <h2>{server ? "Editar servidor" : "Adicionar servidor"}</h2>
+      <h2>{server ? tr("Editar servidor") : tr("Adicionar servidor")}</h2>
       <p>
-        O cadastro fica disponível em todos os projetos. Você escolhe onde
-        habilitá-lo.
+        {tr(
+          "O cadastro fica disponível em todos os projetos. Você escolhe onde habilitá-lo.",
+        )}
       </p>
       {server && (
         <p>
-          Alterar o destino, o comando, a pasta de execução ou o ambiente remove
-          as habilitações, configurações locais e permissões de todos os
-          projetos.
+          {tr(
+            "Alterar o destino, o comando, a pasta de execução ou o ambiente remove as habilitações, configurações locais e permissões de todos os projetos.",
+          )}
         </p>
       )}
       <label>
-        Transporte
+        {tr("Transporte")}
         <select
           value={http ? "http" : "stdio"}
           onChange={(e) => remote(e.target.value === "http")}
         >
           <option value="stdio">STDIO</option>
-          <option value="http">Streamable HTTP</option>
+          <option value="http">{tr("Streamable HTTP")}</option>
         </select>
       </label>
       <label>
-        Nome
+        {tr("Nome")}
         <input
           autoFocus
           name="name"
@@ -185,7 +189,7 @@ function Editor({
         />
       </label>
       <label>
-        Descrição
+        {tr("Descrição")}
         <input
           name="description"
           maxLength={500}
@@ -194,22 +198,22 @@ function Editor({
       </label>
       {http ? (
         <label>
-          URL HTTPS
+          {tr("URL HTTPS")}
           <input type="url" name="url" required defaultValue={c?.url} />
         </label>
       ) : (
         <>
           <label>
-            Executável
+            {tr("Executável")}
             <input
               name="executable"
               required
-              placeholder="Nome ou caminho absoluto"
+              placeholder={tr("Nome ou caminho absoluto")}
               defaultValue={c?.executable}
             />
           </label>
           <label>
-            Argumentos · um por linha
+            {tr("Argumentos · um por linha")}
             <textarea
               rows={4}
               name="args"
@@ -220,16 +224,16 @@ function Editor({
         </>
       )}
       <details>
-        <summary>Avançado</summary>
+        <summary>{tr("Avançado")}</summary>
         {!http && (
           <label>
-            <input type="checkbox" name="cwd" defaultChecked={c?.cwd} /> Usar
-            pasta do projeto associado em vez da pasta temporária
+            <input type="checkbox" name="cwd" defaultChecked={c?.cwd} />{" "}
+            {tr("Usar pasta do projeto associado em vez da pasta temporária")}
           </label>
         )}
         <Fields key={String(http)} http={http} data={c?.settings} />
         <label>
-          Tempo limite de execução em segundos
+          {tr("Tempo limite de execução em segundos")}
           <input
             name="execution"
             type="number"
@@ -240,7 +244,7 @@ function Editor({
           />
         </label>
         <label>
-          Tentativas de reconexão (0 desativa)
+          {tr("Tentativas de reconexão (0 desativa)")}
           <input
             name="retries"
             type="number"
@@ -252,10 +256,10 @@ function Editor({
         </label>
         <label>
           <input name="auto" type="checkbox" defaultChecked={c?.auto} />{" "}
-          Solicitar conexão ao abrir o aplicativo
+          {tr("Solicitar conexão ao abrir o aplicativo")}
         </label>
         <label>
-          Tempo limite por etapa (segundos)
+          {tr("Tempo limite por etapa (segundos)")}
           <input
             type="number"
             min={1}
@@ -267,18 +271,19 @@ function Editor({
         </label>
       </details>
       <p>
-        Os campos ficam salvos em texto local. Não informe tokens, senhas ou
-        chaves. Use apenas servidores confiáveis.
+        {tr(
+          "Os campos ficam salvos em texto local. Não informe tokens, senhas ou chaves. Use apenas servidores confiáveis.",
+        )}
       </p>
       <div className="mcpActions">
         <button className="primary" disabled={busy || testing}>
-          Salvar
+          {tr("Salvar")}
         </button>
         <button type="submit" value="probe" disabled={busy || testing}>
-          {testing ? "Testando…" : "Testar antes de salvar"}
+          {testing ? tr("Testando…") : tr("Testar antes de salvar")}
         </button>
         <button type="button" disabled={busy || testing} onClick={cancel}>
-          Cancelar
+          {tr("Cancelar")}
         </button>
       </div>
       {probe && <p role="status">{probe}</p>}
@@ -293,21 +298,24 @@ function RefreshResult({ live }: { live: Server["live"] }) {
     return (
       <p className="mcpFeedback" role="alert">
         <CircleAlert size={16} />
-        Falha ao atualizar capacidades. {live.error}
+        {tr("Falha ao atualizar capacidades.")} {live.error}
       </p>
     );
   if (result.state === "running")
     return (
       <p className="mcpFeedback" role="status">
-        Consultando as capacidades do servidor…
+        {tr("Consultando as capacidades do servidor…")}
       </p>
     );
-  const time = new Date(result.at * 1000).toLocaleTimeString("pt-BR");
+  const time = new Date(result.at * 1000).toLocaleTimeString(locale());
   return (
     <p role="status" className="mcpFeedback success">
       <CircleCheck size={16} />
-      Atualização concluída às {time}.{" "}
-      {result.changed ? "O catálogo mudou." : "Nenhuma alteração."}
+      {tr(
+        "Atualização concluída às {0}. {1}",
+        time,
+        result.changed ? tr("O catálogo mudou.") : tr("Nenhuma alteração."),
+      )}
     </p>
   );
 }
@@ -364,14 +372,14 @@ function Details({
             disabled={busy || (!!project && !link)}
             onClick={() => action("connect")}
           >
-            Conectar
+            {tr("Conectar")}
           </button>
         ) : (
           <button
             disabled={busy || live.status === "stopping"}
             onClick={() => action("disconnect")}
           >
-            Desconectar
+            {tr("Desconectar")}
           </button>
         )}
         <button
@@ -381,7 +389,7 @@ function Details({
             confirm(false);
           }}
         >
-          Avançado
+          {tr("Avançado")}
         </button>
       </div>
       {!!project && (
@@ -392,72 +400,83 @@ function Details({
           disabled={busy}
           aria-label={
             config.name +
-            " em " +
-            (projects.find((p) => p.id === project)?.name ??
-              "projeto selecionado")
+            tr(
+              " em {0}",
+              projects.find((p) => p.id === project)?.name ??
+                tr("projeto selecionado"),
+            )
           }
           aria-checked={!!link}
           onClick={() => toggleProject(!link)}
         >
           <span aria-hidden="true" />
-          Usar neste projeto
+          {tr("Usar neste projeto")}
         </button>
       )}
       {!!project && !!link && <Summary {...{ server, project, link }} />}
       {live.status === "connected" && live.project !== project && !!project && (
         <p>
-          {live.project
-            ? "Conectado em " +
-              (projects.find((p) => p.id === live.project)?.name ??
-                "outro projeto")
-            : "Conexão global"}
-          . Desconecte e conecte neste projeto para usar no chat.
+          {tr(
+            "{0}. Desconecte e conecte neste projeto para usar no chat.",
+            live.project
+              ? tr(
+                  "Conectado em {0}",
+                  projects.find((p) => p.id === live.project)?.name ??
+                    tr("outro projeto"),
+                )
+              : tr("Conexão global"),
+          )}
         </p>
       )}
       {live.status === "connected" &&
         !!link &&
         chatAccess(live, project, link)?.blocked && (
           <p>
-            Para liberar o acesso, abra Avançado e ajuste as permissões do
-            agente.
+            {tr(
+              "Para liberar o acesso, abra Avançado e ajuste as permissões do agente.",
+            )}
           </p>
         )}
       {live.error && live.refresh?.state !== "failed" && (
-        <p role="alert">{live.error}</p>
+        <p role="alert">{trm(live.error)}</p>
       )}
       {idle &&
         live.logs.some(
           ([, message]) => message === "Teste concluído com sucesso.",
         ) &&
         live.logs.at(-2)?.[1] === "Teste concluído com sucesso." && (
-          <p role="status">Teste concluído com sucesso. Conexão encerrada.</p>
+          <p role="status">
+            {tr("Teste concluído com sucesso. Conexão encerrada.")}
+          </p>
         )}
 
       {advanced && (
         <div className="mcpAdvanced">
           <div className="mcpActions">
-            <button onClick={explore}>Explorer</button>
+            <button onClick={explore}>{tr("Explorer")}</button>
             {idle && (
               <>
                 <button
                   disabled={busy || (!!project && !link)}
                   onClick={() => action("test")}
                 >
-                  Testar
+                  {tr("Testar")}
                 </button>
                 <button disabled={busy} onClick={edit}>
-                  Editar
+                  {tr("Editar")}
                 </button>
                 {remove ? (
                   <>
                     <button disabled={busy} onClick={() => action("remove")}>
-                      Remover de todos os projetos
+                      {tr("Remover de todos os projetos")}
                     </button>
-                    <button onClick={() => confirm(false)}>Cancelar</button>
+                    <button onClick={() => confirm(false)}>
+                      {tr("Cancelar")}
+                    </button>
                   </>
                 ) : (
                   <button disabled={busy} onClick={() => confirm(true)}>
-                    Remover
+                    {tr("Remover")}
                   </button>
                 )}
               </>
@@ -469,11 +488,11 @@ function Details({
                     disabled={busy || refreshing}
                     onClick={() => action("latest")}
                   >
-                    Atualizar versão e reiniciar
+                    {tr("Atualizar versão e reiniciar")}
                   </button>
                 )}
                 <button disabled={busy} onClick={() => action("restart")}>
-                  Reiniciar
+                  {tr("Reiniciar")}
                 </button>
                 <button
                   className="refreshCapabilities"
@@ -482,22 +501,29 @@ function Details({
                   onClick={() => action("refresh")}
                 >
                   <RefreshIcon size={15} spinning={refreshing} />
-                  {refreshing ? "Atualizando…" : "Atualizar capacidades"}
+                  {refreshing
+                    ? tr("Atualizando…")
+                    : tr("Atualizar capacidades")}
                 </button>
               </>
             )}
           </div>
           {live.status === "connected" && server.can_update && (
             <p>
-              Atualizar capacidades consulta o catálogo da versão em execução.
-              Atualizar versão e reiniciar usa @latest do npm nesta conexão.
+              {tr(
+                "Atualizar capacidades consulta o catálogo da versão em execução. Atualizar versão e reiniciar usa @latest do npm nesta conexão.",
+              )}
             </p>
           )}
           {live.previous_version && live.status === "connected" && (
             <p role="status">
               {data?.version === live.previous_version
-                ? `O servidor continua na versão ${data.version}.`
-                : `Versão anterior ${live.previous_version} · Versão atual ${data?.version ?? "não informada"}`}
+                ? tr("O servidor continua na versão {0}.", data.version)
+                : tr(
+                    "Versão anterior {0} · Versão atual {1}",
+                    live.previous_version,
+                    data?.version ?? tr("não informada"),
+                  )}
             </p>
           )}
           <RefreshResult live={live} />
@@ -510,10 +536,10 @@ function Details({
                 onClick={() => select(key)}
               >
                 {key === "overview"
-                  ? "Visão geral"
+                  ? tr("Visão geral")
                   : key === "logs"
-                    ? "Logs"
-                    : kinds[key]}
+                    ? tr("Logs")
+                    : tr(kinds[key])}
               </button>
             ))}
           </div>
@@ -527,20 +553,28 @@ function Details({
                     .join(" ")}
               </code>
               <p>
-                {config.url ? "Streamable HTTP" : "STDIO"} · Limite de{" "}
-                {config.timeout} s por etapa
+                {tr(
+                  "{0} · Limite de {1} s por etapa",
+                  config.url ? tr("Streamable HTTP") : "STDIO",
+                  config.timeout,
+                )}
               </p>
-              <p>Última conexão nesta execução · {date(live.last)}</p>
+              <p>
+                {tr("Última conexão nesta execução · {0}", date(live.last))}
+              </p>
               {data && (
                 <p>
-                  Protocolo {data.protocol} · Versão do servidor{" "}
-                  {data.version ?? "não informada"}
+                  {tr(
+                    "Protocolo {0} · Versão do servidor {1}",
+                    data.protocol,
+                    data.version ?? tr("não informada"),
+                  )}
                 </p>
               )}
               <p>
                 {data?.announced?.join(" · ")}{" "}
                 {data?.discovered &&
-                  " · Descoberta em " + date(data.discovered)}
+                  tr(" · Descoberta em {0}", date(data.discovered))}
               </p>
             </>
           ) : tab === "logs" ? (
@@ -551,14 +585,14 @@ function Details({
                 .reverse()
                 .map(([time, msg], i) => (
                   <p key={i}>
-                    {date(time)} · {msg}
+                    {date(time)} · {trm(msg)}
                   </p>
                 ))
             ) : (
-              <p>Sem eventos nesta execução.</p>
+              <p>{tr("Sem eventos nesta execução.")}</p>
             )
           ) : !data ? (
-            <p>Conecte para consultar o catálogo.</p>
+            <p>{tr("Conecte para consultar o catálogo.")}</p>
           ) : data[tab]?.length ? (
             data[tab].map((item, i) => (
               <Inspector
@@ -574,7 +608,7 @@ function Details({
               />
             ))
           ) : (
-            <p>Nenhuma entrada disponível.</p>
+            <p>{tr("Nenhuma entrada disponível.")}</p>
           )}
         </div>
       )}
@@ -616,7 +650,7 @@ export function McpManager({
     };
     const subscription = listen("mcp-change", update);
     subscription.then(update).catch(() => {
-      if (!disposed) fail("Falha ao acompanhar conexões.");
+      if (!disposed) fail(tr("Falha ao acompanhar conexões."));
     });
     return () => {
       disposed = true;
@@ -633,7 +667,7 @@ export function McpManager({
         }
       })
       .catch((e) => {
-        if (!disposed) fail(String(e));
+        if (!disposed) fail(trm(String(e)));
       });
     return () => {
       disposed = true;
@@ -668,7 +702,7 @@ export function McpManager({
       await invoke("mcp_link", { id, project, enabled });
       reload((n) => n + 1);
     } catch (e) {
-      fail(String(e));
+      fail(trm(String(e)));
     } finally {
       active.current = false;
       setBusy(false);
@@ -689,7 +723,7 @@ export function McpManager({
       const connect = op === "test" || op === "connect";
       if (connect && project && !link)
         throw Error(
-          "Habilite o servidor no projeto ou selecione Descoberta global.",
+          tr("Habilite o servidor no projeto ou selecione Descoberta global."),
         );
       if (op === "refresh" && server) {
         setRows((old) =>
@@ -727,8 +761,8 @@ export function McpManager({
               : row,
           ),
         );
-        fail("Falha ao atualizar capacidades. " + String(e));
-      } else fail(String(e));
+        fail(tr("Falha ao atualizar capacidades. {0}", trm(String(e))));
+      } else fail(trm(String(e)));
     } finally {
       active.current = false;
       setBusy(false);
@@ -738,19 +772,22 @@ export function McpManager({
     <div className="mcp">
       <div className="mcpActions">
         <div className="mcpTitle">
-          <h1>Conexões</h1>
+          <h1>{tr("Conexões")}</h1>
           <small>
-            O que Claude e Codex podem acessar
-            {project
-              ? " em " +
-                (projects.find((p) => p.id === project)?.name ??
-                  "neste projeto")
-              : ""}
-            . Servidores MCP do BÓRAX e conexões próprias dos agentes.
+            {tr(
+              "O que Claude e Codex podem acessar{0}. Servidores MCP do BÓRAX e conexões próprias dos agentes.",
+              project
+                ? tr(
+                    " em {0}",
+                    projects.find((p) => p.id === project)?.name ??
+                      tr("neste projeto"),
+                  )
+                : "",
+            )}
           </small>
         </div>
         {!editing && explore && (
-          <button onClick={() => toggle(false)}>Servidores</button>
+          <button onClick={() => toggle(false)}>{tr("Servidores")}</button>
         )}
         {!editing && (
           <button
@@ -762,21 +799,21 @@ export function McpManager({
             }}
           >
             <Plus size={15} />
-            Adicionar servidor
+            {tr("Adicionar servidor")}
           </button>
         )}
       </div>
-      <NodeNotice purpose="servidores MCP instalados com npx" />
+      <NodeNotice purpose={tr("servidores MCP instalados com npx")} />
       {error && (
         <div role="alert">
-          {error}{" "}
+          {trm(error)}{" "}
           <button
             onClick={() => {
               fail("");
               reload((n) => n + 1);
             }}
           >
-            Recarregar
+            {tr("Recarregar")}
           </button>
         </div>
       )}
@@ -792,7 +829,7 @@ export function McpManager({
           save={(config) => void run("save", config)}
         />
       ) : !rows ? (
-        !error && <p>Carregando servidores…</p>
+        !error && <p>{tr("Carregando servidores…")}</p>
       ) : (
         <>
           {explore ? (
@@ -807,9 +844,9 @@ export function McpManager({
           ) : (
             <>
               <div className="mcpActions">
-                <strong>Serviços</strong>
+                <strong>{tr("Serviços")}</strong>
                 <select
-                  aria-label="Projeto para conexão"
+                  aria-label={tr("Projeto para conexão")}
                   value={project}
                   disabled={busy}
                   onChange={(e) => {
@@ -817,7 +854,7 @@ export function McpManager({
                     start(undefined);
                   }}
                 >
-                  <option value={0}>Descoberta global</option>
+                  <option value={0}>{tr("Descoberta global")}</option>
                   {projects.map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.name}
@@ -891,7 +928,9 @@ export function useMcpStartup(ready: boolean) {
         const options = saved.filter((l) => l.enabled);
         if (saved.length && !options.length) continue;
         if (options.length > 1) {
-          warn("MCP · selecione o projeto em Desenvolvimento → MCP Plugins.");
+          warn(
+            tr("MCP · selecione o projeto em Desenvolvimento → MCP Plugins."),
+          );
           continue;
         }
         try {
@@ -900,7 +939,9 @@ export function useMcpStartup(ready: boolean) {
             project: options[0]?.project ?? null,
           });
         } catch {
-          warn("MCP · verifique a conexão em Desenvolvimento → MCP Plugins.");
+          warn(
+            tr("MCP · verifique a conexão em Desenvolvimento → MCP Plugins."),
+          );
         }
       }
     }

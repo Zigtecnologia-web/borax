@@ -1,3 +1,4 @@
+import { tr, trm } from "./i18n";
 import { Review, useChatMcp, useMcpPrompt } from "./mcp/ChatMcp";
 import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useId, useState, type KeyboardEvent } from "react";
@@ -139,11 +140,11 @@ export function useCommands(
     remote &&
     !dismissed &&
     (!current
-      ? "Buscando comandos…"
+      ? tr("Buscando comandos…")
       : current.failed
-        ? "Sugestões indisponíveis. Digite o comando completo."
+        ? tr("Sugestões indisponíveis. Digite o comando completo.")
         : !names.length && token === "$"
-          ? "Nenhuma skill disponível."
+          ? tr("Nenhuma skill disponível.")
           : "");
   const menu = review ? (
     <Review
@@ -168,7 +169,7 @@ export function useCommands(
   ) : names.length > 0 || notice ? (
     <div className="commandMenu">
       {names.length > 0 && (
-        <div id={id} role="listbox" aria-label="Comandos e skills">
+        <div id={id} role="listbox" aria-label={tr("Comandos e skills")}>
           {names.map((name, i) => (
             <button
               type="button"
@@ -185,18 +186,18 @@ export function useCommands(
                 {mcp.choices.has(name)
                   ? "MCP"
                   : name === "/clear"
-                    ? "Nova conversa · mantém o histórico"
+                    ? tr("Nova conversa · mantém o histórico")
                     : name === "/compact"
-                      ? "Compactar contexto"
+                      ? tr("Compactar contexto")
                       : name.startsWith("$")
-                        ? "Skill"
+                        ? tr("Skill")
                         : "Claude Code"}
               </small>
             </button>
           ))}
         </div>
       )}
-      {notice && <small role="status">{notice}</small>}
+      {notice && <small role="status">{trm(notice)}</small>}
     </div>
   ) : null;
   return {
@@ -207,18 +208,21 @@ export function useCommands(
       (mcp.available.length ? (
         <details className="mcpAvailable">
           <summary>
-            MCP · {mcp.available.length} autorizadas · / prompts · @ recursos
+            {tr(
+              "MCP · {0} autorizadas · / prompts · @ recursos",
+              mcp.available.length,
+            )}
           </summary>
           {mcp.available
             .filter((x) => x.kind === "tools")
             .map((t) => (
               <div key={t.id + t.key}>
-                {t.server} · {t.name} · ferramenta autorizada
+                {tr("{0} · {1} · ferramenta autorizada", t.server, t.name)}
               </div>
             ))}
         </details>
       ) : mcp.error && token ? (
-        <small>Catálogo MCP indisponível.</small>
+        <small>{tr("Catálogo MCP indisponível.")}</small>
       ) : null),
     handle,
     refresh: () => save(undefined),

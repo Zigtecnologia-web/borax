@@ -1,3 +1,4 @@
+import { tr, trm } from "./i18n";
 import {
   Check,
   Download,
@@ -53,31 +54,31 @@ type Site = { id: string; url: string };
 type Row = Record<string, unknown>;
 function obj(v: unknown): Row {
   if (!v || typeof v !== "object" || Array.isArray(v))
-    throw Error("Resposta inesperada do Jira.");
+    throw Error(tr("Resposta inesperada do Jira."));
   return v as Row;
 }
-function str(v: unknown, field = "campo obrigatório") {
+function str(v: unknown, field = tr("campo obrigatório")) {
   if (typeof v !== "string" || !v.trim())
-    throw Error(`O Jira não retornou ${field}.`);
+    throw Error(tr("O Jira não retornou {0}.", field));
   return v;
 }
 function array(v: unknown) {
-  if (!Array.isArray(v)) throw Error("Lista ausente na resposta do Jira.");
+  if (!Array.isArray(v)) throw Error(tr("Lista ausente na resposta do Jira."));
   return v.map(obj);
 }
 export function decode(v: unknown) {
   const r = obj(v);
-  if (r.isError) throw Error("Operação recusada pelo Jira.");
+  if (r.isError) throw Error(tr("Operação recusada pelo Jira."));
   let payload: unknown = r.structuredContent;
   if (payload == null) {
     const text = str(
       array(r.content).find((p) => p.type === "text")?.text,
-      "o conteúdo da resposta MCP",
+      tr("o conteúdo da resposta MCP"),
     );
     try {
       payload = JSON.parse(text) as unknown;
     } catch {
-      throw Error("O conector não devolveu JSON estruturado.");
+      throw Error(tr("O conector não devolveu JSON estruturado."));
     }
   }
   // O MCP Atlassian v2 envolve a resposta em data, inclusive nos blocos de texto.
@@ -89,7 +90,7 @@ export function decode(v: unknown) {
   ) {
     const envelope = obj(payload);
     if (envelope.error || envelope.data == null)
-      throw Error("O Jira não retornou dados para esta operação.");
+      throw Error(tr("O Jira não retornou dados para esta operação."));
     return envelope.data;
   }
   return payload;
@@ -98,14 +99,14 @@ export function jiraAccount(value: unknown) {
   const u = obj(value);
   const id = str(
     u.account_id ?? u.accountId,
-    "o identificador da conta (accountId)",
+    tr("o identificador da conta (accountId)"),
   );
   return { id, name: String(u.name ?? u.displayName ?? id) };
 }
 export function jiraSites(value: unknown) {
   const resources = Array.isArray(value) ? value : obj(value).resources;
   if (!Array.isArray(resources))
-    throw Error("O Jira não retornou a lista de sites (resources).");
+    throw Error(tr("O Jira não retornou a lista de sites (resources)."));
   const sites = new Map<string, Site>();
   for (const r of array(resources)) {
     const id = r.cloudId ?? r.id;
@@ -193,9 +194,9 @@ export function fromIssue(
   old?: Body,
 ): Body {
   const f = obj(r.fields),
-    key = str(r.key, "a chave da demanda");
+    key = str(r.key, tr("a chave da demanda"));
   if (!/^[A-Z][A-Z0-9_]*-\d+$/i.test(key))
-    throw Error("Chave de demanda inválida.");
+    throw Error(tr("Chave de demanda inválida."));
   const completed = jiraDone(obj(f.status));
   const subtask =
     !!f.issuetype &&
@@ -205,7 +206,7 @@ export function fromIssue(
         fieldName(f.issuetype),
       ));
   return {
-    title: str(f.summary, "o título"),
+    title: str(f.summary, tr("o título")),
     notes: description(f.description),
     due: f.duedate ? str(f.duedate) : "",
     done: completed,
@@ -219,7 +220,7 @@ export function fromIssue(
       issue:
         typeof r.id === "number" && Number.isSafeInteger(r.id) && r.id > 0
           ? String(r.id)
-          : str(r.id, "o identificador da demanda"),
+          : str(r.id, tr("o identificador da demanda")),
       url: site.url + "/browse/" + key,
       completed,
       subtask,
@@ -231,8 +232,8 @@ export function fromIssue(
       children: Array.isArray(f.subtasks)
         ? f.subtasks.map((v) => fieldName(v, "key")).filter(Boolean)
         : [],
-      status: str(obj(f.status).name, "o nome do status"),
-      updated: str(f.updated, "a data de atualização"),
+      status: str(obj(f.status).name, tr("o nome do status")),
+      updated: str(f.updated, tr("a data de atualização")),
       synced: new Date().toISOString(),
     },
   };
@@ -243,19 +244,19 @@ export function projectPage(payload: unknown, offset: number) {
   const data = obj(payload);
   const values = array(data.values ?? data.projects);
   if (data.startAt != null && data.startAt !== offset)
-    throw Error("O Jira retornou uma página fora de ordem.");
+    throw Error(tr("O Jira retornou uma página fora de ordem."));
   const items = values.map((row) => {
-    const key = str(row.key, "a sigla do projeto");
+    const key = str(row.key, tr("a sigla do projeto"));
     if (!validKey.test(key))
-      throw Error("O Jira retornou uma sigla de projeto inválida.");
-    return { key, name: str(row.name, "o nome do projeto") };
+      throw Error(tr("O Jira retornou uma sigla de projeto inválida."));
+    return { key, name: str(row.name, tr("o nome do projeto")) };
   });
   const end = offset + values.length;
   const more =
     data.isLast === false ||
     (data.isLast == null && typeof data.total === "number" && end < data.total);
   if (more && !items.length)
-    throw Error("A página de projetos está incompleta. Tente novamente.");
+    throw Error(tr("A página de projetos está incompleta. Tente novamente."));
   return { items, next: more ? end : null };
 }
 export function filterProjects(items: JiraProject[], query: string) {
@@ -335,24 +336,26 @@ function decodeRead(key: string, value: unknown) {
 function issueList(payload: unknown) {
   const page = obj(payload);
   if (page.error || page.errors)
-    throw Error("O Jira recusou a busca de tarefas.");
+    throw Error(tr("O Jira recusou a busca de tarefas."));
   const connection =
     Array.isArray(page.issues) || !page.issues ? undefined : obj(page.issues);
   const rows = connection ? connection.nodes : page.issues;
   if (!Array.isArray(rows)) {
     throw Error(
-      "A busca do Jira não retornou uma lista de tarefas reconhecida. A lista anterior foi preservada.",
+      tr(
+        "A busca do Jira não retornou uma lista de tarefas reconhecida. A lista anterior foi preservada.",
+      ),
     );
   }
   const metadata = connection?.pageInfo ?? page.pageInfo;
   const info = metadata == null ? undefined : obj(metadata);
   if (info && typeof info.hasNextPage !== "boolean")
-    throw Error("O Jira retornou uma paginação inválida.");
+    throw Error(tr("O Jira retornou uma paginação inválida."));
   const last = info ? !info.hasNextPage : page.isLast;
   const cursor = info?.endCursor ?? page.nextPageToken;
   const token = last === true || typeof cursor !== "string" ? "" : cursor;
   if (last === false && !token.trim())
-    throw Error("O Jira não enviou a próxima página. Tente novamente.");
+    throw Error(tr("O Jira não enviou a próxima página. Tente novamente."));
   return {
     rows: array(rows).map((row) => {
       if (!connection || row.fields) return row;
@@ -392,7 +395,7 @@ export function issuePage(
       skipped.push(
         typeof row.key === "string" && /^[A-Z][A-Z0-9_]*-\d+$/i.test(row.key)
           ? row.key
-          : "item sem chave",
+          : tr("item sem chave"),
       );
     }
   }
@@ -450,13 +453,16 @@ export async function jiraAvailable(project: number, live: () => boolean) {
   return Promise.any(
     agents.map(async (agent) => {
       if (await check(agent, true)) return true;
-      throw Error("Jira indisponível");
+      throw Error(tr("Jira indisponível"));
     }),
   ).catch(() => false);
 }
 
 // Mantém o resultado no app mesmo quando a Central está fechada.
-export function useJiraAvailability(project: number | undefined, active: boolean) {
+export function useJiraAvailability(
+  project: number | undefined,
+  active: boolean,
+) {
   const [available, setAvailable] = useState<number>();
   const [revision, bump] = useState(0);
   const checked = useRef(false);
@@ -699,24 +705,24 @@ export function syncJira(
   if (pending && !config) return pending;
   const job = async () => {
     if (pending) {
-      progress("Aguardando a sincronização anterior…");
+      progress(tr("Aguardando a sincronização anterior…"));
       await pending.catch(() => {});
     }
-    progress("Conferindo sua conta…");
+    progress(tr("Conferindo sua conta…"));
     const previous = await invoke<JiraBinding | null>("jira_binding", {
       project,
     });
     const binding = config ?? previous;
     if (!binding) return { binding: null, count: 0, skipped: [] };
     const { code, cloud, account, server, url } = binding;
-    if (!validKey.test(code)) throw Error("Projeto Jira inválido.");
+    if (!validKey.test(code)) throw Error(tr("Projeto Jira inválido."));
     const queryTool = async (key: string, args: Row = {}) => {
-      if (!active()) throw Error("Consulta cancelada.");
+      if (!active()) throw Error(tr("Consulta cancelada."));
       return jiraRead(binding, project, key, args, background);
     };
     async function verify() {
       if (jiraAccount(await queryTool(identity)).id !== account)
-        throw Error("A conta Jira mudou. Confira o vínculo do projeto.");
+        throw Error(tr("A conta Jira mudou. Confira o vínculo do projeto."));
     }
     await verify();
     const catalog = (await jiraTools(project, binding, background)).filter(
@@ -735,14 +741,16 @@ export function syncJira(
       do {
         if (seen.has(token) || seen.size >= 200)
           throw Error(
-            "O Jira não concluiu a paginação. A lista anterior foi preservada.",
+            tr(
+              "O Jira não concluiu a paginação. A lista anterior foi preservada.",
+            ),
           );
         seen.add(token);
         const stage = related
-          ? "Buscando tarefas relacionadas"
-          : "Buscando suas tarefas";
+          ? tr("Buscando tarefas relacionadas")
+          : tr("Buscando suas tarefas");
         progress(
-          stage + (items.size ? " · " + items.size + " encontradas" : "…"),
+          stage + (items.size ? tr(" · {0} encontradas", items.size) : "…"),
         );
         let payload: unknown;
         for (;;) {
@@ -761,12 +769,12 @@ export function syncJira(
             if (
               pageSize === 1 ||
               !/Resposta Jira muito grande|Resposta excede o limite/.test(
-                String(error),
+                trm(String(error)),
               )
             )
               throw error;
             pageSize = Math.max(1, Math.floor(pageSize / 2));
-            progress("Buscando em lotes menores…");
+            progress(tr("Buscando em lotes menores…"));
           }
         }
         const page = issuePage(payload, { id: cloud, url }, server, account);
@@ -785,7 +793,9 @@ export function syncJira(
     );
     if (!items.size && skipped.size)
       throw Error(
-        "O Jira devolveu tarefas sem os campos necessários. Confira as permissões de leitura da conexão.",
+        tr(
+          "O Jira devolveu tarefas sem os campos necessários. Confira as permissões de leitura da conexão.",
+        ),
       );
     const assigned = new Set([...items.values()].map((b) => b.jira!.key));
     // Reconcile previously imported issues, including those just closed or reassigned.
@@ -825,7 +835,7 @@ export function syncJira(
       }
       const keys = [...pendingKeys];
       if (!keys.length) break;
-      if (keys.length > 5000) throw Error("Limite de demandas excedido.");
+      if (keys.length > 5000) throw Error(tr("Limite de demandas excedido."));
       pendingKeys.clear();
       for (let i = 0; i < keys.length; i += 50) {
         const batch = keys.slice(i, i + 50);
@@ -857,16 +867,16 @@ export function syncJira(
       }
     }
     if (catalog.some((t) => t.key === "getPeopleInfo")) {
-      progress("Carregando fotos da equipe…");
+      progress(tr("Carregando fotos da equipe…"));
       await photos.fill((identifier) =>
         queryTool("getPeopleInfo", { cloudId: cloud, identifier }),
       );
     }
-    progress("Confirmando a conta do Jira…");
+    progress(tr("Confirmando a conta do Jira…"));
     await verify();
-    if (!active()) throw Error("Consulta cancelada.");
+    if (!active()) throw Error(tr("Consulta cancelada."));
     const updated = { ...binding, synced: new Date().toISOString() };
-    progress("Salvando tarefas no BÓRAX…");
+    progress(tr("Salvando tarefas no BÓRAX…"));
     const refused = await invoke<string[] | null>("jira_apply", {
       project,
       previous: previous ?? null,
@@ -941,7 +951,7 @@ export function JiraPanel({
         if (!live) return;
         catalog((old) => [...old, ...found]);
       } catch (e) {
-        if (live) report((old) => [...new Set([...old, String(e)])]);
+        if (live) report((old) => [...new Set([...old, trm(String(e))])]);
       }
     }
     void Promise.all(
@@ -977,7 +987,10 @@ export function JiraPanel({
   const site = sites.find((s) => s.id === cloud);
   const has = (key: string) =>
     tools.some((t) => t.agent === agent && t.id === server && t.key === key);
-  async function run(fn: () => Promise<void>, message = "Consultando o Jira…") {
+  async function run(
+    fn: () => Promise<void>,
+    message = tr("Consultando o Jira…"),
+  ) {
     if (busy) return;
     lock(true);
     setStage(message);
@@ -986,8 +999,8 @@ export function JiraPanel({
       await fn();
     } catch (e) {
       tell(
-        (e instanceof Error ? e.message : String(e)) ||
-          "A consulta falhou. Tente novamente.",
+        (e instanceof Error ? e.message : trm(String(e))) ||
+          tr("A consulta falhou. Tente novamente."),
       );
     } finally {
       lock(false);
@@ -995,7 +1008,9 @@ export function JiraPanel({
   }
   async function call(key: string, args: Row = {}) {
     if (!alive.current || !has(key))
-      throw Error("Ferramenta indisponível. Confira a conexão MCP do projeto.");
+      throw Error(
+        tr("Ferramenta indisponível. Confira a conexão MCP do projeto."),
+      );
     const writeAction = key === comment || key === move || key === create;
     const res = await invoke<unknown>(
       writeAction ? "mcp_execute" : "jira_read",
@@ -1004,14 +1019,14 @@ export function JiraPanel({
         op: { project, id: server, agent, kind: "tools", key, args },
       },
     );
-    if (!alive.current) throw Error("Consulta cancelada.");
+    if (!alive.current) throw Error(tr("Consulta cancelada."));
     return decode(res);
   }
   async function who() {
     const u = jiraAccount(await call(identity));
     const { id } = u;
     if ((account && account !== id) || (j && j.account !== id))
-      throw Error("Conta diferente da vinculada. Confira a conexão.");
+      throw Error(tr("Conta diferente da vinculada. Confira a conexão."));
     return u;
   }
   const properties = (k: string) =>
@@ -1045,7 +1060,7 @@ export function JiraPanel({
   ) {
     if (j || !projectTool) return;
     if (checkAccount) await who();
-    setStage("Carregando projetos…");
+    setStage(tr("Carregando projetos…"));
     const inputs = { startAt, maxResults: 50 };
     const result = await call(
       projectTool,
@@ -1057,7 +1072,7 @@ export function JiraPanel({
     const merged = new Map((startAt ? projects : []).map((p) => [p.key, p]));
     for (const item of page.items) merged.set(item.key, item);
     if (startAt && merged.size === projects.length)
-      throw Error("O Jira repetiu a página de projetos.");
+      throw Error(tr("O Jira repetiu a página de projetos."));
     setProjects(
       [...merged.values()].sort((a, b) =>
         a.name.localeCompare(b.name, "pt-BR"),
@@ -1067,15 +1082,15 @@ export function JiraPanel({
     setLoaded(true);
   }
   async function connect() {
-    setStage("Conferindo sua conta…");
+    setStage(tr("Conferindo sua conta…"));
     const u = await who();
-    setStage("Procurando sites Jira…");
+    setStage(tr("Procurando sites Jira…"));
     const all = jiraSites(await call(sitesTool)).filter(
       (s) =>
         s.url.startsWith("https://") &&
         (!j || (s.id === j.cloud && s.url === new URL(j.url).origin)),
     );
-    if (!all.length) throw Error("Nenhum site compatível com esta conta.");
+    if (!all.length) throw Error(tr("Nenhum site compatível com esta conta."));
     identify(u.id);
     label(u.name);
     list(all);
@@ -1087,9 +1102,10 @@ export function JiraPanel({
   }
   async function linkProject() {
     if (!site || !validKey.test(code))
-      throw Error("Escolha um projeto do Jira.");
+      throw Error(tr("Escolha um projeto do Jira."));
     const item = projects.find((p) => p.key === code);
-    if (projectTool && !item) throw Error("Selecione um projeto disponível.");
+    if (projectTool && !item)
+      throw Error(tr("Selecione um projeto disponível."));
     const { binding, count, skipped } = await syncJira(
       project,
       {
@@ -1111,7 +1127,7 @@ export function JiraPanel({
     if (alive.current && binding) onLinked(binding, count, skipped);
   }
   async function refresh() {
-    if (!j || !site) throw Error("Selecione a instância vinculada.");
+    if (!j || !site) throw Error(tr("Selecione a instância vinculada."));
     await who();
     const v = obj(
       await call(read, {
@@ -1122,7 +1138,7 @@ export function JiraPanel({
       }),
     );
     if (v.id !== j.issue || v.key !== j.key)
-      throw Error("A demanda mudou. Importe novamente.");
+      throw Error(tr("A demanda mudou. Importe novamente."));
     const body = fromIssue(v, site, server, account, task?.body);
     if (has("getPeopleInfo")) {
       const photos = new JiraPhotos();
@@ -1140,7 +1156,7 @@ export function JiraPanel({
     const b = await refresh();
     await save(b, task);
     allow(true);
-    tell("Demanda atualizada. Confira os dados antes de publicar.");
+    tell(tr("Demanda atualizada. Confira os dados antes de publicar."));
     if (has(move)) {
       const key = [transitions, "listJiraIssueTransitions", "executeRead"].find(
         has,
@@ -1160,22 +1176,25 @@ export function JiraPanel({
           );
           offer(choices.filter((o) => o.id != null));
           if (!choices.length)
-            tell("Nenhuma transição disponível neste status.");
+            tell(tr("Nenhuma transição disponível neste status."));
         } catch {
           tell(
-            "Não foi possível consultar as transições disponíveis. Confira as permissões MCP.",
+            tr(
+              "Não foi possível consultar as transições disponíveis. Confira as permissões MCP.",
+            ),
           );
         }
-      } else tell("O conector não disponibilizou a consulta de transições.");
+      } else
+        tell(tr("O conector não disponibilizou a consulta de transições."));
     }
   }
   async function publish(kind: string, argsOverride?: Row) {
     if (!j || !ready || !site)
-      throw Error("Atualize a demanda antes de publicar.");
+      throw Error(tr("Atualize a demanda antes de publicar."));
     allow(false);
     const remote = await refresh();
     if (remote.jira?.updated !== j.updated || remote.jira.status !== j.status)
-      throw Error("A demanda mudou no Jira. Atualize e revise novamente.");
+      throw Error(tr("A demanda mudou no Jira. Atualize e revise novamente."));
     const props = properties(kind);
     const args = argsOverride ?? {
       cloudId: cloud,
@@ -1200,7 +1219,9 @@ export function JiraPanel({
         throw Error();
     } catch {
       throw Error(
-        "Sem confirmação. Confira o histórico no Jira antes de tentar novamente.",
+        tr(
+          "Sem confirmação. Confira o histórico no Jira antes de tentar novamente.",
+        ),
       );
     }
     if (kind === create) {
@@ -1210,34 +1231,42 @@ export function JiraPanel({
         fieldName(result, "issueKey");
       if (!key)
         throw Error(
-          "Sem chave de confirmação. Confira as subtarefas no Jira antes de repetir.",
+          tr(
+            "Sem chave de confirmação. Confira as subtarefas no Jira antes de repetir.",
+          ),
         );
-      tell("Subtarefa " + key + " criada. Atualizando a lista…");
+      tell(tr("Subtarefa {0} criada. Atualizando a lista…", key));
       await onRemote();
-      tell("Subtarefa " + key + " criada em " + j.key + ".");
+      tell(tr("Subtarefa {0} criada em {1}.", key, j.key));
     } else if (kind === move) {
       const updated = await refresh();
       await save(updated, task);
       tell(
         updated.jira?.status !== j.status
-          ? "Status confirmado pelo Jira · " + updated.jira?.status
-          : "A mudança ainda não foi confirmada pelo Jira. Confira antes de repetir.",
+          ? tr("Status confirmado pelo Jira · {0}", updated.jira?.status)
+          : tr(
+              "A mudança ainda não foi confirmada pelo Jira. Confira antes de repetir.",
+            ),
       );
     } else {
       if (!(result.id || result.success === true || result.comment))
-        throw Error("Confira o comentário no Jira antes de repetir.");
-      tell("Jira confirmou a operação. Atualize para consultar o resultado.");
+        throw Error(tr("Confira o comentário no Jira antes de repetir."));
+      tell(
+        tr("Jira confirmou a operação. Atualize para consultar o resultado."),
+      );
       write("");
     }
   }
   async function submitChild(args: Row) {
-    if (busy) throw Error("Há uma operação em andamento.");
+    if (busy) throw Error(tr("Há uma operação em andamento."));
     lock(true);
     tell("");
     try {
       await publish(create, args);
     } catch (e) {
-      tell(String(e) + " Atualize a demanda para revisar o rascunho.");
+      tell(
+        tr("{0} Atualize a demanda para revisar o rascunho.", trm(String(e))),
+      );
       throw e;
     } finally {
       lock(false);
@@ -1272,7 +1301,8 @@ export function JiraPanel({
     const current = projects.find((p) => p.key === code);
     const canImport =
       !!site && validKey.test(code) && (!projectTool || !!current);
-    const origin = (t: Tool) => (t.id > 0 ? "BÓRAX · " + t.server : t.server);
+    const origin = (t: Tool) =>
+      t.id > 0 ? tr("BÓRAX · {0}", t.server) : t.server;
     function chooseConnection(t: Tool, permission?: Agent) {
       manual.current = true;
       started.current = false;
@@ -1292,14 +1322,14 @@ export function JiraPanel({
       <div className="jiraImport">
         <header>
           <Logo names={["Jira"]} size={24} />
-          <h2>Importar do Jira</h2>
+          <h2>{tr("Importar do Jira")}</h2>
         </header>
         <fieldset disabled={busy}>
           {!selected || choosing ? (
             <>
               {options.length > 0 && (
                 <div className="jiraConnections">
-                  <strong>Escolha a conexão</strong>
+                  <strong>{tr("Escolha a conexão")}</strong>
                   {options.map((t) => (
                     <button
                       key={t.id}
@@ -1312,7 +1342,7 @@ export function JiraPanel({
                   ))}
                   {profiles.length > 1 && (
                     <label>
-                      Permissões do BÓRAX
+                      {tr("Permissões do BÓRAX")}
                       <select
                         value={localProfile}
                         onChange={(e) =>
@@ -1330,19 +1360,20 @@ export function JiraPanel({
               {checking ? (
                 <p className="jiraWorking" role="status">
                   <LoaderCircle />
-                  Procurando conexões com o Jira…
+                  {tr("Procurando conexões com o Jira…")}
                 </p>
               ) : (
                 !options.length && (
                   <div className="jiraMissing">
-                    <strong>Nenhum Jira disponível</strong>
+                    <strong>{tr("Nenhum Jira disponível")}</strong>
                     <p>
-                      Confira a conexão no BÓRAX, Claude Code ou Codex e permita
-                      consultar sua conta, sites e tarefas.
+                      {tr(
+                        "Confira a conexão no BÓRAX, Claude Code ou Codex e permita consultar sua conta, sites e tarefas.",
+                      )}
                     </p>
                     {!!failures.length && (
                       <details>
-                        <summary>Ver detalhes</summary>
+                        <summary>{tr("Ver detalhes")}</summary>
                         {failures.map((f) => (
                           <p key={f}>{f}</p>
                         ))}
@@ -1355,7 +1386,7 @@ export function JiraPanel({
                         retry((n) => n + 1);
                       }}
                     >
-                      Buscar novamente
+                      {tr("Buscar novamente")}
                     </button>
                   </div>
                 )
@@ -1377,12 +1408,14 @@ export function JiraPanel({
                   </small>
                 </div>
                 {canChange && (
-                  <button onClick={() => setChoosing(true)}>Trocar</button>
+                  <button onClick={() => setChoosing(true)}>
+                    {tr("Trocar")}
+                  </button>
                 )}
               </div>
               {sites.length > 1 && (
                 <label>
-                  Site Jira
+                  {tr("Site Jira")}
                   <select
                     value={cloud}
                     onChange={(e) => {
@@ -1393,7 +1426,7 @@ export function JiraPanel({
                     }}
                   >
                     <option value="" disabled>
-                      Escolha um site
+                      {tr("Escolha um site")}
                     </option>
                     {sites.map((s) => (
                       <option key={s.id} value={s.id}>
@@ -1408,12 +1441,12 @@ export function JiraPanel({
                   loaded && (
                     <div className="jiraProjects">
                       <label>
-                        Escolha o projeto
+                        {tr("Escolha o projeto")}
                         <span className="jiraSearch">
                           <Search aria-hidden="true" />
                           <input
                             type="search"
-                            placeholder="Buscar por nome ou sigla"
+                            placeholder={tr("Buscar por nome ou sigla")}
                             value={query}
                             onChange={(e) => {
                               filter(e.target.value);
@@ -1422,7 +1455,7 @@ export function JiraPanel({
                           />
                         </span>
                       </label>
-                      <div role="group" aria-label="Projetos disponíveis">
+                      <div role="group" aria-label={tr("Projetos disponíveis")}>
                         {visible.map((p) => (
                           <button
                             type="button"
@@ -1442,8 +1475,8 @@ export function JiraPanel({
                         {!visible.length && (
                           <p>
                             {projects.length
-                              ? "Nenhum projeto encontrado."
-                              : "Nenhum projeto disponível neste site."}
+                              ? tr("Nenhum projeto encontrado.")
+                              : tr("Nenhum projeto disponível neste site.")}
                           </p>
                         )}
                       </div>
@@ -1454,17 +1487,17 @@ export function JiraPanel({
                             void run(() => loadProjects(cloud, offset))
                           }
                         >
-                          Carregar mais projetos
+                          {tr("Carregar mais projetos")}
                         </button>
                       )}
                     </div>
                   )
                 ) : (
                   <label>
-                    Sigla do projeto Jira
+                    {tr("Sigla do projeto Jira")}
                     <input
                       value={code}
-                      placeholder="Ex. APP"
+                      placeholder={tr("Ex. APP")}
                       onChange={(e) =>
                         selectProject(e.target.value.trim().toUpperCase())
                       }
@@ -1481,7 +1514,7 @@ export function JiraPanel({
                 <CircleAlert aria-hidden="true" />
                 <div>
                   <strong>{stage.replace(/…$/, "")}</strong>
-                  {notice}
+                  {trm(notice)}
                 </div>
               </div>
             )}
@@ -1493,17 +1526,21 @@ export function JiraPanel({
             ) : site && (!projectTool || loaded) ? (
               <>
                 <p>
-                  Tarefas abertas que você criou ou que foram atribuídas a você.
+                  {tr(
+                    "Tarefas abertas que você criou ou que foram atribuídas a você.",
+                  )}
                 </p>
                 <button
                   className="taskPrimary"
                   disabled={!canImport}
-                  onClick={() => void run(linkProject, "Iniciando importação…")}
+                  onClick={() =>
+                    void run(linkProject, tr("Iniciando importação…"))
+                  }
                 >
                   <Download aria-hidden="true" />
                   {notice && canImport
-                    ? "Tentar importar novamente"
-                    : "Importar tarefas"}
+                    ? tr("Tentar importar novamente")
+                    : tr("Importar tarefas")}
                   {canImport && " · " + code}
                 </button>
               </>
@@ -1515,7 +1552,7 @@ export function JiraPanel({
                     void run(site ? () => loadProjects(cloud) : connect)
                   }
                 >
-                  Tentar novamente
+                  {tr("Tentar novamente")}
                 </button>
               )
             )}
@@ -1526,10 +1563,10 @@ export function JiraPanel({
   }
   return (
     <>
-      <h2>{j.key} · Jira</h2>
+      <h2>{tr("{0} · Jira", j.key)}</h2>
       <fieldset disabled={busy}>
         <label>
-          Permissões MCP
+          {tr("Permissões MCP")}
           <select
             disabled={server < 0 && !!selected}
             value={agent}
@@ -1545,20 +1582,24 @@ export function JiraPanel({
           </select>
         </label>
         {checking && (
-          <p role="status">Procurando Jira no BÓRAX, Claude Code e Codex…</p>
+          <p role="status">
+            {tr("Procurando Jira no BÓRAX, Claude Code e Codex…")}
+          </p>
         )}
         {!servers.length ? (
           !checking && (
             <p>
-              Nenhum Jira disponível neste perfil. Confira a conexão e as
-              permissões em Conexões.
-              {failures.length > 0 && " " + failures.join(" ")}
+              {tr(
+                "Nenhum Jira disponível neste perfil. Confira a conexão e as permissões em Conexões.",
+              )}
+              {failures.length > 0 &&
+                " " + failures.map((text) => trm(text)).join(" ")}
             </p>
           )
         ) : (
           <>
             <label>
-              Servidor
+              {tr("Servidor")}
               <select
                 value={server}
                 onChange={(e) => {
@@ -1567,10 +1608,10 @@ export function JiraPanel({
                   select(Number(e.target.value));
                 }}
               >
-                <option value={0}>Selecione</option>
+                <option value={0}>{tr("Selecione")}</option>
                 {servers.map((t) => (
                   <option key={t.id} value={t.id}>
-                    {t.id > 0 ? "BÓRAX · " : ""}
+                    {t.id > 0 ? tr("BÓRAX · ") : ""}
                     {t.server}
                   </option>
                 ))}
@@ -1582,13 +1623,13 @@ export function JiraPanel({
                 disabled={!selected}
                 onClick={() => void run(connect)}
               >
-                Consultar conta e sites
+                {tr("Consultar conta e sites")}
               </button>
             ) : (
               <>
                 <p>{name === account ? account : name + " · " + account}</p>
                 <select
-                  aria-label="Instância"
+                  aria-label={tr("Instância")}
                   value={cloud}
                   disabled={!!j}
                   onChange={(e) => {
@@ -1608,7 +1649,7 @@ export function JiraPanel({
                   {task?.body.title} · {j.status}
                 </p>
                 <button className="taskWide" onClick={() => void run(inspect)}>
-                  Atualizar demanda
+                  {tr("Atualizar demanda")}
                 </button>
                 {!j.subtask && !j.parent && has(create) && (
                   <div hidden={!ready}>
@@ -1625,7 +1666,7 @@ export function JiraPanel({
                 {ready && has(comment) && (
                   <>
                     <label>
-                      Comentário para {j.key}
+                      {tr("Comentário para {0}", j.key)}
                       <textarea
                         value={draft}
                         maxLength={2000}
@@ -1637,19 +1678,19 @@ export function JiraPanel({
                       disabled={!draft.trim()}
                       onClick={() => void run(() => publish(comment))}
                     >
-                      Revisar publicação do comentário
+                      {tr("Revisar publicação do comentário")}
                     </button>
                   </>
                 )}
                 {ready && options.length > 0 && (
                   <>
                     <label>
-                      Transição
+                      {tr("Transição")}
                       <select
                         value={target}
                         onChange={(e) => to(e.target.value)}
                       >
-                        <option value="">Selecione</option>
+                        <option value="">{tr("Selecione")}</option>
                         {options.map((o) => (
                           <option key={String(o.id)} value={String(o.id)}>
                             {fieldName(o.to) || String(o.name)}
@@ -1662,7 +1703,7 @@ export function JiraPanel({
                       className="taskWide"
                       onClick={() => void run(() => publish(move))}
                     >
-                      Revisar mudança de status
+                      {tr("Revisar mudança de status")}
                     </button>
                   </>
                 )}
@@ -1671,7 +1712,7 @@ export function JiraPanel({
           </>
         )}
       </fieldset>
-      <p role="status">{busy ? "Aguardando MCP…" : notice}</p>
+      <p role="status">{busy ? tr("Aguardando MCP…") : notice}</p>
     </>
   );
 }

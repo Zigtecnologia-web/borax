@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useState } from "react";
 
@@ -16,7 +17,10 @@ export function NodeNotice({ purpose }: { purpose: string }) {
   if (!missing) return null;
   return (
     <p className="agentNotice" role="status">
-      Node.js não encontrado neste Mac. Ele é necessário para {purpose}.{" "}
+      {tr(
+        "Node.js não encontrado neste Mac. Ele é necessário para {0}.",
+        purpose,
+      )}{" "}
       <button
         className="link"
         onClick={() =>
@@ -25,7 +29,7 @@ export function NodeNotice({ purpose }: { purpose: string }) {
           )
         }
       >
-        Baixar Node.js
+        {tr("Baixar Node.js")}
       </button>
     </p>
   );

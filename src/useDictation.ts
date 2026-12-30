@@ -1,3 +1,4 @@
+import { tr, trm } from "./i18n";
 import { Channel, invoke } from "@tauri-apps/api/core";
 import { useLayoutEffect, useRef, useState, type RefObject } from "react";
 
@@ -62,7 +63,7 @@ export function useDictation(
       caret.current = next.caret;
       write(next.value);
     } catch (e) {
-      if (current.current === id) fail(String(e));
+      if (current.current === id) fail(trm(String(e)));
     } finally {
       if (current.current === id) {
         current.current = null;
@@ -81,7 +82,7 @@ export function useDictation(
     try {
       await invoke("stop_dictation", { id, cancel });
     } catch {
-      fail("Falha ao parar o ditado. A captura é limitada a um minuto.");
+      fail(tr("Falha ao parar o ditado. A captura é limitada a um minuto."));
     }
   }
   return { phase, preview, error, start, stop, dismiss: () => fail("") };

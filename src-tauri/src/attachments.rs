@@ -293,7 +293,10 @@ pub async fn save_chat_image(window: tauri::Window, image: Image) -> Result<bool
         .unwrap_or_default()
         .as_millis();
     let Some(file) = rfd::AsyncFileDialog::new()
-        .set_title("Salvar imagem da conversa")
+        .set_title(crate::i18n::pick(
+            "Salvar imagem da conversa",
+            "Save conversation image",
+        ))
         .set_file_name(format!("borax-{stamp}.{extension}"))
         .add_filter(extension.to_uppercase(), &[extension])
         .save_file()
@@ -348,7 +351,7 @@ pub async fn save_diagram(
         .unwrap_or_default()
         .as_millis();
     let Some(file) = rfd::AsyncFileDialog::new()
-        .set_title("Salvar diagrama")
+        .set_title(crate::i18n::pick("Salvar diagrama", "Save diagram"))
         .set_file_name(format!("diagrama-{stamp}.{extension}"))
         .add_filter(extension.to_uppercase(), &[extension])
         .save_file()
@@ -368,7 +371,10 @@ pub async fn choose_attachments(
 ) -> Result<Selection, String> {
     let base = store.project_path(project)?;
     let Some(chosen) = rfd::AsyncFileDialog::new()
-        .set_title("Anexar arquivos à mensagem")
+        .set_title(crate::i18n::pick(
+            "Anexar arquivos à mensagem",
+            "Attach files to the message",
+        ))
         .set_directory(&base)
         .pick_files()
         .await

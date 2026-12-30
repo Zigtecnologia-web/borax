@@ -1,3 +1,4 @@
+import { tr, trm } from "./i18n";
 import { useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import type { Jira } from "./TaskJira";
@@ -25,7 +26,7 @@ export function childArgs(
   notes: string,
 ) {
   if (j.subtask || j.parent || !kind.trim() || !title.trim())
-    throw Error("Confira o tipo e o título da subtarefa.");
+    throw Error(tr("Confira o tipo e o título da subtarefa."));
   const args: Fields = {
     cloudId: j.cloud,
     summary: title.trim(),
@@ -35,7 +36,7 @@ export function childArgs(
   if ("projectKeyOrId" in props) args.projectKeyOrId = code;
   else if ("projectKey" in props) args.projectKey = code;
   else if ("project" in props) args.project = code;
-  else throw Error("O conector não informa como selecionar o projeto.");
+  else throw Error(tr("O conector não informa como selecionar o projeto."));
   const typeKey = [
     "issueTypeName",
     "issueType",
@@ -43,7 +44,7 @@ export function childArgs(
     "issueTypeNameOrId",
     "issueTypeId",
   ].find((k) => k in props);
-  if (!typeKey) throw Error("O conector não informa o tipo de demanda.");
+  if (!typeKey) throw Error(tr("O conector não informa o tipo de demanda."));
   args[typeKey] = kind.trim();
   const parentKey = [
     "parentIssueIdOrKey",
@@ -58,7 +59,8 @@ export function childArgs(
   else if ("additionalFields" in props)
     args.additionalFields = { parent: { key: j.key } };
   else if ("fields" in props) args.fields = { parent: { key: j.key } };
-  else throw Error("O conector não permite vincular a subtarefa à história.");
+  else
+    throw Error(tr("O conector não permite vincular a subtarefa à história."));
   return args;
 }
 export function SubtaskForm({
@@ -77,7 +79,7 @@ export function SubtaskForm({
   const idOnly =
     "issueTypeId" in props &&
     !("issueTypeName" in props || "issueType" in props);
-  const [kind, type] = useState(idOnly ? "" : "Subtarefa"),
+  const [kind, type] = useState(idOnly ? "" : tr("Subtarefa")),
     [title, edit] = useState(""),
     [notes, describe] = useState(""),
     [suggestions, suggest] = useState<Suggestion[]>([]),
@@ -101,20 +103,20 @@ export function SubtaskForm({
         .find((a) => a.length);
       if (!result)
         throw Error(
-          "Na conversa, use Sugerir subtarefas e aguarde a resposta.",
+          tr("Na conversa, use Sugerir subtarefas e aguarde a resposta."),
         );
       suggest(result);
       fail("");
     } catch (e) {
-      fail(String(e));
+      fail(trm(String(e)));
     }
   }
   return (
     <details className="subtaskForm">
-      <summary>Criar subtarefa em {jira.key}</summary>
+      <summary>{tr("Criar subtarefa em {0}", jira.key)}</summary>
       {session && (
         <button className="taskWide" onClick={() => void load()}>
-          Ler sugestões da conversa
+          {tr("Ler sugestões da conversa")}
         </button>
       )}
       {suggestions.map((s, i) => (
@@ -130,7 +132,9 @@ export function SubtaskForm({
         </button>
       ))}
       <label>
-        {idOnly ? "ID do tipo de subtarefa" : "Tipo de subtarefa no Jira"}
+        {idOnly
+          ? tr("ID do tipo de subtarefa")
+          : tr("Tipo de subtarefa no Jira")}
         <input
           value={kind}
           maxLength={80}
@@ -138,7 +142,7 @@ export function SubtaskForm({
         />
       </label>
       <label>
-        Título da subtarefa
+        {tr("Título da subtarefa")}
         <input
           maxLength={240}
           value={title}
@@ -146,7 +150,7 @@ export function SubtaskForm({
         />
       </label>
       <label>
-        Descrição e critérios de aceite
+        {tr("Descrição e critérios de aceite")}
         <textarea
           rows={4}
           maxLength={2000}
@@ -165,13 +169,13 @@ export function SubtaskForm({
             describe("");
             suggest((old) => old.filter((s) => s.title !== title));
           } catch (e) {
-            fail(String(e));
+            fail(trm(String(e)));
           }
         }}
       >
-        Revisar criação em {jira.key}
+        {tr("Revisar criação em {0}", jira.key)}
       </button>
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{trm(error)}</p>}
     </details>
   );
 }

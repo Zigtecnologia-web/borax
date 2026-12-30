@@ -210,6 +210,18 @@ impl Turn {
             }
             "control_request" => {
                 let r = &v["request"];
+                if r["subtype"] == "elicitation" {
+                    return self.elicit(
+                        v["request_id"].clone(),
+                        super::elicitation::Ask {
+                            server: r["mcp_server_name"].as_str().unwrap_or("MCP"),
+                            message: r["message"].as_str().unwrap_or_default(),
+                            url: (r["mode"] == "url")
+                                .then(|| r["url"].as_str().unwrap_or_default()),
+                            schema: &r["requested_schema"],
+                        },
+                    );
+                }
                 if r["subtype"] != "can_use_tool" {
                     return Err(
                         "Interação do Claude não suportada. A solicitação não foi autorizada."
@@ -261,13 +273,27 @@ impl Turn {
                         .collect();
                     return self.ask(v["request_id"].clone(), r["input"].clone(), fields);
                 }
-                let step = self.request(v["request_id"].clone(), pretty(r), r["input"].clone())?;
-                self.permission.as_mut().unwrap().action_id =
-                    r["tool_use_id"].as_str().map(str::to_owned);
-                return Ok(step);
+                let mut req = Request::new(v["request_id"].clone(), pretty(r));
+                req.input = r["input"].clone();
+                req.action_id = r["tool_use_id"].as_str().map(str::to_owned);
+                if let Some((server, tool)) = r["tool_name"]
+                    .as_str()
+                    .and_then(|name| name.strip_prefix("mcp__")?.split_once("__"))
+                {
+                    req.card = Some(super::card::Card::tool(
+                        server,
+                        None,
+                        Some(tool),
+                        &r["input"],
+                    ));
+                    req.tool = Some((server.to_owned(), tool.to_owned()));
+                } else if let Some(name) = r["tool_name"].as_str() {
+                    req.card = Some(super::card::Card::claude(name, r));
+                }
+                return self.request(req);
             }
             "control_cancel_request" => {
-                self.permission = None;
+                self.withdraw(&v["request_id"]);
             }
             "result" => {
                 if v["is_error"] == true || v["subtype"] != "success" {

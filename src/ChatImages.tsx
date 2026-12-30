@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import { CloseButton } from "./CloseButton";
 import { invoke } from "@tauri-apps/api/core";
 import {
@@ -59,8 +60,8 @@ function SaveImage({
       <button
         type="button"
         className={compact ? "saveImage compactSave" : "saveImage"}
-        aria-label="Baixar imagem"
-        title="Baixar imagem original"
+        aria-label={tr("Baixar imagem")}
+        title={tr("Baixar imagem original")}
         disabled={state === "saving"}
         onClick={save}
       >
@@ -69,11 +70,13 @@ function SaveImage({
         ) : (
           <Download aria-hidden="true" />
         )}
-        {!compact && (state === "saved" ? "Salva" : "Baixar")}
+        {!compact && (state === "saved" ? tr("Salva") : tr("Baixar"))}
       </button>
       {state === "error" && (
         <span role="alert" className="saveImageError">
-          Não foi possível salvar. Confira a pasta e a extensão do arquivo.
+          {tr(
+            "Não foi possível salvar. Confira a pasta e a extensão do arquivo.",
+          )}
         </span>
       )}
     </>
@@ -107,7 +110,7 @@ function Viewer({ image, label, dismiss }: Preview & { dismiss: () => void }) {
     <dialog
       ref={dialog}
       className="imageViewer"
-      aria-label={"Visualizar " + label}
+      aria-label={tr("Visualizar {0}", label)}
       onClose={dismiss}
       onClick={(e) => {
         if (e.target === dialog.current) dialog.current.close();
@@ -125,7 +128,7 @@ function Viewer({ image, label, dismiss }: Preview & { dismiss: () => void }) {
         </span>
         <button
           type="button"
-          aria-label="Diminuir imagem"
+          aria-label={tr("Diminuir imagem")}
           disabled={zoom === 0.05}
           onClick={() => scale(0.8)}
         >
@@ -134,13 +137,13 @@ function Viewer({ image, label, dismiss }: Preview & { dismiss: () => void }) {
         <button
           type="button"
           onClick={() => setZoom(1)}
-          title="Tamanho original"
+          title={tr("Tamanho original")}
         >
           100%
         </button>
         <button
           type="button"
-          aria-label="Ampliar imagem"
+          aria-label={tr("Ampliar imagem")}
           disabled={zoom === 5}
           onClick={() => scale(1.25)}
         >
@@ -150,8 +153,8 @@ function Viewer({ image, label, dismiss }: Preview & { dismiss: () => void }) {
         <SaveImage image={image} />
         <CloseButton
           className=""
-          label="Fechar imagem"
-          hint="Fechar imagem (Esc)"
+          label={tr("Fechar imagem")}
+          hint={tr("Fechar imagem (Esc)")}
           onClick={() => dialog.current?.close()}
         />
       </div>
@@ -161,7 +164,9 @@ function Viewer({ image, label, dismiss }: Preview & { dismiss: () => void }) {
           ref={picture}
           alt={label}
           draggable={false}
-          title="Clique duas vezes para alternar entre o tamanho original e a imagem inteira"
+          title={tr(
+            "Clique duas vezes para alternar entre o tamanho original e a imagem inteira",
+          )}
           style={
             zoom
               ? {
@@ -190,14 +195,14 @@ export function Thumbnail({
   const open = useContext(OpenImage);
 
   const [broken, failed] = useState(false);
-  if (broken) return <span role="status">Imagem indisponível</span>;
+  if (broken) return <span role="status">{tr("Imagem indisponível")}</span>;
   return (
     <>
       <button
         type="button"
         className="imageThumb"
-        aria-label={"Visualizar " + label}
-        title={"Visualizar " + label}
+        aria-label={tr("Visualizar {0}", label)}
+        title={tr("Visualizar {0}", label)}
         onClick={() => open({ image, label })}
       >
         <img
@@ -228,7 +233,9 @@ export function ChatImages({
     <div
       className={source.kind === "reply" ? "replyImages" : "chatImages"}
       role={source.kind === "reply" ? "group" : undefined}
-      aria-label={source.kind === "reply" ? "Imagens da resposta" : undefined}
+      aria-label={
+        source.kind === "reply" ? tr("Imagens da resposta") : undefined
+      }
     >
       {Array.from({ length: count }, (_, index) => (
         <StoredImage
@@ -299,7 +306,8 @@ function StoredImage({
           image={image}
           expand={kind === "reply"}
           label={
-            (kind === "reply" ? "imagem da resposta " : "imagem ") + (index + 1)
+            (kind === "reply" ? tr("imagem da resposta ") : tr("imagem ")) +
+            (index + 1)
           }
         />
       ) : image === null ? (
@@ -310,10 +318,10 @@ function StoredImage({
             retry((n) => n + 1);
           }}
         >
-          Tentar novamente
+          {tr("Tentar novamente")}
         </button>
       ) : (
-        <ImageIcon aria-label="Carregando imagem" />
+        <ImageIcon aria-label={tr("Carregando imagem")} />
       )}
     </span>
   );

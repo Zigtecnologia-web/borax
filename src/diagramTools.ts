@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import interFont from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url";
 
 import { viewBoxOf } from "./diagramShared";
@@ -68,7 +69,7 @@ export async function pngFromSvg(svg: {
   canvas.width = Math.ceil(svg.width * scale);
   canvas.height = Math.ceil(svg.height * scale);
   const context = canvas.getContext("2d");
-  if (!context) throw new Error("Canvas indisponível.");
+  if (!context) throw new Error(tr("Canvas indisponível."));
   context.scale(scale, scale);
   context.drawImage(image, 0, 0, svg.width, svg.height);
   return canvas.toDataURL("image/png").split(",")[1];

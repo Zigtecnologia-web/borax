@@ -29,6 +29,52 @@ fn user_developer_instructions() -> Option<String> {
 
 use super::{activity, Action, Phase};
 impl Turn {
+    /// O Codex usa o mesmo método para aprovar ferramentas e para repassar
+    /// pedidos dos servidores. `codex_approval_kind` identifica as aprovações.
+    fn elicitation(&mut self, id: Value, p: &Value) -> Result<Step, String> {
+        let server = p["serverName"].as_str().unwrap_or("MCP");
+        let message = p["message"].as_str().unwrap_or_default();
+        let meta = &p["_meta"];
+        if meta["codex_approval_kind"] != "mcp_tool_call" {
+            return self.elicit(
+                id,
+                super::elicitation::Ask {
+                    server,
+                    message,
+                    url: (p["mode"] == "url").then(|| p["url"].as_str().unwrap_or_default()),
+                    schema: &p["requestedSchema"],
+                },
+            );
+        }
+        let args = &meta["tool_params"];
+        // O pedido não traz o nome da ferramenta. Ele vem da chamada em
+        // andamento com os mesmos argumentos, se não houver ambiguidade.
+        let same: Vec<_> = self
+            .calls
+            .iter()
+            .filter(|(_, c)| c["server"] == server && c["arguments"] == *args)
+            .collect();
+        let tool = same
+            .first()
+            .filter(|(_, c)| same.iter().all(|(_, o)| o["tool"] == c["tool"]))
+            .and_then(|(_, c)| c["tool"].as_str())
+            .map(str::to_owned);
+        let action = (same.len() == 1).then(|| same[0].0.clone());
+        let mut req = Request::new(id, format!("{message}\nConexão: {server}"));
+        if !args.is_null() {
+            req.detail.push_str(&format!("\n{}", pretty(args)));
+        }
+        req.elicitation = true;
+        req.action_id = action;
+        req.card = Some(super::card::Card::tool(
+            server,
+            meta["connector_name"].as_str(),
+            tool.as_deref(),
+            args,
+        ));
+        req.tool = tool.map(|tool| (server.to_owned(), tool));
+        self.request(req)
+    }
     fn start_input(&self, id: &str, skills: Vec<Value>) -> Result<Step, String> {
         let mut input = vec![json!({"type":"text","text":self.prompt})];
         input.extend(skills);
@@ -83,13 +129,8 @@ impl Turn {
     pub(super) fn codex(&mut self, v: Value) -> Result<Step, String> {
         let p = &v["params"];
         let method = v["method"].as_str().unwrap_or_default();
-        if method == "serverRequest/resolved"
-            && self
-                .permission
-                .as_ref()
-                .is_some_and(|req| req.id == p["requestId"])
-        {
-            self.permission = None;
+        if method == "serverRequest/resolved" {
+            self.withdraw(&p["requestId"]);
             return Ok(Step::Continue);
         }
         if v.get("id").is_some() && !method.is_empty() {
@@ -124,14 +165,13 @@ impl Turn {
                 method,
                 "item/commandExecution/requestApproval" | "item/fileChange/requestApproval"
             ) {
-                let step = self.request(
-                    v["id"].clone(),
-                    format!("{}\n{}", method, pretty(p)),
-                    Value::Null,
-                )?;
-                self.permission.as_mut().unwrap().action_id =
-                    p["itemId"].as_str().map(str::to_owned);
-                return Ok(step);
+                let mut req = Request::new(v["id"].clone(), format!("{}\n{}", method, pretty(p)));
+                req.card = Some(super::card::Card::codex(method, p));
+                req.action_id = p["itemId"].as_str().map(str::to_owned);
+                return self.request(req);
+            }
+            if method == "mcpServer/elicitation/request" {
+                return self.elicitation(v["id"].clone(), p);
             }
             return Err(format!("Interação não suportada pelo BÓRAX. Nenhuma autorização foi enviada para {method}."));
         }
@@ -214,6 +254,13 @@ impl Turn {
             "item/started" | "item/completed" => {
                 let item = &p["item"];
                 let done = method == "item/completed";
+                if let (true, Some(id)) = (item["type"] == "mcpToolCall", item["id"].as_str()) {
+                    if done {
+                        self.calls.remove(id);
+                    } else {
+                        self.calls.insert(id.to_owned(), item.clone());
+                    }
+                }
                 match item["type"].as_str().unwrap_or_default() {
                     "imageGeneration" if done && item["status"] != "failed" => {
                         if !self.outputs.encoded(&item["result"]) {

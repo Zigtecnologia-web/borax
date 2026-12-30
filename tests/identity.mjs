@@ -9,6 +9,7 @@ try {
     try {
       for (const theme of ["light", "dark"]) {
         const page = await browser.newPage({
+          locale: "pt-BR",
           colorScheme: theme,
           viewport: { width: 1250, height: 800 },
         });

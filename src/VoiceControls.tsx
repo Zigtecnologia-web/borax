@@ -1,3 +1,4 @@
+import { tr, trm } from "./i18n";
 import { SettingsSwitch } from "./SettingsSwitch";
 import { invoke } from "@tauri-apps/api/core";
 import {
@@ -61,7 +62,8 @@ export function VoiceControl({
     };
   }, [open]);
   const state = status?.state ?? "disabled";
-  const [Icon, label] = look[state];
+  const [Icon, name] = look[state];
+  const label = tr(name);
   const visibleLabel = ["speaking", "muted", "error"].includes(state);
   const act = (action: Parameters<typeof control>[0]) => {
     setOpen(false);
@@ -85,33 +87,33 @@ export function VoiceControl({
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={label}
-        title={status?.problem ?? label}
+        title={trm(status?.problem) ?? label}
         onClick={() => setOpen(!open)}
       >
         <Icon />
         {visibleLabel && <span>{label}</span>}
       </button>
       {open && (
-        <div className="voiceMenu" role="menu" aria-label="Voz">
-          <p>{status?.problem ?? label}</p>
+        <div className="voiceMenu" role="menu" aria-label={tr("Voz")}>
+          <p>{trm(status?.problem) ?? label}</p>
           {state === "disabled"
-            ? item(Volume2, "Ativar voz", () => act("enable"))
+            ? item(Volume2, tr("Ativar voz"), () => act("enable"))
             : [
                 state === "speaking" || state === "queued"
-                  ? item(Square, "Parar fala", () => act("stop"))
+                  ? item(Square, tr("Parar fala"), () => act("stop"))
                   : null,
                 status?.hasLast && state !== "muted"
-                  ? item(Play, "Ouvir última mensagem", () => act("repeat"))
+                  ? item(Play, tr("Ouvir última mensagem"), () => act("repeat"))
                   : null,
                 state === "error"
-                  ? item(RotateCcw, "Tentar novamente", () => act("retry"))
+                  ? item(RotateCcw, tr("Tentar novamente"), () => act("retry"))
                   : null,
                 state === "muted"
-                  ? item(Volume2, "Retomar voz", () => act("unmute"))
-                  : item(VolumeX, "Silenciar", () => act("mute")),
-                item(VolumeOff, "Desativar voz", () => act("disable")),
+                  ? item(Volume2, tr("Retomar voz"), () => act("unmute"))
+                  : item(VolumeX, tr("Silenciar"), () => act("mute")),
+                item(VolumeOff, tr("Desativar voz"), () => act("disable")),
               ]}
-          {item(Settings2, "Configurações de voz", () => {
+          {item(Settings2, tr("Configurações de voz"), () => {
             setOpen(false);
             openSettings();
           })}
@@ -156,8 +158,8 @@ export function VoiceSettingsSection({ voice }: { voice: Voice }) {
   if (!settings) {
     return (
       <>
-        <h2>Voz</h2>
-        <p>A leitura por voz não está disponível nesta janela.</p>
+        <h2>{tr("Voz")}</h2>
+        <p>{tr("A leitura por voz não está disponível nesta janela.")}</p>
       </>
     );
   }
@@ -174,69 +176,76 @@ export function VoiceSettingsSection({ voice }: { voice: Voice }) {
   const volume = draft?.volume ?? settings.volume;
   return (
     <section className="voiceSettings" aria-labelledby="voice-title">
-      <h2 id="voice-title">Voz</h2>
+      <h2 id="voice-title">{tr("Voz")}</h2>
       <p className="voiceIntro">
-        Ouça resumos e avisos dos agentes. A síntese é feita no próprio
-        computador e nada é enviado a serviços externos.
+        {tr(
+          "Ouça resumos e avisos dos agentes. A síntese é feita no próprio computador e nada é enviado a serviços externos.",
+        )}
       </p>
       <SettingsSwitch
         on={settings.enabled}
-        label="Habilitar voz"
-        detail="Desativada, nenhuma fala é iniciada e nada entra na fila."
+        label={tr("Habilitar voz")}
+        detail={tr("Desativada, nenhuma fala é iniciada e nada entra na fila.")}
         change={(enabled) => set({ enabled })}
       />
-      {error && <div role="alert">{error}</div>}
+      {error && <div role="alert">{trm(error)}</div>}
       <div className="voiceOptions" aria-hidden={off} inert={off}>
         <div>
           <SettingsSwitch
             on={settings.muted}
-            label="Silenciar temporariamente"
-            detail="Interrompe a fala. Ao retomar, avisos acumulados não são lidos."
+            label={tr("Silenciar temporariamente")}
+            detail={tr(
+              "Interrompe a fala. Ao retomar, avisos acumulados não são lidos.",
+            )}
             change={(muted) => set({ muted })}
           />
           <SettingsSwitch
             on={settings.autoSpeak}
-            label="Falar automaticamente"
-            detail="Desligado, a última mensagem fica disponível para ouvir no cabeçalho."
+            label={tr("Falar automaticamente")}
+            detail={tr(
+              "Desligado, a última mensagem fica disponível para ouvir no cabeçalho.",
+            )}
             change={(autoSpeak) => set({ autoSpeak })}
           />
           {status?.problem && settings.enabled && (
             <div role="alert" className="actions">
-              {status.problem}
+              {trm(status.problem)}
               <button onClick={() => void control("retry")}>
-                Tentar novamente
+                {tr("Tentar novamente")}
               </button>
             </div>
           )}
-          <h2>O que ler</h2>
+          <h2>{tr("O que ler")}</h2>
           <SettingsSwitch
             on={settings.readSummaries}
-            label="Resumos das respostas"
-            detail="Só quando o agente envia o resumo para voz. A resposta inteira nunca é lida."
+            label={tr("Resumos das respostas")}
+            detail={tr(
+              "Só quando o agente envia o resumo para voz. A resposta inteira nunca é lida.",
+            )}
             change={(readSummaries) => set({ readSummaries })}
           />
           <SettingsSwitch
             on={settings.readNotifications}
-            label="Avisos importantes"
-            detail="Pedidos de aprovação e execuções com erro."
+            label={tr("Avisos importantes")}
+            detail={tr("Pedidos de aprovação e execuções com erro.")}
             change={(readNotifications) => set({ readNotifications })}
           />
           <SettingsSwitch
             on={settings.readQuestions}
-            label="Perguntas do agente"
-            detail="Perguntas curtas são lidas. As longas viram um aviso."
+            label={tr("Perguntas do agente")}
+            detail={tr("Perguntas curtas são lidas. As longas viram um aviso.")}
             change={(readQuestions) => set({ readQuestions })}
           />
           <SettingsSwitch
             on={settings.readExecutionResults}
-            label="Conclusão de tarefas"
-            detail="Avisa o fim de um turno sem resumo para voz."
+            label={tr("Conclusão de tarefas")}
+            detail={tr("Avisa o fim de um turno sem resumo para voz.")}
             change={(readExecutionResults) => set({ readExecutionResults })}
           />
-          <h2>Fala</h2>
+          <h2>{tr("Fala")}</h2>
           <div className="voiceFields">
             <label>
-              Idioma
+              {tr("Idioma")}
               <select
                 value={settings.language}
                 onChange={(e) =>
@@ -251,12 +260,12 @@ export function VoiceSettingsSection({ voice }: { voice: Voice }) {
               </select>
             </label>
             <label>
-              Voz
+              {tr("Voz")}
               <select
                 value={settings.voice}
                 onChange={(e) => set({ voice: e.target.value })}
               >
-                <option value={DEFAULT_VOICE}>Padrão do idioma</option>
+                <option value={DEFAULT_VOICE}>{tr("Padrão do idioma")}</option>
                 {(matching.length ? matching : (voices ?? [])).map((v) => (
                   <option key={v.id} value={v.id}>
                     {v.name}
@@ -269,12 +278,14 @@ export function VoiceSettingsSection({ voice }: { voice: Voice }) {
               </select>
               {voices && !voices.length && (
                 <small>
-                  Nenhuma voz listada. A voz padrão do sistema será usada.
+                  {tr(
+                    "Nenhuma voz listada. A voz padrão do sistema será usada.",
+                  )}
                 </small>
               )}
             </label>
             <label>
-              Velocidade · {rate.toFixed(2).replace(".", ",")}×
+              {tr("Velocidade · {0}×", rate.toFixed(2).replace(".", ","))}
               <input
                 type="range"
                 min={0.5}
@@ -287,7 +298,7 @@ export function VoiceSettingsSection({ voice }: { voice: Voice }) {
               />
             </label>
             <label>
-              Volume · {Math.round(volume * 100)}%
+              {tr("Volume · {0}%", Math.round(volume * 100))}
               <input
                 type="range"
                 min={0}
@@ -309,7 +320,7 @@ export function VoiceSettingsSection({ voice }: { voice: Voice }) {
             onClick={() => void control("test")}
           >
             <Play />
-            Testar voz
+            {tr("Testar voz")}
           </button>
         </div>
       </div>

@@ -1,6 +1,9 @@
 // Charts for the page kit: bar, hbar, line and donut, drawn as SVG with the kit's series colours. Labels and values
 // come from the agent's JSON and go in as text nodes, never as markup.
 
+/** A página do kit é isolada: o idioma vem do atributo lang, definido pelo Rust. */
+export const english = () => document.documentElement.lang.startsWith("en");
+
 export type ChartSpec = {
   type?: "bar" | "hbar" | "line" | "donut";
   labels?: unknown[];
@@ -26,7 +29,9 @@ function el<K extends keyof SVGElementTagNameMap>(
 }
 
 export function formatter(format = "") {
-  const number = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 2 });
+  const number = new Intl.NumberFormat(english() ? "en-US" : "pt-BR", {
+    maximumFractionDigits: 2,
+  });
   return (v: number) =>
     format === "%"
       ? number.format(v) + "%"
@@ -58,7 +63,7 @@ export function normalise(spec: ChartSpec) {
   if (!labels.length || labels.length > MAX_LABELS)
     throw new Error(`labels precisa ter de 1 a ${MAX_LABELS} itens.`);
   const series = (spec.series ?? []).map((s, i) => ({
-    name: String(s?.name ?? `Série ${i + 1}`),
+    name: String(s?.name ?? `${english() ? "Series" : "Série"} ${i + 1}`),
     values: (s?.values ?? []).map((v) => Number(v)),
   }));
   if (!series.length || series.length > MAX_SERIES)

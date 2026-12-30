@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import {
   Fragment,
   useMemo,
@@ -116,7 +117,7 @@ export default function DiffCode({
       ref={ref}
       tabIndex={0}
       role="region"
-      aria-label="Alterações no código"
+      aria-label={tr("Alterações no código")}
     >
       <div className="diffLines">
         {rows.map(({ a, b, change }, i) => {
@@ -137,8 +138,8 @@ export default function DiffCode({
                 <div className="diffGap">
                   ···{" "}
                   {gap === 1
-                    ? "1 linha sem alteração"
-                    : gap + " linhas sem alteração"}
+                    ? tr("1 linha sem alteração")
+                    : tr("{0} linhas sem alteração", gap)}
                 </div>
               )}
               <div
@@ -151,7 +152,7 @@ export default function DiffCode({
                 </i>
                 <code>{colors[side].get(n) ?? view[side][n]}</code>
                 {noBreak && n === view[side].length - 1 && (
-                  <small> · Sem quebra final</small>
+                  <small> {tr("· Sem quebra final")}</small>
                 )}
               </div>
             </Fragment>

@@ -11,6 +11,7 @@ const server = await preview({ preview: { host: "127.0.0.1", port: Number(proces
 const browser = await engine.launch();
 try {
   const page = await browser.newPage({
+    locale: "pt-BR",
     colorScheme: "dark",
     viewport: { width: 1250, height: 800 },
   });

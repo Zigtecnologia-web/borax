@@ -1,3 +1,4 @@
+import { tr } from "../i18n";
 import { useState } from "react";
 import { groups, kinds, type Server } from "./McpManager";
 import type { Link } from "./Access";
@@ -43,53 +44,62 @@ export function Explorer({
     <>
       <div className="mcpActions">
         <input
-          aria-label="Buscar capacidades"
-          placeholder="Nome, descrição ou URI"
+          aria-label={tr("Buscar capacidades")}
+          placeholder={tr("Nome, descrição ou URI")}
           value={query}
           onChange={(e) => search(e.target.value)}
         />
-        <select aria-label="Servidor" onChange={(e) => filter(+e.target.value)}>
-          <option value={0}>Todos os servidores</option>
+        <select
+          aria-label={tr("Servidor")}
+          onChange={(e) => filter(+e.target.value)}
+        >
+          <option value={0}>{tr("Todos os servidores")}</option>
           {rows.map((r) => (
             <option value={r.id} key={r.id}>
               {r.config.name}
             </option>
           ))}
         </select>
-        <select aria-label="Projeto" onChange={(e) => scope(+e.target.value)}>
-          <option value={0}>Todos os projetos</option>
+        <select
+          aria-label={tr("Projeto")}
+          onChange={(e) => scope(+e.target.value)}
+        >
+          <option value={0}>{tr("Todos os projetos")}</option>
           {projects.map((p) => (
             <option key={p.id} value={p.id}>
               {p.name}
             </option>
           ))}
         </select>
-        <select aria-label="Tipo" onChange={(e) => set(e.target.value)}>
-          <option value="">Todos os tipos</option>
+        <select aria-label={tr("Tipo")} onChange={(e) => set(e.target.value)}>
+          <option value="">{tr("Todos os tipos")}</option>
           {groups.map((k) => (
             <option key={k} value={k}>
-              {kinds[k]}
+              {tr(kinds[k])}
             </option>
           ))}
         </select>
-        <select aria-label="Estado" onChange={(e) => state(e.target.value)}>
-          <option value="">Todos os estados</option>
-          <option value="connected">Conectados</option>
-          <option value="offline">Indisponíveis</option>
+        <select
+          aria-label={tr("Estado")}
+          onChange={(e) => state(e.target.value)}
+        >
+          <option value="">{tr("Todos os estados")}</option>
+          <option value="connected">{tr("Conectados")}</option>
+          <option value="offline">{tr("Indisponíveis")}</option>
         </select>
       </div>
       <p>
-        {items.length} capacidades · {visible.length} servidores
+        {tr("{0} capacidades · {1} servidores", items.length, visible.length)}
       </p>
       {visible
         .filter((s) => !s.live.catalog)
         .map((s) => (
-          <p key={s.id}>{s.config.name} · Catálogo indisponível</p>
+          <p key={s.id}>{tr("{0} · Catálogo indisponível", s.config.name)}</p>
         ))}
       {items.map(({ server, item, k }, i) => (
         <div key={i} className="mcpItem">
           <button onClick={() => select(server.id, k)}>
-            {server.config.name} · {kinds[k]} · {item.name}
+            {server.config.name} · {tr(kinds[k])} · {item.name}
           </button>
           <code>{item.uri}</code>
           {item.description}

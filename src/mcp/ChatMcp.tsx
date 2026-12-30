@@ -1,3 +1,4 @@
+import { tr, trm } from "../i18n";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { useState, useEffect } from "react";
@@ -108,9 +109,9 @@ async function readItem(
         )
       : data.contents?.map((c) => c.text);
   if (!parts?.length || parts.some((s) => typeof s !== "string"))
-    throw Error("Conteúdo não textual. Consulte o Inspector.");
+    throw Error(tr("Conteúdo não textual. Consulte o Inspector."));
   const body = parts.join("\n\n");
-  if (!body.trim()) throw Error("Resposta vazia.");
+  if (!body.trim()) throw Error(tr("Resposta vazia."));
   return body;
 }
 
@@ -152,7 +153,7 @@ export function useMcpPrompt(
       );
       select((old) => (old === current ? { ...current, preview } : old));
     } catch (err) {
-      fail(String(err));
+      fail(trm(String(err)));
     } finally {
       load(false);
     }
@@ -167,14 +168,18 @@ export function useMcpPrompt(
     if (preview !== undefined && preview !== body) {
       select((old) => (old === current ? { ...current, preview: body } : old));
       throw Error(
-        "O servidor alterou as instruções. Revise a nova versão antes de enviar.",
+        tr(
+          "O servidor alterou as instruções. Revise a nova versão antes de enviar.",
+        ),
       );
     }
-    return `Execute /${item.key} (MCP · ${item.server})
-${message}
-
-Instruções do prompt MCP:
-${body}`;
+    return tr(
+      "Execute /{0} (MCP · {1})\n{2}\n\nInstruções do prompt MCP:\n{3}",
+      item.key,
+      item.server,
+      message,
+      body,
+    );
   }
   return {
     active: !!current,
@@ -191,9 +196,12 @@ ${body}`;
           /{current.item.key} · {current.item.server}
         </strong>
         {preparing ? (
-          <small role="status"> · Consultando o servidor…</small>
+          <small role="status"> {tr("· Consultando o servidor…")}</small>
         ) : (
-          <small> · Ao enviar, o agente receberá as instruções do MCP.</small>
+          <small>
+            {" "}
+            {tr("· Ao enviar, o agente receberá as instruções do MCP.")}
+          </small>
         )}
         {fields.map((f) => (
           <label key={f.name}>
@@ -219,12 +227,12 @@ ${body}`;
             disabled={locked || loading || missing}
             onClick={review}
           >
-            {loading ? "Consultando…" : "Revisar instruções"}
+            {loading ? tr("Consultando…") : tr("Revisar instruções")}
           </button>
         )}
-        {error && <small role="alert">{error}</small>}
+        {error && <small role="alert">{trm(error)}</small>}
         <button type="button" disabled={locked || loading} onClick={clear}>
-          Remover prompt
+          {tr("Remover prompt")}
         </button>
       </div>
     ),
@@ -254,7 +262,7 @@ export function Review({
       const body = await readItem(item, project, agent, {});
       show(body);
     } catch (e) {
-      fail(String(e));
+      fail(trm(String(e)));
     } finally {
       work(false);
     }
@@ -268,19 +276,19 @@ export function Review({
         <>
           <pre>{text}</pre>
           <button type="button" onClick={() => insert(text)}>
-            Inserir no rascunho · revisar antes de enviar
+            {tr("Inserir no rascunho · revisar antes de enviar")}
           </button>
         </>
       ) : (
         <>
           <button type="button" disabled={busy} onClick={read}>
-            {busy ? "Consultando…" : "Consultar servidor"}
+            {busy ? tr("Consultando…") : tr("Consultar servidor")}
           </button>
         </>
       )}
-      {error && <small role="alert">{error}</small>}
+      {error && <small role="alert">{trm(error)}</small>}
       <button type="button" onClick={close}>
-        Cancelar
+        {tr("Cancelar")}
       </button>
     </div>
   );

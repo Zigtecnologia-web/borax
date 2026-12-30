@@ -155,8 +155,12 @@ pub async fn pick_project(
     name: Option<String>,
 ) -> Result<Option<i64>, String> {
     let title = match name.as_deref() {
-        Some(n) => format!("Onde criar a pasta “{}”?", valid_name(n)?),
-        None => "Abrir projeto existente".to_owned(),
+        Some(n) => crate::i18n::say!(
+            "Onde criar a pasta “{}”?",
+            "Where should the folder “{}” be created?",
+            valid_name(n)?
+        ),
+        None => crate::i18n::pick("Abrir projeto existente", "Open existing project").to_owned(),
     };
     let Some(folder) = rfd::AsyncFileDialog::new()
         .set_title(title)

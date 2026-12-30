@@ -585,7 +585,10 @@ pub async fn choose_directory(
 ) -> Result<Option<String>, String> {
     let base = store.project_path(project)?;
     let Some(chosen) = rfd::AsyncFileDialog::new()
-        .set_title("Escolha uma pasta dentro do projeto")
+        .set_title(crate::i18n::pick(
+            "Escolha uma pasta dentro do projeto",
+            "Choose a folder inside the project",
+        ))
         .set_directory(&base)
         .pick_folder()
         .await

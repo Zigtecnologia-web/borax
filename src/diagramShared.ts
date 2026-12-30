@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 // Shared by the reading area (Diagram.tsx) and the page kit (pagekit/kit.ts): plain DOM, no React, no assets.
 
 /** The source with a left-to-right flowchart turned top-to-bottom, or null when it isn't one. */
@@ -73,13 +74,20 @@ export function inspectDiagram(svg: SVGSVGElement): string[] {
   const nodes = [...svg.querySelectorAll("g.node")];
   if (nodes.length > MAX_BOXES)
     issues.push(
-      `${nodes.length} caixas num só desenho, mais que as ${MAX_BOXES} que dá para ler aqui. Divida em dois diagramas ou tire detalhes.`,
+      tr(
+        "{0} caixas num só desenho, mais que as {1} que dá para ler aqui. Divida em dois diagramas ou tire detalhes.",
+        nodes.length,
+        MAX_BOXES,
+      ),
     );
   const natural = viewBoxOf(svg).width;
   const shown = svg.getBoundingClientRect().width;
   if (natural && shown && shown / natural < MIN_SCALE)
     issues.push(
-      `O desenho aparece em ${Math.round((shown / natural) * 100)}% do tamanho, com o texto pequeno. Use direção de cima para baixo (TB), rótulos mais curtos ou menos caixas.`,
+      tr(
+        "O desenho aparece em {0}% do tamanho, com o texto pequeno. Use direção de cima para baixo (TB), rótulos mais curtos ou menos caixas.",
+        Math.round((shown / natural) * 100),
+      ),
     );
   const clipped: string[] = [];
   const faint: string[] = [];
@@ -106,10 +114,15 @@ export function inspectDiagram(svg: SVGSVGElement): string[] {
       faint.push(`${label(node)} (${contrast(fill, ink).toFixed(1)}:1)`);
   }
   if (clipped.length)
-    issues.push(`Texto saindo da caixa: ${clipped.slice(0, 3).join(", ")}.`);
+    issues.push(
+      tr("Texto saindo da caixa: {0}.", clipped.slice(0, 3).join(", ")),
+    );
   if (faint.length)
     issues.push(
-      `Pouco contraste: ${faint.slice(0, 3).join(", ")}. Evite cores fixas com style ou classDef; o tema do app já define as cores.`,
+      tr(
+        "Pouco contraste: {0}. Evite cores fixas com style ou classDef; o tema do app já define as cores.",
+        faint.slice(0, 3).join(", "),
+      ),
     );
   return issues;
 }

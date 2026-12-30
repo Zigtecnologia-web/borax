@@ -61,7 +61,10 @@ impl ServerHandler for Broker {
     fn get_info(&self) -> ServerConfig {
         let config = ServerConfig::new(ServerCapabilities::builder().enable_tools().build());
         if self.pages.is_some() {
-            config.with_instructions(crate::pages::INSTRUCTIONS)
+            config.with_instructions(crate::i18n::pick(
+                crate::pages::INSTRUCTIONS,
+                crate::pages::INSTRUCTIONS_EN,
+            ))
         } else {
             config
         }

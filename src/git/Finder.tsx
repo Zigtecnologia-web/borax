@@ -1,3 +1,4 @@
+import { tr } from "../i18n";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   ArrowRightLeft,
@@ -85,7 +86,7 @@ function Menu({ label, children }: { label: string; children: ReactNode }) {
       open={open}
       onToggle={(e) => toggle(e.currentTarget.open)}
     >
-      <summary aria-label={label} title="Mais ações">
+      <summary aria-label={label} title={tr("Mais ações")}>
         <Ellipsis />
       </summary>
       <div onClick={() => toggle(false)}>{children}</div>
@@ -105,16 +106,18 @@ function BranchRow({ row, many, act, accept, browse }: Props & { row: Row }) {
       <div className="gitRowHead">
         <GitBranch aria-hidden="true" />
         <code title={b.name}>{b.name}</code>
-        {row.current && <span className="gitTag here">Você está aqui</span>}
-        {b.copy && <span className="gitTag">Cópia isolada</span>}
-        {!b.local && <span className="gitTag">Só no remoto</span>}
-        {many && <span className="gitTag">{repo.path || "raiz"}</span>}
+        {row.current && (
+          <span className="gitTag here">{tr("Você está aqui")}</span>
+        )}
+        {b.copy && <span className="gitTag">{tr("Cópia isolada")}</span>}
+        {!b.local && <span className="gitTag">{tr("Só no remoto")}</span>}
+        {many && <span className="gitTag">{repo.path || tr("raiz")}</span>}
       </div>
       <Track row={row} />
       <p className="gitState">
         {stage.text}
         {others.length > 0 && !stage.done && (
-          <> Já está em {others.join(", ")}.</>
+          <> {tr("Já está em {0}.", others.join(", "))}</>
         )}{" "}
         <small>
           {ago(b.at)} · {b.author}
@@ -122,9 +125,9 @@ function BranchRow({ row, many, act, accept, browse }: Props & { row: Row }) {
       </p>
       {row.guess && (
         <p className="gitGuess">
-          Parece ser de <b>{describeTask(row.guess).text.trim()}</b>
+          {tr("Parece ser de")} <b>{describeTask(row.guess).text.trim()}</b>
           <button className="link" onClick={() => accept(row, row.guess!)}>
-            Confirmar
+            {tr("Confirmar")}
           </button>
         </p>
       )}
@@ -133,7 +136,7 @@ function BranchRow({ row, many, act, accept, browse }: Props & { row: Row }) {
           (pushable ? (
             <button className="action primary" onClick={() => act("push", row)}>
               <Upload />
-              Enviar ao remoto
+              {tr("Enviar ao remoto")}
             </button>
           ) : stage.open ? (
             <button
@@ -141,12 +144,12 @@ function BranchRow({ row, many, act, accept, browse }: Props & { row: Row }) {
               onClick={() => browse(stage.open!.url)}
             >
               <ExternalLink />
-              Ver pull request
+              {tr("Ver pull request")}
             </button>
           ) : b.remote && base && repo.pulls?.state === "ok" ? (
             <button className="action primary" onClick={() => act("pull", row)}>
               <GitPullRequest />
-              Pedir para subir
+              {tr("Pedir para subir")}
             </button>
           ) : b.remote && base && web ? (
             <button
@@ -154,45 +157,45 @@ function BranchRow({ row, many, act, accept, browse }: Props & { row: Row }) {
               onClick={() => browse(reviewUrl(web, base, b.name))}
             >
               <ExternalLink />
-              Pedir para subir
+              {tr("Pedir para subir")}
             </button>
           ) : null)}
         {!row.current && !b.copy && !b.elsewhere && (
           <button className="action" onClick={() => act("switch", row)}>
             <ArrowRightLeft />
-            Trocar para esta
+            {tr("Trocar para esta")}
           </button>
         )}
         {b.copy && (
           <button className="action" onClick={() => act("chat", row)}>
             <Sparkles />
-            Conversar na cópia
+            {tr("Conversar na cópia")}
           </button>
         )}
-        <Menu label={"Mais ações de " + b.name}>
+        <Menu label={tr("Mais ações de {0}", b.name)}>
           <button onClick={() => act("explain", row)}>
             <Sparkles />
-            Explicar com o agente
+            {tr("Explicar com o agente")}
           </button>
           <button onClick={() => act("history", row)}>
             <History />
-            Ver commits
+            {tr("Ver commits")}
           </button>
           <button onClick={() => act("link", row)}>
             <Link2 />
-            {row.task ? "Trocar tarefa" : "Vincular tarefa"}
+            {row.task ? tr("Trocar tarefa") : tr("Vincular tarefa")}
           </button>
           {b.copy ? (
             <button onClick={() => act("uncopy", row)}>
               <Copy />
-              Remover cópia isolada
+              {tr("Remover cópia isolada")}
             </button>
           ) : (
             !row.current &&
             !b.elsewhere && (
               <button onClick={() => act("copy", row)}>
                 <Copy />
-                Abrir cópia para um agente
+                {tr("Abrir cópia para um agente")}
               </button>
             )
           )}
@@ -214,7 +217,7 @@ function GroupCard(props: Props & { group: Group }) {
         <header>
           {group.key && <b className="gitKey">{group.key}</b>}
           <strong>
-            {group.task?.body.title ?? "Tarefa ainda não importada"}
+            {group.task?.body.title ?? tr("Tarefa ainda não importada")}
           </strong>
           {jira && <span className="gitTag">{jira.status}</span>}
         </header>
@@ -258,8 +261,10 @@ export function Finder(props: Props) {
         <Search aria-hidden="true" />
         <input
           type="search"
-          aria-label="Encontrar a branch de uma tarefa"
-          placeholder="Qual tarefa você precisa subir? Cole o código, o link ou a mensagem"
+          aria-label={tr("Encontrar a branch de uma tarefa")}
+          placeholder={tr(
+            "Qual tarefa você precisa subir? Cole o código, o link ou a mensagem",
+          )}
           value={query}
           onChange={(e) => {
             find(e.target.value);
@@ -268,7 +273,11 @@ export function Finder(props: Props) {
         />
       </label>
       {!searching && (
-        <div className="gitFilters" role="group" aria-label="Filtrar branches">
+        <div
+          className="gitFilters"
+          role="group"
+          aria-label={tr("Filtrar branches")}
+        >
           {(Object.keys(filters) as Filter[]).map((f) => (
             <button
               key={f}
@@ -278,7 +287,7 @@ export function Finder(props: Props) {
                 more(30);
               }}
             >
-              {f} <b>{narrow(f).reduce((n, g) => n + g.rows.length, 0)}</b>
+              {tr(f)} <b>{narrow(f).reduce((n, g) => n + g.rows.length, 0)}</b>
             </button>
           ))}
         </div>
@@ -286,11 +295,15 @@ export function Finder(props: Props) {
       {!shown.length && !missing.length && (
         <div className="gitEmpty">
           <GitBranch />
-          <h3>{searching ? "Nenhuma branch encontrada" : "Nada por aqui"}</h3>
+          <h3>
+            {searching ? tr("Nenhuma branch encontrada") : tr("Nada por aqui")}
+          </h3>
           <p>
             {searching
-              ? "Tente só o código ou uma palavra do título. Se a branch é de outra pessoa, use Buscar novidades."
-              : "Nenhuma branch neste filtro."}
+              ? tr(
+                  "Tente só o código ou uma palavra do título. Se a branch é de outra pessoa, use Buscar novidades.",
+                )
+              : tr("Nenhuma branch neste filtro.")}
           </p>
         </div>
       )}
@@ -307,12 +320,12 @@ export function Finder(props: Props) {
       })}
       {shown.length > count && (
         <button className="action" onClick={() => more(count + 30)}>
-          Ver mais
+          {tr("Ver mais")}
         </button>
       )}
       {missing.length > 0 && (
         <>
-          <h2 className="gitPeriod">Tarefas sem branch</h2>
+          <h2 className="gitPeriod">{tr("Tarefas sem branch")}</h2>
           {missing.map((t) => (
             <section className="gitCard" key={t.id}>
               <header>
@@ -320,7 +333,7 @@ export function Finder(props: Props) {
                 <strong>{t.body.title}</strong>
                 <button className="action" onClick={() => create(t)}>
                   <Plus />
-                  Criar branch
+                  {tr("Criar branch")}
                 </button>
               </header>
             </section>

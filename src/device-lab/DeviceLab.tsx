@@ -1,3 +1,4 @@
+import { tr, trm } from "../i18n";
 import { RefreshIcon } from "../RefreshIcon";
 import { CloseButton } from "../CloseButton";
 import { MediaDialog } from "./MediaDialog";
@@ -41,42 +42,44 @@ function BrowserDownload({ force = false }: { force?: boolean }) {
   }, []);
   if (ready === undefined || (ready && !force && state === "idle")) return null;
   if (state === "done")
-    return <p>Navegador de teste instalado. Toque em Abrir.</p>;
-  if (state === "busy") return <p role="status">{progress || "Preparando…"}</p>;
+    return <p>{tr("Navegador de teste instalado. Toque em Abrir.")}</p>;
+  if (state === "busy")
+    return <p role="status">{progress || tr("Preparando…")}</p>;
   if (state === "confirm")
     return (
       <div className="labDownload">
         <p>
-          O BÓRAX vai baixar o chrome-headless-shell oficial do Google (cerca de
-          100 MB) para o cache do aplicativo.
+          {tr(
+            "O BÓRAX vai baixar o chrome-headless-shell oficial do Google (cerca de 100 MB) para o cache do aplicativo.",
+          )}
         </p>
         <button
           type="button"
           onClick={() => {
             setState("busy");
             const channel = new Channel<string>();
-            channel.onmessage = setProgress;
+            channel.onmessage = (text) => setProgress(trm(text));
             invoke("lab_install_browser", { progress: channel })
               .then(() => setState("done"))
               .catch((e) => {
-                setProgress(String(e));
+                setProgress(trm(String(e)));
                 setState("error");
               });
           }}
         >
-          Baixar agora
+          {tr("Baixar agora")}
         </button>
         <button type="button" onClick={() => setState("idle")}>
-          Cancelar
+          {tr("Cancelar")}
         </button>
       </div>
     );
   return (
     <div className="labDownload">
       {state === "error" && <p role="alert">{progress}</p>}
-      <p>Nenhum Chrome encontrado neste Mac.</p>
+      <p>{tr("Nenhum Chrome encontrado neste Mac.")}</p>
       <button type="button" onClick={() => setState("confirm")}>
-        Baixar navegador de teste
+        {tr("Baixar navegador de teste")}
       </button>
     </div>
   );
@@ -265,8 +268,8 @@ export function DeviceLab({
             .then((data) =>
               invoke<boolean>("lab_save", { data, project: project ?? null }),
             )
-            .then((saved) => saved && setMessage("Captura salva."))
-            .catch((e) => setMessage(String(e)))
+            .then((saved) => saved && setMessage(tr("Captura salva.")))
+            .catch((e) => setMessage(trm(String(e))))
             .finally(() => setBusy(false));
           break;
         }
@@ -324,7 +327,7 @@ export function DeviceLab({
       });
       setShared({ ...result, target });
     } catch (e) {
-      setMessage(String(e));
+      setMessage(trm(String(e)));
     } finally {
       setSharing(false);
     }
@@ -402,7 +405,7 @@ export function DeviceLab({
     }
     invoke("lab_float", { view: floatView, scale: floatScale(settings) })
       .then(() => setFloating(true))
-      .catch((e) => setMessage(String(e)));
+      .catch((e) => setMessage(trm(String(e))));
   }
   // Sem ninguém vendo a tela, o Chromium para de gerar quadros.
   const watched = visible || floating;
@@ -468,7 +471,7 @@ export function DeviceLab({
           type="button"
           className="icon"
           aria-label={
-            settings.wide ? "Girar para retrato" : "Girar para paisagem"
+            settings.wide ? tr("Girar para retrato") : tr("Girar para paisagem")
           }
           disabled={settings.profile.form === "laptop" || comparing}
           onClick={() => change({ wide: !settings.wide })}
@@ -477,7 +480,7 @@ export function DeviceLab({
         </LabButton>
         <Zoom settings={settings} change={change} />
         <input
-          aria-label="URL local"
+          aria-label={tr("URL local")}
           list="labRecent"
           value={address}
           spellCheck={false}
@@ -490,7 +493,7 @@ export function DeviceLab({
         <LabButton
           type="button"
           className="icon labServersButton"
-          aria-label="Gerenciar servidores"
+          aria-label={tr("Gerenciar servidores")}
           aria-haspopup="dialog"
           onClick={() => {
             show(true);
@@ -521,7 +524,7 @@ export function DeviceLab({
         <LabButton
           type="button"
           className="icon"
-          aria-label={active ? "Encerrar sessão" : "Abrir aplicação"}
+          aria-label={active ? tr("Encerrar sessão") : tr("Abrir aplicação")}
           disabled={!active && !address.trim()}
           onClick={active ? () => stop(true) : () => void start()}
         >
@@ -530,7 +533,7 @@ export function DeviceLab({
         <LabButton
           type="button"
           className="icon"
-          aria-label="Atualizar aplicação"
+          aria-label={tr("Atualizar aplicação")}
           disabled={status !== "ready"}
           onClick={() => {
             setStatus("loading");
@@ -542,11 +545,11 @@ export function DeviceLab({
         <LabButton
           type="button"
           className="icon"
-          aria-label="Abrir em nova janela"
+          aria-label={tr("Abrir em nova janela")}
           disabled={!address.trim()}
           onClick={() =>
             void invoke("open_link", { href: address.trim() }).catch((e) =>
-              setMessage(String(e)),
+              setMessage(trm(String(e))),
             )
           }
         >
@@ -556,13 +559,13 @@ export function DeviceLab({
           <LabButton
             type="button"
             className="icon"
-            aria-label="Abrir no Simulador do iOS"
+            aria-label={tr("Abrir no Simulador do iOS")}
             disabled={!address.trim()}
             onClick={() =>
               void invoke("lab_open_simulator", {
                 address: shownUrl || address.trim(),
                 device: settings.profile.name,
-              }).catch((e) => setMessage(String(e)))
+              }).catch((e) => setMessage(trm(String(e))))
             }
           >
             <TabletSmartphone />
@@ -571,7 +574,9 @@ export function DeviceLab({
         <LabButton
           type="button"
           className="icon"
-          aria-label={comparing ? "Voltar a um aparelho" : "Comparar aparelhos"}
+          aria-label={
+            comparing ? tr("Voltar a um aparelho") : tr("Comparar aparelhos")
+          }
           aria-pressed={comparing}
           onClick={compare}
         >
@@ -580,7 +585,7 @@ export function DeviceLab({
         <LabButton
           type="button"
           className="icon labConsoleButton"
-          aria-label={consoleOpen ? "Fechar console" : "Abrir console"}
+          aria-label={consoleOpen ? tr("Fechar console") : tr("Abrir console")}
           aria-pressed={consoleOpen}
           data-errors={errors || undefined}
           onClick={() => setConsoleOpen(!consoleOpen)}
@@ -592,8 +597,8 @@ export function DeviceLab({
           className="icon"
           aria-label={
             floating
-              ? "Recolher aparelho para o Device Lab"
-              : "Destacar aparelho em janela flutuante"
+              ? tr("Recolher aparelho para o Device Lab")
+              : tr("Destacar aparelho em janela flutuante")
           }
           aria-pressed={floating}
           onClick={detach}
@@ -603,7 +608,9 @@ export function DeviceLab({
         <LabButton
           type="button"
           className="icon"
-          aria-label={shared ? "Ver QR Code" : "Compartilhar na rede local"}
+          aria-label={
+            shared ? tr("Ver QR Code") : tr("Compartilhar na rede local")
+          }
           aria-haspopup="dialog"
           aria-pressed={!!shared}
           disabled={sharing || (!shared && !address.trim())}
@@ -615,7 +622,7 @@ export function DeviceLab({
           <LabButton
             type="button"
             className="icon"
-            aria-label="Capturar tela"
+            aria-label={tr("Capturar tela")}
             disabled={status !== "ready" || busy}
             aria-haspopup="dialog"
             onClick={() => setPhotoOpen(true)}
@@ -640,19 +647,19 @@ export function DeviceLab({
         >
           <header>
             <div>
-              <h2 id="labServersTitle">Servidores</h2>
+              <h2 id="labServersTitle">{tr("Servidores")}</h2>
               <p>{projectName ?? "Device Lab"}</p>
             </div>
             <button
               className="icon"
-              aria-label="Atualizar servidores"
+              aria-label={tr("Atualizar servidores")}
               disabled={servers.busy}
               onClick={() => void servers.reload()}
             >
               <RefreshIcon spinning={servers.busy} />
             </button>
             <CloseButton
-              label="Fechar servidores"
+              label={tr("Fechar servidores")}
               onClick={() => show(false)}
             />
           </header>
@@ -686,7 +693,7 @@ export function DeviceLab({
               action: { type: "capture" },
             }).catch((e) => {
               setBusy(false);
-              setMessage(String(e));
+              setMessage(trm(String(e)));
             });
           }}
         />
@@ -695,8 +702,10 @@ export function DeviceLab({
         <LabDialog
           ref={shareDialog}
           icon={<QrCode />}
-          title="Abrir no celular"
-          description="Conecte o celular ao mesmo Wi-Fi e aponte a câmera para o QR Code."
+          title={tr("Abrir no celular")}
+          description={tr(
+            "Conecte o celular ao mesmo Wi-Fi e aponte a câmera para o QR Code.",
+          )}
           actions={
             <>
               <button
@@ -704,23 +713,23 @@ export function DeviceLab({
                 onClick={async () => {
                   try {
                     await navigator.clipboard.writeText(shared.url);
-                    setCopyNotice("Link copiado.");
+                    setCopyNotice(tr("Link copiado."));
                   } catch {
-                    setCopyNotice("Não foi possível copiar o link.");
+                    setCopyNotice(tr("Não foi possível copiar o link."));
                   }
                 }}
               >
-                Copiar link
+                {tr("Copiar link")}
               </button>
               <button
                 type="button"
-                aria-label="Parar compartilhamento"
+                aria-label={tr("Parar compartilhamento")}
                 onClick={stopSharing}
               >
-                Parar
+                {tr("Parar")}
               </button>
               <CloseButton
-                label="Fechar compartilhamento"
+                label={tr("Fechar compartilhamento")}
                 onClick={() => shareDialog.current?.close()}
               />
             </>
@@ -729,11 +738,13 @@ export function DeviceLab({
           <img
             className="labShareLarge"
             src={qrSource}
-            alt="QR Code ampliado"
+            alt={tr("QR Code ampliado")}
           />
           <small>
-            Quem tiver o código poderá acessar {shared.target} até você parar o
-            compartilhamento ou sair do Device Lab.
+            {tr(
+              "Quem tiver o código poderá acessar {0} até você parar o compartilhamento ou sair do Device Lab.",
+              shared.target,
+            )}
           </small>
           {copyNotice && <small role="status">{copyNotice}</small>}
         </LabDialog>
@@ -759,9 +770,9 @@ export function DeviceLab({
           {floating ? (
             <div className="labState" data-status="floating" role="status">
               <PictureInPicture2 />
-              <p>O aparelho está em uma janela flutuante.</p>
+              <p>{tr("O aparelho está em uma janela flutuante.")}</p>
               <button type="button" onClick={detach}>
-                Trazer de volta
+                {tr("Trazer de volta")}
               </button>
             </div>
           ) : (
@@ -773,7 +784,7 @@ export function DeviceLab({
                     <>
                       <p>
                         {grouped
-                          ? servers.selected.length + " aplicações"
+                          ? tr("{0} aplicações", servers.selected.length)
                           : preferred.label +
                             " · " +
                             preferred.manager +
@@ -786,34 +797,39 @@ export function DeviceLab({
                         onClick={() => void servers.start()}
                       >
                         {servers.busy || servers.pending
-                          ? "Iniciando…"
+                          ? tr("Iniciando…")
                           : grouped
-                            ? "Iniciar ambiente"
-                            : "Iniciar servidor"}
+                            ? tr("Iniciar ambiente")
+                            : tr("Iniciar servidor")}
                       </button>
                     </>
                   ) : project ? (
                     <>
                       <p>
                         {servers.scanning
-                          ? "Procurando aplicações…"
+                          ? tr("Procurando aplicações…")
                           : servers.entries.length
-                            ? "Escolha as aplicações e qual abrir no dispositivo."
-                            : "Vincule uma pasta ou informe uma URL local."}
+                            ? tr(
+                                "Escolha as aplicações e qual abrir no dispositivo.",
+                              )
+                            : tr("Vincule uma pasta ou informe uma URL local.")}
                       </p>
                       <button type="button" onClick={() => show(true)}>
-                        Configurar ambiente
+                        {tr("Configurar ambiente")}
                       </button>
                     </>
                   ) : (
                     <p>
-                      Informe a URL de uma aplicação em execução e toque em
-                      Abrir.
+                      {tr(
+                        "Informe a URL de uma aplicação em execução e toque em Abrir.",
+                      )}
                     </p>
                   ))}
                 {status === "idle" && <BrowserDownload />}
-                {status === "loading" && <p>Carregando {address}…</p>}
-                {status === "error" && <p>{failure}</p>}
+                {status === "loading" && (
+                  <p>{tr("Carregando {0}…", address)}</p>
+                )}
+                {status === "error" && <p>{trm(failure)}</p>}
                 {status === "error" &&
                   failure.startsWith(
                     "O Device Lab precisa de um navegador",
@@ -826,12 +842,12 @@ export function DeviceLab({
       {consoleOpen && <Console logs={logs} clear={() => setLogs([])} />}
       {!showServers && servers.error && (
         <p className="labNotice" role="alert">
-          {servers.error}
+          {trm(servers.error)}
         </p>
       )}
       {!servers.error && notice && (
         <p className="labNotice" role="status">
-          {notice.text}
+          {trm(notice.text)}
         </p>
       )}
     </div>

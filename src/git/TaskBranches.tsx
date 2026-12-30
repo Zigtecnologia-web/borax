@@ -1,3 +1,4 @@
+import { tr } from "../i18n";
 import { useEffect, useState } from "react";
 import { GitBranch, Plus } from "lucide-react";
 import type { Task } from "../Tasks";
@@ -43,7 +44,7 @@ export function TaskBranches({
   const query = task.body.jira?.key ?? task.body.title;
   return (
     <div className="taskBranches">
-      <h4>Branch</h4>
+      <h4>{tr("Branch")}</h4>
       {rows.map((row) => (
         <button
           key={row.repo.path + ":" + row.branch.name}
@@ -65,7 +66,7 @@ export function TaskBranches({
       {!rows.length && (
         <button className="taskWide" onClick={() => open(query)}>
           <Plus />
-          Criar branch para esta tarefa
+          {tr("Criar branch para esta tarefa")}
         </button>
       )}
     </div>

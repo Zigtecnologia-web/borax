@@ -29,6 +29,7 @@ pub const DESCRIPTION: &str = "Mostra uma página dentro da resposta no chat do 
 
 /// Fixed and short: the tool's description carries the how-to.
 pub const INSTRUCTIONS: &str = "O BÓRAX mostra páginas na resposta com show_page. Quando um desenho, gráfico ou comparação ensinar mais rápido que parágrafos, use show_page (ou um bloco ```mermaid para um diagrama simples) em vez de texto longo ou desenho em ASCII. Baseie cada caixa, seta e número no que você leu ou mediu; nunca invente dados.";
+pub const INSTRUCTIONS_EN: &str = "BÓRAX shows pages in the response with show_page. When a drawing, chart or comparison teaches faster than paragraphs, use show_page (or a ```mermaid block for a simple diagram) instead of long text or ASCII art. Base every box, arrow and number on what you read or measured; never invent data. Write the page in the language of the conversation.";
 
 pub fn tool() -> Tool {
     let schema = json!({
@@ -426,7 +427,8 @@ pub fn csp(nonce: &str) -> String {
 /// The agent's HTML as a full page: the CSP first, the kit's script (the only one allowed to run), then the body.
 pub fn document(title: &str, html: &str, nonce: &str) -> String {
     format!(
-        "<!doctype html><html lang=\"pt-BR\"><head><meta charset=\"utf-8\"><meta http-equiv=\"Content-Security-Policy\" content=\"{csp}\"><meta name=\"referrer\" content=\"no-referrer\"><title>{title}</title><script nonce=\"{nonce}\" src=\"{SCHEME}://localhost/kit.js\"></script></head><body><main id=\"page\">{html}</main></body></html>",
+        "<!doctype html><html lang=\"{lang}\"><head><meta charset=\"utf-8\"><meta http-equiv=\"Content-Security-Policy\" content=\"{csp}\"><meta name=\"referrer\" content=\"no-referrer\"><title>{title}</title><script nonce=\"{nonce}\" src=\"{SCHEME}://localhost/kit.js\"></script></head><body><main id=\"page\">{html}</main></body></html>",
+        lang = crate::i18n::pick("pt-BR", "en"),
         csp = csp(nonce),
         title = escape(title),
     )

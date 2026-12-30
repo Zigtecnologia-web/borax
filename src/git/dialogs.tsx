@@ -1,3 +1,4 @@
+import { tr, trm } from "../i18n";
 import { invoke } from "@tauri-apps/api/core";
 import {
   lazy,
@@ -83,12 +84,12 @@ export function Confirm({
       {children}
       {error && (
         <p role="alert" className="gitAlert">
-          {error}
+          {trm(error)}
         </p>
       )}
       <div className="gitActions">
         <button className="action" disabled={!!busy} onClick={close}>
-          Cancelar
+          {tr("Cancelar")}
         </button>
         {steps.map((step, i) => (
           <button
@@ -102,12 +103,12 @@ export function Confirm({
                 await step.run();
                 done();
               } catch (e) {
-                fail(String(e));
+                fail(trm(String(e)));
                 work("");
               }
             }}
           >
-            {busy === step.label ? "Aguarde…" : step.label}
+            {busy === step.label ? tr("Aguarde…") : step.label}
           </button>
         ))}
       </div>
@@ -157,7 +158,7 @@ export function AskAgent({
     live.current = true;
     invoke<string>("git_ai_preview", args)
       .then((value) => live.current && prepare(value))
-      .catch((e) => live.current && fail(String(e)));
+      .catch((e) => live.current && fail(trm(String(e))));
     return () => {
       live.current = false;
     };
@@ -165,16 +166,17 @@ export function AskAgent({
   return (
     <Dialog title={ask.title} close={close} busy={busy}>
       <p>
-        O agente recebe os nomes dos arquivos e trechos das mudanças, pela sua
-        conta. Ele não altera nada.
+        {tr(
+          "O agente recebe os nomes dos arquivos e trechos das mudanças, pela sua conta. Ele não altera nada.",
+        )}
       </p>
       <details>
-        <summary>Conferir conteúdo do envio</summary>
-        <pre>{preview || "Preparando…"}</pre>
+        <summary>{tr("Conferir conteúdo do envio")}</summary>
+        <pre>{preview || tr("Preparando…")}</pre>
       </details>
       <div className="gitActions">
         <select
-          aria-label="Agente"
+          aria-label={tr("Agente")}
           value={agent}
           disabled={busy}
           onChange={(e) => choose(e.target.value as Agent)}
@@ -196,7 +198,7 @@ export function AskAgent({
               });
               if (live.current) show(value);
             } catch (e) {
-              if (live.current) fail(String(e));
+              if (live.current) fail(trm(String(e)));
             } finally {
               if (live.current) work(false);
             }
@@ -204,15 +206,15 @@ export function AskAgent({
         >
           <Sparkles />
           {busy
-            ? "Lendo as mudanças…"
+            ? tr("Lendo as mudanças…")
             : text
-              ? "Pedir de novo"
-              : "Pedir ao agente"}
+              ? tr("Pedir de novo")
+              : tr("Pedir ao agente")}
         </button>
       </div>
       {error && (
         <p role="alert" className="gitAlert">
-          {error}
+          {trm(error)}
         </p>
       )}
       {text && (
@@ -235,7 +237,7 @@ export function AskAgent({
                   close();
                 }}
               >
-                Usar este texto
+                {tr("Usar este texto")}
               </button>
             </div>
           )}
@@ -267,7 +269,7 @@ export function LinkTask({
     describeTask,
   );
   return (
-    <Dialog title="De qual tarefa é esta branch?" close={close}>
+    <Dialog title={tr("De qual tarefa é esta branch?")} close={close}>
       <p>
         <code>{row.branch.name}</code>
       </p>
@@ -276,8 +278,8 @@ export function LinkTask({
         <input
           autoFocus
           type="search"
-          aria-label="Buscar tarefa"
-          placeholder="Código ou título da tarefa"
+          aria-label={tr("Buscar tarefa")}
+          placeholder={tr("Código ou título da tarefa")}
           value={query}
           onChange={(e) => find(e.target.value)}
         />
@@ -295,15 +297,15 @@ export function LinkTask({
         {!found.length && (
           <p>
             {tasks.length
-              ? "Nenhuma tarefa encontrada."
-              : "Crie ou importe tarefas na página Tarefas."}
+              ? tr("Nenhuma tarefa encontrada.")
+              : tr("Crie ou importe tarefas na página Tarefas.")}
           </p>
         )}
       </div>
       {row.how === "manual" && (
         <div className="gitActions">
           <button className="action" onClick={() => save(null)}>
-            Remover vínculo
+            {tr("Remover vínculo")}
           </button>
         </div>
       )}
@@ -341,12 +343,12 @@ export function NewBranch({
   const from = chosen || data?.base || "";
   return (
     <Confirm
-      title="Nova branch"
+      title={tr("Nova branch")}
       close={close}
       done={() => done(name.trim())}
       steps={[
         {
-          label: "Criar e abrir",
+          label: tr("Criar e abrir"),
           run: async () => {
             await invoke("git_create", {
               project,
@@ -366,13 +368,14 @@ export function NewBranch({
       ]}
     >
       <p>
-        Uma branch separa o trabalho de uma tarefa. O código dela entra no nome,
-        para você achar depois.
+        {tr(
+          "Uma branch separa o trabalho de uma tarefa. O código dela entra no nome, para você achar depois.",
+        )}
       </p>
       <div className="gitForm">
         {ready.length > 1 && (
           <label>
-            Repositório
+            {tr("Repositório")}
             <select
               value={repo?.path}
               onChange={(e) => {
@@ -382,14 +385,14 @@ export function NewBranch({
             >
               {ready.map((r) => (
                 <option key={r.path} value={r.path}>
-                  {r.path || "Raiz do projeto"}
+                  {r.path || tr("Raiz do projeto")}
                 </option>
               ))}
             </select>
           </label>
         )}
         <label>
-          Tarefa
+          {tr("Tarefa")}
           <select
             value={task?.id ?? ""}
             onChange={(e) => {
@@ -398,7 +401,7 @@ export function NewBranch({
               choose(next);
             }}
           >
-            <option value="">Sem tarefa</option>
+            <option value="">{tr("Sem tarefa")}</option>
             {tasks
               .filter((t) => !t.body.done || t.id === task?.id)
               .map((t) => (
@@ -409,7 +412,7 @@ export function NewBranch({
           </select>
         </label>
         <label>
-          Nome
+          {tr("Nome")}
           <input
             value={name}
             spellCheck={false}
@@ -419,7 +422,7 @@ export function NewBranch({
           />
         </label>
         <label>
-          Começar a partir de
+          {tr("Começar a partir de")}
           <select value={from} onChange={(e) => start(e.target.value)}>
             {data?.bases.map((b) => (
               <option key={b}>{b}</option>
@@ -455,12 +458,12 @@ export function NewPull({
   const [body, write] = useState("");
   return (
     <Confirm
-      title="Abrir pull request"
+      title={tr("Abrir pull request")}
       close={close}
       done={done}
       steps={[
         {
-          label: "Abrir pull request",
+          label: tr("Abrir pull request"),
           run: () =>
             invoke("git_pull_create", {
               project,
@@ -474,20 +477,21 @@ export function NewPull({
       ]}
     >
       <p>
-        Pede ao time para revisar <code>{row.branch.name}</code> e juntar na{" "}
-        <b>{base}</b>. Fica visível no GitHub.
+        {tr("Pede ao time para revisar")} <code>{row.branch.name}</code>{" "}
+        {tr("e juntar na")} <b>{base}</b>
+        {tr(". Fica visível no GitHub.")}
       </p>
       <div className="gitForm">
         <label>
-          Título
+          {tr("Título")}
           <input value={title} onChange={(e) => name(e.target.value)} />
         </label>
         <label>
-          Descrição
+          {tr("Descrição")}
           <textarea
             rows={7}
             value={body}
-            placeholder="O que muda e como conferir"
+            placeholder={tr("O que muda e como conferir")}
             onChange={(e) => write(e.target.value)}
           />
         </label>
@@ -502,7 +506,7 @@ export function NewPull({
           }
         >
           <Sparkles />
-          Escrever com o agente
+          {tr("Escrever com o agente")}
         </button>
       </div>
     </Confirm>

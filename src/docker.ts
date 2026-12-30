@@ -1,3 +1,4 @@
+import { tr, trm } from "./i18n";
 import { invoke } from "@tauri-apps/api/core";
 import { useCallback, useEffect, useState } from "react";
 
@@ -56,7 +57,9 @@ export function useDocker(visible = true) {
   const execute = useCallback(
     async (context: string, action: Action, label: string) => {
       setProgress(
-        (action.kind === "stop" ? "Parando " : "Iniciando ") + label + "…",
+        (action.kind === "stop" ? tr("Parando ") : tr("Iniciando ")) +
+          label +
+          "…",
       );
       setFailure("");
       try {
@@ -65,7 +68,9 @@ export function useDocker(visible = true) {
         await invoke("docker_action", { context, action });
       } catch (e) {
         setFailure(
-          typeof e === "string" ? e : "Falha na operação com " + label + ".",
+          typeof e === "string"
+            ? trm(e)
+            : tr("Falha na operação com {0}.", label),
         );
       } finally {
         setBusy(true);
@@ -102,7 +107,7 @@ export function useDocker(visible = true) {
               : {
                   context: "",
                   offline: false,
-                  message: "Falha na comunicação com o Docker.",
+                  message: tr("Falha na comunicação com o Docker."),
                 },
           );
       } finally {

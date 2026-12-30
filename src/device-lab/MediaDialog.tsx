@@ -1,3 +1,4 @@
+import { tr } from "../i18n";
 import { Camera, Video } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { LabDialog } from "./LabDialog";
@@ -29,17 +30,21 @@ export function MediaDialog({
       onCancel={dismiss}
       icon={video ? <Video /> : <Camera />}
       title={
-        video ? "Gravar a tela do aparelho?" : "Capturar a tela do aparelho?"
+        video
+          ? tr("Gravar a tela do aparelho?")
+          : tr("Capturar a tela do aparelho?")
       }
       description={
         video
-          ? "O vídeo será salvo em MP4, sem áudio. Ao parar, escolha onde salvar."
-          : "Escolha como a imagem deve aparecer no arquivo PNG."
+          ? tr(
+              "O vídeo será salvo em MP4, sem áudio. Ao parar, escolha onde salvar.",
+            )
+          : tr("Escolha como a imagem deve aparecer no arquivo PNG.")
       }
       actions={
         <>
           <button type="button" onClick={dismiss}>
-            Cancelar
+            {tr("Cancelar")}
           </button>
           <button
             type="button"
@@ -48,7 +53,7 @@ export function MediaDialog({
               confirm(framed, speed);
             }}
           >
-            {video ? "Iniciar gravação" : "Capturar"}
+            {video ? tr("Iniciar gravação") : tr("Capturar")}
           </button>
         </>
       }
@@ -59,21 +64,22 @@ export function MediaDialog({
           checked={framed}
           onChange={(event) => setFramed(event.currentTarget.checked)}
         />
-        Incluir moldura do dispositivo
+        {tr("Incluir moldura do dispositivo")}
       </label>
       <small>
         {framed
-          ? settings.profile.name +
-            " · " +
-            (settings.skin === "minimal"
-              ? "Moldura minimalista"
-              : "Moldura realista") +
-            " · Fundo preto"
-          : "Somente o conteúdo da aplicação."}
+          ? tr(
+              "{0} · {1} · Fundo preto",
+              settings.profile.name,
+              settings.skin === "minimal"
+                ? tr("Moldura minimalista")
+                : tr("Moldura realista"),
+            )
+          : tr("Somente o conteúdo da aplicação.")}
       </small>
       {video && (
         <fieldset className="labSpeed">
-          <legend>Velocidade do vídeo</legend>
+          <legend>{tr("Velocidade do vídeo")}</legend>
           {([1, 2] as const).map((value) => (
             <label key={value}>
               <input
@@ -90,9 +96,12 @@ export function MediaDialog({
       {video && (
         <small>
           {speed === 2 &&
-            "O vídeo salvo terá metade do tempo gravado, com todos os quadros. "}
-          Até 3 minutos · A gravação termina ao sair do Device Lab ou destacar o
-          aparelho.
+            tr(
+              "O vídeo salvo terá metade do tempo gravado, com todos os quadros. ",
+            )}
+          {tr(
+            "Até 3 minutos · A gravação termina ao sair do Device Lab ou destacar o aparelho.",
+          )}
         </small>
       )}
     </LabDialog>

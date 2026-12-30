@@ -1,3 +1,4 @@
+import { tr, locale } from "../i18n";
 import {
   desktop,
   finish,
@@ -154,15 +155,15 @@ function desktopBars(c: Context, s: Settings) {
     c.fill(new Path2D(APPLE));
     c.translate(-16, -(y - 7));
     c.font = "600 13px system-ui";
-    c.fillText("Safari", 38, y);
+    c.fillText(tr("Safari"), 38, y);
     c.font = "13px system-ui";
-    let x = 38 + c.measureText("Safari").width + 20;
+    let x = 38 + c.measureText(tr("Safari")).width + 20;
     for (const item of [
-      "Arquivo",
-      "Editar",
-      "Visualizar",
-      "Histórico",
-      "Janela",
+      tr("Arquivo"),
+      tr("Editar"),
+      tr("Visualizar"),
+      tr("Histórico"),
+      tr("Janela"),
     ]) {
       c.fillText(item, x, y);
       x += c.measureText(item).width + 20;
@@ -187,7 +188,7 @@ function desktopBars(c: Context, s: Settings) {
     c.fillRect(0, d.toolbar - 1, ww, 1);
     c.fillStyle = "#202124";
     c.font = "12px system-ui";
-    c.fillText(ellipsis(address || "Nova guia", 190), 22, 25);
+    c.fillText(ellipsis(address || tr("Nova guia"), 190), 22, 25);
     c.fillStyle = "#f1f3f4";
     box(c, 110, 47, ww - 122, 34, 17);
     c.fillStyle = "#202124";
@@ -418,7 +419,7 @@ function systemBars(c: Context, s: Settings) {
 }
 
 export function deviceTime(now: Date, showDate: boolean) {
-  const time = now.toLocaleTimeString("pt-BR", {
+  const time = now.toLocaleTimeString(locale(), {
     hour: "2-digit",
     minute: "2-digit",
     hourCycle: "h23",
@@ -426,7 +427,7 @@ export function deviceTime(now: Date, showDate: boolean) {
   return showDate
     ? time +
         "  " +
-        now.toLocaleDateString("pt-BR", {
+        now.toLocaleDateString(locale(), {
           weekday: "short",
           day: "numeric",
           month: "short",
@@ -478,12 +479,12 @@ export async function framedPng(data: string, s: Settings) {
   const view = metrics(s);
   const density = image.naturalWidth / view.width;
   if (Math.abs(image.naturalHeight - view.height * density) > 3) {
-    throw new Error("A tela mudou. Aguarde a rotação e capture novamente.");
+    throw new Error(tr("A tela mudou. Aguarde a rotação e capture novamente."));
   }
   canvas.width = Math.round(size.width * density);
   canvas.height = Math.round(size.height * density);
   const context = canvas.getContext("2d");
-  if (!context) throw new Error("Não foi possível desenhar a moldura.");
+  if (!context) throw new Error(tr("Não foi possível desenhar a moldura."));
   context.fillStyle = "#000";
   context.fillRect(0, 0, canvas.width, canvas.height);
   drawDevice(context, image, s);

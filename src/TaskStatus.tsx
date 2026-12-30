@@ -1,8 +1,13 @@
+import { tr } from "./i18n";
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown, Search } from "lucide-react";
 import type { Jira, JiraCategory } from "./TaskJira";
 
-export type StatusOption = { name: string; category: JiraCategory; count: number };
+export type StatusOption = {
+  name: string;
+  category: JiraCategory;
+  count: number;
+};
 const order: JiraCategory[] = ["new", "indeterminate", "done", ""];
 export const categoryNames: Record<JiraCategory, string> = {
   new: "Pendentes",
@@ -93,7 +98,9 @@ function useMenu() {
         if (!el) return;
         if (el.open)
           requestAnimationFrame(() =>
-            el.querySelector<HTMLInputElement>(".taskMenuSearch input")?.focus(),
+            el
+              .querySelector<HTMLInputElement>(".taskMenuSearch input")
+              ?.focus(),
           );
         else type("");
       },
@@ -152,19 +159,25 @@ export function StatusFilter({
     .filter((g) => g.items.length);
   return (
     <details className="taskStatus" {...menu.props}>
-      <summary aria-label="Filtrar status">
-        {selected.length ? "Status · " + selected.length : "Status"}
+      <summary aria-label={tr("Filtrar status")}>
+        {selected.length ? tr("Status · {0}", selected.length) : tr("Status")}
         <ChevronDown aria-hidden="true" />
       </summary>
-      <div className="taskStatusMenu" role="group" aria-label="Status">
+      <div className="taskStatusMenu" role="group" aria-label={tr("Status")}>
         {options.length > 0 && (
-          <MenuSearch label="Buscar status" term={menu.term} type={menu.type} />
+          <MenuSearch
+            label={tr("Buscar status")}
+            term={menu.term}
+            type={menu.type}
+          />
         )}
-        {!options.length && <small>Nenhum status sincronizado.</small>}
-        {options.length > 0 && !groups.length && <small>Nenhum status encontrado.</small>}
+        {!options.length && <small>{tr("Nenhum status sincronizado.")}</small>}
+        {options.length > 0 && !groups.length && (
+          <small>{tr("Nenhum status encontrado.")}</small>
+        )}
         {groups.map((g) => (
           <fieldset key={g.category}>
-            <legend>{categoryNames[g.category]}</legend>
+            <legend>{tr(categoryNames[g.category])}</legend>
             {g.items.map((o) => (
               <label key={o.name}>
                 <input
@@ -186,7 +199,7 @@ export function StatusFilter({
         ))}
         {selected.length > 0 && (
           <button type="button" onClick={() => change([])}>
-            Limpar status
+            {tr("Limpar status")}
           </button>
         )}
       </div>
@@ -207,7 +220,9 @@ export function EpicFilter({
 }) {
   const menu = useMenu();
   const q = fold(menu.term);
-  const shown = options.filter((e) => !q || fold(e.key + " " + e.name).includes(q));
+  const shown = options.filter(
+    (e) => !q || fold(e.key + " " + e.name).includes(q),
+  );
   const current = options.find((e) => e.key === selected);
   function pick(value: string) {
     change(value);
@@ -215,12 +230,21 @@ export function EpicFilter({
   }
   return (
     <details className="taskStatus taskEpic" {...menu.props}>
-      <summary aria-label="Filtrar épico" title={current ? current.key + " · " + current.name : undefined}>
-        <span>{selected ? (current ? current.name : selected) : "Épicos"}</span>
+      <summary
+        aria-label={tr("Filtrar épico")}
+        title={current ? current.key + " · " + current.name : undefined}
+      >
+        <span>
+          {selected ? (current ? current.name : selected) : tr("Épicos")}
+        </span>
         <ChevronDown aria-hidden="true" />
       </summary>
-      <div className="taskStatusMenu" role="group" aria-label="Épicos">
-        <MenuSearch label="Buscar épico" term={menu.term} type={menu.type} />
+      <div className="taskStatusMenu" role="group" aria-label={tr("Épicos")}>
+        <MenuSearch
+          label={tr("Buscar épico")}
+          term={menu.term}
+          type={menu.type}
+        />
         {!q && (
           <label>
             <input
@@ -229,7 +253,7 @@ export function EpicFilter({
               checked={!selected}
               onChange={() => pick("")}
             />
-            <span>Todos os épicos</span>
+            <span>{tr("Todos os épicos")}</span>
           </label>
         )}
         {shown.map((e) => (
@@ -244,13 +268,17 @@ export function EpicFilter({
               {e.name}
               <small>
                 {e.key}
-                {e.done ? " · concluído" : ""}
+                {e.done ? tr(" · concluído") : ""}
               </small>
             </span>
           </label>
         ))}
-        {!options.length && <small>Nenhum épico encontrado no projeto.</small>}
-        {options.length > 0 && !shown.length && <small>Nenhum épico encontrado.</small>}
+        {!options.length && (
+          <small>{tr("Nenhum épico encontrado no projeto.")}</small>
+        )}
+        {options.length > 0 && !shown.length && (
+          <small>{tr("Nenhum épico encontrado.")}</small>
+        )}
       </div>
     </details>
   );

@@ -1,3 +1,4 @@
+import { tr, trm } from "./i18n";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -46,7 +47,9 @@ export function useProjects(enabled: boolean, onOpen: () => void) {
       }, 350);
     }).catch(() => {
       if (live)
-        fail("Atualização automática indisponível. Use Atualizar em Arquivos.");
+        fail(
+          tr("Atualização automática indisponível. Use Atualizar em Arquivos."),
+        );
     });
     return () => {
       live = false;
@@ -82,7 +85,7 @@ export function useProjects(enabled: boolean, onOpen: () => void) {
         activated((n) => n + 1);
         await resume(last.id);
       })
-      .catch(() => fail("Não foi possível carregar os projetos."))
+      .catch(() => fail(tr("Não foi possível carregar os projetos.")))
       .finally(() => {
         if (live) finishRestore(true);
       });
@@ -97,7 +100,7 @@ export function useProjects(enabled: boolean, onOpen: () => void) {
     try {
       await operation();
     } catch (reason) {
-      fail(String(reason));
+      fail(trm(String(reason)));
     } finally {
       work(false);
     }
@@ -148,7 +151,7 @@ export function useProjects(enabled: boolean, onOpen: () => void) {
     } catch (reason) {
       const text = String(reason);
       if (text.startsWith("Esse nome já existe")) return "exists";
-      fail(text);
+      fail(trm(text));
       return "failed";
     } finally {
       work(false);

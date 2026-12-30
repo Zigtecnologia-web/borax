@@ -1,3 +1,4 @@
+import { tr } from "../i18n";
 export type Speed = 1 | 2;
 
 // Posição da escala de tempo em cada caixa: [versão 0, versão 1].
@@ -31,6 +32,6 @@ export function accelerate(video: ArrayBuffer, speed: Speed) {
     }
   };
   walk(0, video.byteLength);
-  if (!tracks) throw new Error("Não foi possível acelerar o vídeo.");
+  if (!tracks) throw new Error(tr("Não foi possível acelerar o vídeo."));
   return video;
 }

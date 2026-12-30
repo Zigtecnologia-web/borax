@@ -1,3 +1,4 @@
+import { tr, trm } from "./i18n";
 import { CloseButton } from "./CloseButton";
 import { useState, useRef, useEffect } from "react";
 import { Terminal } from "@xterm/xterm";
@@ -69,10 +70,10 @@ function Shell({
       ended = true;
       endedTabs.add(tab.key);
       term.options.disableStdin = true;
-      term.writeln("\r\n\x1b[90mSessão encerrada.\x1b[0m");
+      term.writeln(tr("\r\n\u001b[90mSessão encerrada.\u001b[0m"));
     };
     const report = (e: unknown) => {
-      if (alive && !ended) fail(String(e));
+      if (alive && !ended) fail(trm(String(e)));
     };
     term.onResize(({ cols, rows }) => {
       if (id && !ended)
@@ -137,8 +138,8 @@ function Shell({
   }, [tab]);
   return (
     <div className="shell" hidden={!visible}>
-      {starting && !error && <div role="status">Iniciando shell…</div>}
-      {error && <div role="alert">{error}</div>}
+      {starting && !error && <div role="status">{tr("Iniciando shell…")}</div>}
+      {error && <div role="alert">{trm(error)}</div>}
       <div className="terminalFrame" ref={mount} />
     </div>
   );
@@ -206,22 +207,22 @@ export default function TerminalPanel({
     <section className="terminalPanel" hidden={!visible}>
       <div className="terminalBar">
         <span className="truncate" title={current?.path}>
-          {current?.name || "Terminal local"}
+          {current?.name || tr("Terminal local")}
         </span>
         {current && (
           <>
             <button
               className="action"
-              title="Criar na raiz do projeto"
+              title={tr("Criar na raiz do projeto")}
               onClick={() => add()}
             >
               <Plus />
-              Novo terminal
+              {tr("Novo terminal")}
             </button>
             <button
               className="icon"
-              aria-label="Abrir terminal em subpasta"
-              title="Abrir terminal em subpasta"
+              aria-label={tr("Abrir terminal em subpasta")}
+              title={tr("Abrir terminal em subpasta")}
               onClick={async () => {
                 try {
                   const path = await invoke<string | null>("choose_directory", {
@@ -229,7 +230,7 @@ export default function TerminalPanel({
                   });
                   if (path !== null) add(path);
                 } catch (e) {
-                  fail(String(e));
+                  fail(trm(String(e)));
                 }
               }}
             >
@@ -253,8 +254,8 @@ export default function TerminalPanel({
               </button>
               <CloseButton
                 className=""
-                label={"Fechar " + tab.label}
-                hint="Fechar terminal"
+                label={tr("Fechar {0}", tab.label)}
+                hint={tr("Fechar terminal")}
                 onClick={() => ask(tab.key)}
               />
             </div>
@@ -263,30 +264,32 @@ export default function TerminalPanel({
       )}
       {closing && (
         <div className="terminalBar">
-          Encerrar a aba e seus processos?
+          {tr("Encerrar a aba e seus processos?")}
           <button className="action" onClick={() => ask(undefined)}>
-            Cancelar
+            {tr("Cancelar")}
           </button>
           <button className="action primary" onClick={() => close(closing)}>
-            Encerrar
+            {tr("Encerrar")}
           </button>
         </div>
       )}
-      {error && <div role="alert">{error}</div>}
+      {error && <div role="alert">{trm(error)}</div>}
       {!active && (
         <div className="empty">
           <SquareTerminal />
           <strong>
-            {current ? "Terminal do projeto" : "Selecione um projeto"}
+            {current ? tr("Terminal do projeto") : tr("Selecione um projeto")}
           </strong>
           <p>
             {current
-              ? "Abra um shell interativo com as permissões da sua conta no Mac."
-              : "O terminal será iniciado na pasta escolhida."}
+              ? tr(
+                  "Abra um shell interativo com as permissões da sua conta no Mac.",
+                )
+              : tr("O terminal será iniciado na pasta escolhida.")}
           </p>
           {!current && (
             <button className="action" onClick={showProjects}>
-              Projetos
+              {tr("Projetos")}
             </button>
           )}
         </div>

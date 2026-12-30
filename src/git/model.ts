@@ -1,3 +1,4 @@
+import { tr, locale } from "../i18n";
 import type { Task } from "../Tasks";
 
 export type Branch = {
@@ -195,7 +196,7 @@ export type Stage = {
 };
 /** Em que ponto do caminho até a branch principal o trabalho está. */
 export function stageOf({ branch: b, repo, pull }: Row): Stage {
-  const base = repo.data?.base ?? "principal";
+  const base = repo.data?.base ?? tr("principal");
   const open = pull?.state === "OPEN" ? pull : undefined;
   const done =
     b.within.includes(base) ||
@@ -203,17 +204,32 @@ export function stageOf({ branch: b, repo, pull }: Row): Stage {
   const waiting = b.local && (!b.remote || b.unpushed > 0);
   const amount = b.ahead ? plural(b.ahead, "commit", "commits") : "";
   let text: string;
-  if (done) text = `Tudo desta branch já está na ${base}.`;
+  if (done) text = tr("Tudo desta branch já está na {0}.", base);
   else if (b.local && !b.remote)
-    text = `${amount || "O trabalho"} só neste computador. Envie para o time ver.`;
+    text = tr(
+      "{0} só neste computador. Envie para o time ver.",
+      amount || tr("O trabalho"),
+    );
   else if (b.unpushed > 0 && b.incoming > 0)
-    text = "Mudou aqui e no remoto. É preciso juntar as duas versões.";
+    text = tr("Mudou aqui e no remoto. É preciso juntar as duas versões.");
   else if (b.unpushed > 0)
-    text = `Falta enviar ${plural(b.unpushed, "commit", "commits")}.`;
+    text = tr("Falta enviar {0}.", plural(b.unpushed, "commit", "commits"));
   else if (open?.failed)
-    text = `Em revisão, com ${plural(open.failed, "verificação falhando", "verificações falhando")}.`;
-  else if (open) text = `Em revisão no pull request nº ${open.number}.`;
-  else text = `Enviada. ${amount || "O trabalho"} ainda fora da ${base}.`;
+    text = tr(
+      "Em revisão, com {0}.",
+      plural(
+        open.failed,
+        tr("verificação falhando"),
+        tr("verificações falhando"),
+      ),
+    );
+  else if (open) text = tr("Em revisão no pull request nº {0}.", open.number);
+  else
+    text = tr(
+      "Enviada. {0} ainda fora da {1}.",
+      amount || tr("O trabalho"),
+      base,
+    );
   return { done, waiting, open, text };
 }
 
@@ -308,24 +324,24 @@ export const isGithub = (web?: string | null) =>
 
 export function ago(at: number, now = Date.now()) {
   const minutes = Math.round((now / 1000 - at) / 60);
-  if (minutes < 1) return "agora";
-  if (minutes < 60) return `há ${minutes} min`;
-  if (minutes < 60 * 24) return `há ${Math.round(minutes / 60)} h`;
+  if (minutes < 1) return tr("agora");
+  if (minutes < 60) return tr("há {0} min", minutes);
+  if (minutes < 60 * 24) return tr("há {0} h", Math.round(minutes / 60));
   const days = Math.round(minutes / 1440);
-  if (days < 30) return `há ${plural(days, "dia", "dias")}`;
+  if (days < 30) return tr("há {0}", plural(days, tr("dia"), tr("dias")));
   const months = Math.round(days / 30);
-  if (months < 12) return `há ${plural(months, "mês", "meses")}`;
-  return new Date(at * 1000).toLocaleDateString("pt-BR");
+  if (months < 12) return tr("há {0}", plural(months, tr("mês"), tr("meses")));
+  return new Date(at * 1000).toLocaleDateString(locale());
 }
 /** Separa pelo calendário, com a semana começando na segunda-feira. */
 export function period(at: number, now = new Date()) {
   const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
   const start = monday.getTime() / 1000;
-  if (at >= start) return "Esta semana";
-  if (at >= start - 7 * 86400) return "Semana passada";
-  if (at >= start - 28 * 86400) return "Último mês";
-  return "Mais antigas";
+  if (at >= start) return tr("Esta semana");
+  if (at >= start - 7 * 86400) return tr("Semana passada");
+  if (at >= start - 28 * 86400) return tr("Último mês");
+  return tr("Mais antigas");
 }
 /** Arquivos que costumam guardar credenciais ficam desmarcados. */
 export const risky = (path: string) =>
@@ -334,10 +350,10 @@ export const risky = (path: string) =>
   ) && !/\.(example|sample|template)$/i.test(path);
 export function changeKind(status: string) {
   if (status === "??" || (status.includes("A") && !status.includes("U")))
-    return { mark: "N", label: "Novo", tone: "new" };
+    return { mark: "N", label: tr("Novo"), tone: "new" };
   if (status.includes("U") || status === "DD" || status === "AA")
-    return { mark: "!", label: "Conflito", tone: "conflict" };
+    return { mark: "!", label: tr("Conflito"), tone: "conflict" };
   if (status.includes("D"))
-    return { mark: "E", label: "Excluído", tone: "gone" };
-  return { mark: "M", label: "Modificado", tone: "changed" };
+    return { mark: "E", label: tr("Excluído"), tone: "gone" };
+  return { mark: "M", label: tr("Modificado"), tone: "changed" };
 }

@@ -9,7 +9,7 @@ try {
     const browser = await engine.launch();
     try {
       for (const width of [1280, 860]) {
-        const page = await browser.newPage({ viewport: { width, height: 900 } });
+        const page = await browser.newPage({ locale: "pt-BR", viewport: { width, height: 900 } });
         page.setDefaultTimeout(30000);
         await page.addInitScript(() => {
           const e = (o) => ({ target: "", tools: null, holder: null, suspended: false, ...o });

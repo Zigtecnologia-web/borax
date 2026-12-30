@@ -1,3 +1,4 @@
+import { tr, trm } from "../i18n";
 import { Origins } from "./Origins";
 import { invoke } from "@tauri-apps/api/core";
 import { useState } from "react";
@@ -37,11 +38,13 @@ export function Fields({ http, data }: { http: boolean; data?: Settings }) {
   return (
     <details className="mcpFields">
       <summary>
-        {http ? "Headers e autenticação" : "Ambiente e credencial"}
+        {http ? tr("Headers e autenticação") : tr("Ambiente e credencial")}
       </summary>
       <label>
-        {http ? "Headers públicos X-*" : "Variáveis públicas"} · NOME=valor por
-        linha
+        {tr(
+          "{0} · NOME=valor por linha",
+          http ? tr("Headers públicos X-*") : tr("Variáveis públicas"),
+        )}
         <textarea
           name="values"
           rows={3}
@@ -51,26 +54,29 @@ export function Fields({ http, data }: { http: boolean; data?: Settings }) {
         />
       </label>
       <label>
-        Conta no Chaves {http ? "· Bearer opcional" : ""}
+        {tr("Conta no Chaves {0}", http ? tr("· Bearer opcional") : "")}
         <input name="credential" defaultValue={data?.credential} />
       </label>
       {!http && (
         <label>
-          Variável que receberá a credencial
+          {tr("Variável que receberá a credencial")}
           <input name="variable" defaultValue={data?.variable} />
         </label>
       )}
       <p>
-        Crie, edite ou exclua a senha genérica no Acesso às Chaves, com nome
-        “BÓRAX MCP” e a conta indicada. Informe aqui apenas a referência.
+        {tr(
+          "Crie, edite ou exclua a senha genérica no Acesso às Chaves, com nome “BÓRAX MCP” e a conta indicada. Informe aqui apenas a referência.",
+        )}
       </p>
       <button
         type="button"
-        onClick={() => invoke("mcp_keychain").catch((e) => fail(String(e)))}
+        onClick={() =>
+          invoke("mcp_keychain").catch((e) => fail(trm(String(e))))
+        }
       >
-        Abrir Acesso às Chaves
+        {tr("Abrir Acesso às Chaves")}
       </button>
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{trm(error)}</p>}
     </details>
   );
 }
@@ -89,12 +95,13 @@ function effectivePolicy(
 
 export function chatAccess(live: Server["live"], project: number, link?: Link) {
   if (live.status !== "connected") return;
-  if (!live.project) return { label: "Descoberta global" };
-  if (!project || live.project !== project) return { label: "Outro projeto" };
-  if (!link?.enabled) return { label: "Projeto desabilitado" };
-  if (!live.catalog) return { label: "Sem catálogo" };
+  if (!live.project) return { label: tr("Descoberta global") };
+  if (!project || live.project !== project)
+    return { label: tr("Outro projeto") };
+  if (!link?.enabled) return { label: tr("Projeto desabilitado") };
+  if (!live.catalog) return { label: tr("Sem catálogo") };
   const tools = live.catalog.tools;
-  if (!tools.length) return { label: "Sem ferramentas" };
+  if (!tools.length) return { label: tr("Sem ferramentas") };
   const count = (agent: string) => {
     let ask = 0,
       allow = 0;
@@ -137,8 +144,10 @@ function ToolAccess({
     return (
       <p role="status">
         {!server.live.project || server.live.project !== project
-          ? "Desconecte e conecte neste projeto para usar as ferramentas no chat."
-          : "O servidor não anunciou ferramentas para o chat."}
+          ? tr(
+              "Desconecte e conecte neste projeto para usar as ferramentas no chat.",
+            )
+          : tr("O servidor não anunciou ferramentas para o chat.")}
       </p>
     );
   const { counts, size } = access;
@@ -148,22 +157,31 @@ function ToolAccess({
       : !counts[agent === "claude" ? "claude" : "codex"].total;
   return (
     <div className="mcpToolAccess" role="status" data-blocked={blocked}>
-      <strong>Ferramentas no chat</strong>
+      <strong>{tr("Ferramentas no chat")}</strong>
       {(["claude", "codex"] as const).map((id) => {
         const { total, ask, allow } = counts[id];
         return (
           <span key={id} data-selected={id === agent}>
-            {id === "claude" ? "Claude Code" : "Codex CLI"} · {total} de {size}
-            {ask > 0 && ` · ${ask} com aprovação`}
-            {allow > 0 && ` · ${allow} sem aprovação`}
+            {tr(
+              "{0} · {1} de {2}",
+              id === "claude" ? "Claude Code" : "Codex CLI",
+              total,
+              size,
+            )}
+            {ask > 0 && tr(" · {0} com aprovação", ask)}
+            {allow > 0 && tr(" · {0} sem aprovação", allow)}
           </span>
         );
       })}
       {blocked && (
         <div>
-          {agent === "inspector" ? "Selecione o perfil do agente. " : ""}Em{" "}
-          <b>tools</b>, escolha <b>Pedir aprovação</b> ou revise as exceções na
-          aba Tools.
+          {tr(
+            "{0}Em",
+            agent === "inspector" ? tr("Selecione o perfil do agente. ") : "",
+          )}{" "}
+          <b>{tr("tools")}</b>
+          {tr(", escolha")} <b>{tr("Pedir aprovação")}</b>{" "}
+          {tr("ou revise as exceções na aba Tools.")}
         </div>
       )}
     </div>
@@ -200,17 +218,17 @@ function Policy({
               rule: { agent, kind, identifier, policy: e.target.value },
             });
           } catch (e) {
-            fail(String(e));
+            fail(trm(String(e)));
           } finally {
             work(false);
           }
         }}
       >
-        <option value="deny">Bloquear</option>
-        <option value="ask">Pedir aprovação</option>
-        <option value="allow">Permitir</option>
+        <option value="deny">{tr("Bloquear")}</option>
+        <option value="ask">{tr("Pedir aprovação")}</option>
+        <option value="allow">{tr("Permitir")}</option>
       </select>
-      {error && <small role="alert">{error}</small>}
+      {error && <small role="alert">{trm(error)}</small>}
     </>
   );
 }
@@ -233,31 +251,32 @@ export function Access({
     try {
       await invoke("mcp_link", { project, id: server.id, settings });
     } catch (e) {
-      fail(String(e));
+      fail(trm(String(e)));
     }
   }
   return (
     <div className="mcpAccess">
       {!project ? (
-        <p>Escolha um projeto para habilitar este servidor.</p>
+        <p>{tr("Escolha um projeto para habilitar este servidor.")}</p>
       ) : !link ? (
         <p>
-          Desabilitado neste projeto. Use o interruptor na lista para habilitar.
-          Na primeira vez, todas as operações começam bloqueadas.
+          {tr(
+            "Desabilitado neste projeto. Use o interruptor na lista para habilitar. Na primeira vez, todas as operações começam bloqueadas.",
+          )}
         </p>
       ) : (
         <>
           <ToolAccess {...{ server, project, link, agent }} />
-          <strong>Permissões deste projeto</strong>
+          <strong>{tr("Permissões deste projeto")}</strong>
           <div className="mcpActions">
             <select
-              aria-label="Perfil MCP"
+              aria-label={tr("Perfil MCP")}
               value={agent}
               onChange={(e) => choose(e.target.value)}
             >
               <option value="claude">Claude Code</option>
               <option value="codex">Codex CLI</option>
-              <option value="inspector">Inspector</option>
+              <option value="inspector">{tr("Inspector")}</option>
             </select>
             {["tools", "prompts", "resources"].map((kind) => (
               <label key={kind}>
@@ -267,11 +286,14 @@ export function Access({
             ))}
           </div>
           <p>
-            O padrão vale também para novos itens. Ajuste exceções nas abas de
-            capacidades.{" "}
-            {agent === "inspector"
-              ? "O Inspector sempre confirma ferramentas."
-              : "No chat, digite / para prompts ou @ para recursos. As permissões de ferramentas valem a partir da próxima mensagem."}
+            {tr(
+              "O padrão vale também para novos itens. Ajuste exceções nas abas de capacidades. {0}",
+              agent === "inspector"
+                ? tr("O Inspector sempre confirma ferramentas.")
+                : tr(
+                    "No chat, digite / para prompts ou @ para recursos. As permissões de ferramentas valem a partir da próxima mensagem.",
+                  ),
+            )}
           </p>
           {agent !== "inspector" && (
             <Origins
@@ -280,7 +302,7 @@ export function Access({
             />
           )}
           <details>
-            <summary>Configuração específica do projeto</summary>
+            <summary>{tr("Configuração específica do projeto")}</summary>
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -288,12 +310,12 @@ export function Access({
               }}
             >
               <Fields http={!!server.config.url} data={link.settings} />
-              <button>Aplicar e desconectar</button>
+              <button>{tr("Aplicar e desconectar")}</button>
             </form>
           </details>
         </>
       )}
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{trm(error)}</p>}
     </div>
   );
 }
@@ -322,13 +344,13 @@ export function Inspector({
     try {
       const args = JSON.parse(raw);
       if (!args || typeof args !== "object" || Array.isArray(args))
-        throw Error("Use um objeto JSON.");
+        throw Error(tr("Use um objeto JSON."));
       const data = await invoke("mcp_execute", {
         op: { project: link?.project, id: server.id, agent, kind, key, args },
       });
       show(JSON.stringify(data, null, 2));
     } catch (e) {
-      fail(String(e));
+      fail(trm(String(e)));
     } finally {
       work(false);
     }
@@ -341,13 +363,16 @@ export function Inspector({
       <p>{item.description}</p>
       {kind !== "templates" && link && (
         <label>
-          {agent} · exceção{" "}
+          {tr("{0} · exceção", agent)}{" "}
           <Policy {...{ link, agent, kind }} identifier={key} />
         </label>
       )}
       <details>
         <summary>
-          Inspector · {kind === "templates" ? "Parâmetros" : "Detalhes e teste"}
+          {tr(
+            "Inspector · {0}",
+            kind === "templates" ? tr("Parâmetros") : tr("Detalhes e teste"),
+          )}
         </summary>
         {kind === "templates" ? (
           <code>{item.uri?.match(/\{[^}]+\}/g)?.join(" · ")}</code>
@@ -355,12 +380,12 @@ export function Inspector({
           <>
             {item.schema && <pre>{JSON.stringify(item.schema, null, 2)}</pre>}
             {!link || server.live.project !== link.project ? (
-              <p>Associe e conecte no projeto para testar.</p>
+              <p>{tr("Associe e conecte no projeto para testar.")}</p>
             ) : (
               <>
                 {kind !== "resources" && (
                   <label>
-                    Argumentos JSON
+                    {tr("Argumentos JSON")}
                     <textarea
                       rows={3}
                       value={raw}
@@ -370,21 +395,26 @@ export function Inspector({
                 )}
                 <button disabled={busy} onClick={execute}>
                   {busy
-                    ? "Consultando…"
+                    ? tr("Consultando…")
                     : kind === "tools"
-                      ? "Executar no servidor"
+                      ? tr("Executar no servidor")
                       : kind === "resources"
-                        ? "Ler recurso"
-                        : "Obter prompt"}{" "}
+                        ? tr("Ler recurso")
+                        : tr("Obter prompt")}{" "}
                   · {agent}
                 </button>
                 {result && (
                   <>
-                    <p>Resposta real do servidor · {server.config.name}</p>
+                    <p>
+                      {tr(
+                        "Resposta real do servidor · {0}",
+                        server.config.name,
+                      )}
+                    </p>
                     <pre>{result}</pre>
                   </>
                 )}
-                {error && <p role="alert">{error}</p>}
+                {error && <p role="alert">{trm(error)}</p>}
               </>
             )}
           </>

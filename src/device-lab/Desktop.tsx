@@ -1,3 +1,4 @@
+import { tr } from "../i18n";
 import { useRef, useState, type PointerEvent } from "react";
 import { DeviceClock } from "./Clock";
 import { desktop, MIN_WINDOW, type Settings } from "./registry";
@@ -64,7 +65,7 @@ export function Desktop({
         ) : (
           <div className="winToolbar" style={{ height: d.toolbar }}>
             <div className="winTabs">
-              <span className="winTab">{address || "Nova guia"}</span>
+              <span className="winTab">{address || tr("Nova guia")}</span>
               <span className="winControls">─ ☐ ✕</span>
             </div>
             <div className="winBar">
@@ -81,12 +82,12 @@ export function Desktop({
           <svg width="12" height="14" viewBox="0 0 12 14" fill="currentColor">
             <path d={APPLE} />
           </svg>
-          <b>Safari</b>
-          <span>Arquivo</span>
-          <span>Editar</span>
-          <span>Visualizar</span>
-          <span>Histórico</span>
-          <span>Janela</span>
+          <b>{tr("Safari")}</b>
+          <span>{tr("Arquivo")}</span>
+          <span>{tr("Editar")}</span>
+          <span>{tr("Visualizar")}</span>
+          <span>{tr("Histórico")}</span>
+          <span>{tr("Janela")}</span>
           <DeviceClock showDate />
         </div>
       )}
@@ -122,8 +123,8 @@ export function Desktop({
           className="deskResize"
           role="button"
           tabIndex={-1}
-          aria-label="Redimensionar a janela do navegador"
-          title="Arraste para redimensionar. Duplo clique maximiza."
+          aria-label={tr("Redimensionar a janela do navegador")}
+          title={tr("Arraste para redimensionar. Duplo clique maximiza.")}
           // Inteiro dentro da janela: na tela cheia, a borda da tela o cortaria.
           style={{ left: d.window[0] - 28, top: d.menu + d.window[1] - 28 }}
           onPointerDown={(e) => {

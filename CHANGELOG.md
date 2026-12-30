@@ -1,5 +1,19 @@
 # Histórico
 
+## 1.4.9 · 30/12/2026
+
+- [Interface em português e inglês](docs/adr/118-idioma-da-interface.md). Em **Configurações → Idioma**, escolha Automático, Português ou English. A troca vale na hora e inclui mensagens, datas, notificações, diálogos e o ditado. Conversas, tarefas e respostas dos agentes não são traduzidas.
+
+- [Autorizações de ferramentas MCP](docs/adr/117-autorizacoes-mcp.md) no Codex e no Claude Code. Corrigido o erro “Interação não suportada pelo BÓRAX” ao pedir o envio de um e-mail.
+
+- Pedidos de autorização em linguagem comum. O e-mail aparece como prévia, com destinatários, assunto, mensagem e anexos, e o botão **Enviar e-mail**. O que é técnico fica em **Ver detalhes**.
+
+- Vários pedidos ao mesmo tempo entram em uma fila e não encerram mais a conversa.
+
+- **Permitir nesta conversa** para rascunhos, marcadores e leitura. Enviar e apagar continuam pedindo confirmação a cada vez.
+
+- Formulários e links pedidos por servidores MCP aparecem na conversa. Pedidos de senha ou chave são recusados.
+
 ## 1.4.8 · 30/12/2026
 
 - [Versionamento Git](docs/adr/116-pagina-git.md) no menu Desenvolvimento, no lugar da aba do Contexto. Encontra a branch de cada tarefa pelo código, link ou mensagem colada, mostra o que falta para subir e reúne commit, histórico, branches, pull requests, ajuda dos agentes e cópias isoladas. Os detalhes da tarefa mostram a branch e os commits dela.

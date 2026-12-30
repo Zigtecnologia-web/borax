@@ -11,6 +11,7 @@ const url = server.resolvedUrls.local[0];
 try {
   for (const theme of ["light", "dark"]) {
     const page = await browser.newPage({
+      locale: "pt-BR",
       viewport: { width: 850, height: 830 },
     });
     page.setDefaultTimeout(12000);

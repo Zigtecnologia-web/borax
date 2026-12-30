@@ -46,25 +46,35 @@ fn clean(title: &str) -> String {
 /// Texto da notificação. Só o nome da conversa e o tipo do evento: nunca
 /// comandos, respostas ou caminhos, porque o banner aparece na tela bloqueada.
 pub fn message(kind: Kind, agent: &str, session: &str) -> (String, String) {
+    use crate::i18n::say;
     let session = clean(session);
     let place = if session.is_empty() {
-        "na conversa".to_string()
+        crate::i18n::pick("na conversa", "in the conversation").to_string()
     } else {
-        format!("em “{session}”")
+        say!("em “{session}”", "in “{session}”")
     };
     match kind {
         Kind::Approval => (
-            "Aprovação pendente".into(),
-            format!("{agent} aguarda sua decisão {place}."),
+            crate::i18n::pick("Aprovação pendente", "Approval pending").into(),
+            say!(
+                "{agent} aguarda sua decisão {place}.",
+                "{agent} is waiting for your decision {place}."
+            ),
         ),
-        Kind::Question => (format!("Pergunta do {agent}"), format!("Responda {place}.")),
+        Kind::Question => (
+            say!("Pergunta do {agent}", "Question from {agent}"),
+            say!("Responda {place}.", "Answer {place}."),
+        ),
         Kind::Done => (
-            "Resposta concluída".into(),
-            format!("{agent} terminou {place}."),
+            crate::i18n::pick("Resposta concluída", "Response finished").into(),
+            say!("{agent} terminou {place}.", "{agent} finished {place}."),
         ),
         Kind::Failed => (
-            "Execução falhou".into(),
-            format!("{agent} parou com erro {place}."),
+            crate::i18n::pick("Execução falhou", "Run failed").into(),
+            say!(
+                "{agent} parou com erro {place}.",
+                "{agent} stopped with an error {place}."
+            ),
         ),
     }
 }

@@ -1,3 +1,4 @@
+import { tr, trm } from "./i18n";
 import {
   lazy,
   Suspense,
@@ -120,12 +121,12 @@ function linkFiles(svg: SVGSVGElement, open: (path: string) => void) {
     node.classList.add("fileNode");
     node.setAttribute("tabindex", "0");
     node.setAttribute("role", "link");
-    node.setAttribute("aria-label", "Abrir " + path);
+    node.setAttribute("aria-label", tr("Abrir {0}", path));
     const title = document.createElementNS(
       "http://www.w3.org/2000/svg",
       "title",
     );
-    title.textContent = "Abrir " + path;
+    title.textContent = tr("Abrir {0}", path);
     node.prepend(title);
     node.addEventListener("click", () => open(path));
     node.addEventListener("keydown", (e) => {
@@ -313,16 +314,19 @@ export default function Diagram({
       const file = await standaloneSvg(svg, background);
       const data = format === "svg" ? file.text : await pngFromSvg(file);
       const saved = await invoke<boolean>("save_diagram", { format, data });
-      if (saved) setNotice(format === "svg" ? "SVG salvo" : "PNG salvo");
+      if (saved)
+        setNotice(format === "svg" ? tr("SVG salvo") : tr("PNG salvo"));
     } catch (e) {
-      setNotice(typeof e === "string" ? e : "Não foi possível salvar.");
+      setNotice(
+        typeof e === "string" ? trm(e) : tr("Não foi possível salvar."),
+      );
     }
   }
 
   async function copySource() {
     try {
       await navigator.clipboard.writeText(source);
-      setNotice("Código copiado");
+      setNotice(tr("Código copiado"));
     } catch {
       setNotice("Falha ao copiar");
     }
@@ -330,11 +334,19 @@ export default function Diagram({
 
   const askFix = () =>
     actions.ask?.(
-      `O diagrama abaixo não pôde ser desenhado: ${error}\nCorrija o código Mermaid e mande o diagrama de novo.\n\n${fence(source)}`,
+      tr(
+        "O diagrama abaixo não pôde ser desenhado: {0}\nCorrija o código Mermaid e mande o diagrama de novo.\n\n{1}",
+        error,
+        fence(source),
+      ),
     );
   const askAdjust = () =>
     actions.ask?.(
-      `O diagrama abaixo ficou difícil de ler no BÓRAX:\n${issues.map((i) => "- " + i).join("\n")}\nRefaça o diagrama Mermaid corrigindo esses pontos.\n\n${fence(source)}`,
+      tr(
+        "O diagrama abaixo ficou difícil de ler no BÓRAX:\n{0}\nRefaça o diagrama Mermaid corrigindo esses pontos.\n\n{1}",
+        issues.map((i) => "- " + i).join("\n"),
+        fence(source),
+      ),
     );
 
   const drawn = state === "drawn" && !tooBig;
@@ -354,42 +366,42 @@ export default function Diagram({
         <div className="codeBar diagramBar">
           <span>
             <Workflow aria-hidden />
-            Diagrama
+            {tr("Diagrama")}
           </span>
           {notice && (
             <small className="diagramNotice" role="status">
               <Check aria-hidden />
-              {notice}
+              {trm(notice)}
             </small>
           )}
           <button
             type="button"
-            title="Ampliar"
-            aria-label="Ampliar"
+            title={tr("Ampliar")}
+            aria-label={tr("Ampliar")}
             onClick={() => setZoomed(svgElement())}
           >
             <Maximize2 />
           </button>
           <button
             type="button"
-            title="Copiar código"
-            aria-label="Copiar código"
+            title={tr("Copiar código")}
+            aria-label={tr("Copiar código")}
             onClick={copySource}
           >
             <Copy />
           </button>
           <button
             type="button"
-            title="Salvar como SVG"
-            aria-label="Salvar como SVG"
+            title={tr("Salvar como SVG")}
+            aria-label={tr("Salvar como SVG")}
             onClick={() => void save("svg")}
           >
             <FileDown />
           </button>
           <button
             type="button"
-            title="Salvar como PNG"
-            aria-label="Salvar como PNG"
+            title={tr("Salvar como PNG")}
+            aria-label={tr("Salvar como PNG")}
             onClick={() => void save("png")}
           >
             <ImageDown />
@@ -397,8 +409,8 @@ export default function Diagram({
           <button
             type="button"
             aria-pressed={showCode}
-            title={showCode ? "Ver diagrama" : "Ver código"}
-            aria-label={showCode ? "Ver diagrama" : "Ver código"}
+            title={showCode ? tr("Ver diagrama") : tr("Ver código")}
+            aria-label={showCode ? tr("Ver diagrama") : tr("Ver código")}
             onClick={() => setShowCode((v) => !v)}
           >
             <CodeXml />
@@ -409,7 +421,7 @@ export default function Diagram({
         ref={picture}
         className="diagramPicture"
         role="img"
-        aria-label="Diagrama"
+        aria-label={tr("Diagrama")}
         hidden={!drawn || showCode}
         data-picking={picking || undefined}
         onClick={(e) => {
@@ -427,12 +439,12 @@ export default function Diagram({
       {drawn && !showCode && issues.length > 0 && (
         <figcaption className="diagramHint">
           <span>
-            <b>Difícil de ler:</b> {issues.join(" ")}
+            <b>{tr("Difícil de ler:")}</b> {issues.join(" ")}
           </span>
           {actions.ask && (
             <button type="button" onClick={askAdjust}>
               <MessageSquareText aria-hidden />
-              Pedir ajuste ao agente
+              {tr("Pedir ajuste ao agente")}
             </button>
           )}
         </figcaption>
@@ -440,7 +452,9 @@ export default function Diagram({
       {waiting && (
         <div className="diagramLoading" role="status">
           <Workflow aria-hidden />
-          <span>{complete ? "Desenhando diagrama…" : "Gerando diagrama…"}</span>
+          <span>
+            {complete ? tr("Desenhando diagrama…") : tr("Gerando diagrama…")}
+          </span>
         </div>
       )}
       {!waiting && (!drawn || showCode) && (
@@ -449,13 +463,18 @@ export default function Diagram({
             <figcaption className="diagramNote">
               <span>
                 {tooBig
-                  ? "Diagrama grande demais para desenhar. Mostrando o código."
-                  : `Não foi possível desenhar este diagrama: ${error || "erro desconhecido"}`}
+                  ? tr(
+                      "Diagrama grande demais para desenhar. Mostrando o código.",
+                    )
+                  : tr(
+                      "Não foi possível desenhar este diagrama: {0}",
+                      error || tr("erro desconhecido"),
+                    )}
               </span>
               {!tooBig && actions.ask && (
                 <button type="button" onClick={askFix}>
                   <MessageSquareText aria-hidden />
-                  Pedir correção ao agente
+                  {tr("Pedir correção ao agente")}
                 </button>
               )}
             </figcaption>

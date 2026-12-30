@@ -10,7 +10,7 @@ A [referência do CLI](https://code.claude.com/docs/en/cli-reference) e a ajuda 
 
 O [App Server](https://developers.openai.com/codex/app-server/) permite conversar por stdio, receber texto incremental e responder a solicitações do servidor. O adaptador usa login status, initialize, model/list, thread/start ou thread/resume, turn/start e turn/interrupt. O catálogo da conta testada indicou um modelo padrão diferente do configurado localmente. O configurado foi recusado pelo serviço. O padrão vem de model/list. O envio reutiliza o catálogo carregado na janela e consulta novamente apenas se faltar o padrão e não houver escolha explícita. Uma seleção explícita segue para thread/start ou thread/resume e turn/start, sem gravar configurações.
 
-O sandbox inicial é read-only com aprovação on-request. Editar projeto seleciona workspace-write. A interface trata solicitações de execução de comandos e alterações de arquivo. O formulário do chat trata `item/tool/requestUserInput`. Solicitações sem suporte encerram a operação sem conceder autorização.
+O sandbox inicial é read-only com aprovação on-request. Editar projeto seleciona workspace-write. A interface trata solicitações de execução de comandos e alterações de arquivo. O formulário do chat trata `item/tool/requestUserInput`. Aprovações de ferramentas, formulários e links MCP chegam por `mcpServer/elicitation/request` no Codex e por `elicitation` no Claude Code, e usam o cartão de autorização ou a Resposta guiada ([ADR 117](adr/117-autorizacoes-mcp.md)). Outras solicitações sem suporte encerram a operação sem conceder autorização.
 
 ## Validação e limites
 

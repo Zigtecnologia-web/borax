@@ -1,3 +1,4 @@
+import { tr, trm } from "../i18n";
 import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useState } from "react";
 import { UnifiedDiff } from "../Changes";
@@ -31,14 +32,15 @@ export function FileDiff({
         fail("");
         show(value);
       })
-      .catch((e) => live && fail(String(e)));
+      .catch((e) => live && fail(trm(String(e))));
     return () => {
       live = false;
     };
   }, [project, repo, path, commit, revision]);
-  if (error) return <p role="status">{error}</p>;
-  if (!diff) return <p role="status">Lendo o arquivo…</p>;
-  if (!diff.edits.length) return <p>Sem diferença no texto deste arquivo.</p>;
+  if (error) return <p role="status">{trm(error)}</p>;
+  if (!diff) return <p role="status">{tr("Lendo o arquivo…")}</p>;
+  if (!diff.edits.length)
+    return <p>{tr("Sem diferença no texto deste arquivo.")}</p>;
   return (
     <div className="gitDiff">
       <UnifiedDiff

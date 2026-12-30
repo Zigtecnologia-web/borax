@@ -1,3 +1,4 @@
+import { language, tr, trm } from "./i18n";
 import { RefreshIcon } from "./RefreshIcon";
 import { CloseButton } from "./CloseButton";
 import { Channel, invoke } from "@tauri-apps/api/core";
@@ -25,10 +26,14 @@ function UpdateProgress({ progress }: { progress: Progress }) {
   return (
     <div className="updateProgress">
       <div>
-        <span role="status">{phases[progress.phase]}</span>
+        <span role="status">{tr(phases[progress.phase])}</span>
         {percent !== undefined && <strong>{percent}%</strong>}
       </div>
-      <progress aria-label={phases[progress.phase]} max={100} value={percent} />
+      <progress
+        aria-label={tr(phases[progress.phase])}
+        max={100}
+        value={percent}
+      />
     </div>
   );
 }
@@ -53,8 +58,8 @@ export function UpdateControl() {
     } catch (e) {
       setError(
         typeof e === "string"
-          ? e
-          : "Não foi possível verificar as atualizações.",
+          ? trm(e)
+          : tr("Não foi possível verificar as atualizações."),
       );
     } finally {
       locked.current = false;
@@ -81,7 +86,9 @@ export function UpdateControl() {
         setDone(result);
         if (!result)
           setError(
-            "A atualização não foi aplicada. A versão anterior continua em uso.",
+            tr(
+              "A atualização não foi aplicada. A versão anterior continua em uso.",
+            ),
           );
         dialog.current?.showModal();
       })
@@ -114,22 +121,24 @@ export function UpdateControl() {
       locked.current = false;
       setProgress(null);
       setError(
-        typeof e === "string" ? e : "Não foi possível instalar a atualização.",
+        typeof e === "string"
+          ? trm(e)
+          : tr("Não foi possível instalar a atualização."),
       );
     }
   }
   const label = release
-    ? `Atualização disponível · BÓRAX ${release.version}`
-    : "Verificar atualizações";
+    ? tr("Atualização disponível · BÓRAX {0}", release.version)
+    : tr("Verificar atualizações");
   const title = done
-    ? "Instalação concluída"
+    ? tr("Instalação concluída")
     : release
-      ? "Nova versão disponível"
+      ? tr("Nova versão disponível")
       : checking
-        ? "Verificando atualizações…"
+        ? tr("Verificando atualizações…")
         : error
-          ? "Atualização do BÓRAX"
-          : "BÓRAX atualizado";
+          ? tr("Atualização do BÓRAX")
+          : tr("BÓRAX atualizado");
   const Icon =
     done || (!release && !checking && !error) ? CircleCheck : CircleArrowDown;
   const close = () => dialog.current?.close();
@@ -164,7 +173,7 @@ export function UpdateControl() {
           <div>
             <h2 id="update-title">{title}</h2>
             <div>
-              BÓRAX {version}
+              {tr("BÓRAX {0}", version)}
               {release && (
                 <>
                   {" "}
@@ -176,7 +185,7 @@ export function UpdateControl() {
           {!progress && (
             <CloseButton
               className=""
-              label="Fechar atualização"
+              label={tr("Fechar atualização")}
               onClick={close}
             />
           )}
@@ -185,45 +194,48 @@ export function UpdateControl() {
           <>
             <div className="updateNotes">
               <strong>
-                Novidades
+                {tr("Novidades")}
                 {release.date &&
-                  ` · ${release.date.split("-").reverse().join("/")}`}
+                  ` · ${language() === "en" ? release.date : release.date.split("-").reverse().join("/")}`}
               </strong>
-              <p>{release.notes || "Esta versão inclui melhorias no BÓRAX."}</p>
+              <p>
+                {release.notes || tr("Esta versão inclui melhorias no BÓRAX.")}
+              </p>
             </div>
             <p>
-              O BÓRAX será reiniciado para aplicar a atualização. Salve seu
-              trabalho antes de continuar.
+              {tr(
+                "O BÓRAX será reiniciado para aplicar a atualização. Salve seu trabalho antes de continuar.",
+              )}
             </p>
           </>
         )}
-        {done && <p>Você já está usando a nova versão do BÓRAX.</p>}
-        {error && <p role="alert">{error}</p>}
+        {done && <p>{tr("Você já está usando a nova versão do BÓRAX.")}</p>}
+        {error && <p role="alert">{trm(error)}</p>}
         {progress ? (
           <UpdateProgress progress={progress} />
         ) : (
           <div className="updateActions">
             {release ? (
               <>
-                <button onClick={close}>Agora não</button>
+                <button onClick={close}>{tr("Agora não")}</button>
                 <button
                   className="primary"
                   disabled={checking}
                   onClick={() => void install()}
                 >
                   <Download />
-                  Baixar e instalar
+                  {tr("Baixar e instalar")}
                 </button>
               </>
             ) : error ? (
               <button className="primary" onClick={() => void check()}>
                 <RefreshIcon spinning={checking} />
-                Tentar novamente
+                {tr("Tentar novamente")}
               </button>
             ) : (
               done && (
                 <button className="primary" onClick={close}>
-                  Continuar
+                  {tr("Continuar")}
                 </button>
               )
             )}

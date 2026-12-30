@@ -1,3 +1,4 @@
+import { tr, locale } from "../i18n";
 import { useEffect, useRef, useState } from "react";
 import type { LogLevel } from "./session";
 
@@ -34,31 +35,33 @@ export function Console({
   const count = (level: LogLevel) =>
     logs.filter((l) => l.level === level).length;
   return (
-    <section className="labConsole" aria-label="Console da página">
+    <section className="labConsole" aria-label={tr("Console da página")}>
       <header>
-        <strong>Console</strong>
+        <strong>{tr("Console")}</strong>
         <span>
-          {count("error")} erros · {count("warning")} avisos
+          {tr("{0} erros · {1} avisos", count("error"), count("warning"))}
         </span>
         <select
-          aria-label="Filtrar console"
+          aria-label={tr("Filtrar console")}
           value={filter}
           onChange={(e) => setFilter(e.target.value as Filter)}
         >
-          <option value="all">Tudo</option>
-          <option value="warning">Erros e avisos</option>
-          <option value="error">Só erros</option>
+          <option value="all">{tr("Tudo")}</option>
+          <option value="warning">{tr("Erros e avisos")}</option>
+          <option value="error">{tr("Só erros")}</option>
         </select>
         <button type="button" onClick={clear} disabled={!logs.length}>
-          Limpar
+          {tr("Limpar")}
         </button>
       </header>
       <ol ref={list}>
-        {shown.length === 0 && <li className="empty">Nenhuma mensagem.</li>}
+        {shown.length === 0 && (
+          <li className="empty">{tr("Nenhuma mensagem.")}</li>
+        )}
         {shown.map((l, i) => (
           <li key={i} data-level={l.level}>
             <time>
-              {new Date(l.time).toLocaleTimeString("pt-BR", {
+              {new Date(l.time).toLocaleTimeString(locale(), {
                 hourCycle: "h23",
               })}
             </time>
