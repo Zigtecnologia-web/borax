@@ -283,6 +283,94 @@ const fields = [
   "updated",
 ];
 
+// Alguns clientes recebem os campos REST em content e o cursor em
+// structuredContent. Usar apenas representações da mesma resposta MCP.
+function decodeRead(key: string, value: unknown) {
+  const payload = decode(value);
+  if (key !== search) return payload;
+  const response = obj(value);
+  if (response.structuredContent == null || !Array.isArray(response.content))
+    return payload;
+  const page = obj(payload);
+  if (page.error || page.errors || Array.isArray(page.issues)) return page;
+  const connection = page.issues == null ? undefined : obj(page.issues);
+  if (
+    Array.isArray(connection?.nodes) &&
+    connection.nodes.every(
+      (node) =>
+        node?.fields?.updated &&
+        node?.fields?.status?.name &&
+        node?.fields?.summary,
+    )
+  )
+    return page;
+  for (const block of response.content) {
+    if (block?.type !== "text" || typeof block.text !== "string") continue;
+    let details: Row;
+    try {
+      details = obj(decode({ content: [block] }));
+    } catch {
+      continue;
+    }
+    if (!Array.isArray(details.issues) || details.error || details.errors)
+      continue;
+    if (!connection) return details;
+    if (!Array.isArray(connection.nodes)) continue;
+    // Uma prévia textual truncada não pode substituir a página completa.
+    const rows = details.issues;
+    if (
+      rows.length !== connection.nodes.length ||
+      !rows.every((row) => row?.fields)
+    )
+      continue;
+    const keys = new Set(rows.map((row) => row.key));
+    if (connection.nodes.some((node) => node?.key && !keys.has(node.key)))
+      continue;
+    return { ...details, ...page, issues: { ...connection, nodes: rows } };
+  }
+  return page;
+}
+
+function issueList(payload: unknown) {
+  const page = obj(payload);
+  if (page.error || page.errors)
+    throw Error("O Jira recusou a busca de tarefas.");
+  const connection =
+    Array.isArray(page.issues) || !page.issues ? undefined : obj(page.issues);
+  const rows = connection ? connection.nodes : page.issues;
+  if (!Array.isArray(rows)) {
+    throw Error(
+      "A busca do Jira não retornou uma lista de tarefas reconhecida. A lista anterior foi preservada.",
+    );
+  }
+  const metadata = connection?.pageInfo ?? page.pageInfo;
+  const info = metadata == null ? undefined : obj(metadata);
+  if (info && typeof info.hasNextPage !== "boolean")
+    throw Error("O Jira retornou uma paginação inválida.");
+  const last = info ? !info.hasNextPage : page.isLast;
+  const cursor = info?.endCursor ?? page.nextPageToken;
+  const token = last === true || typeof cursor !== "string" ? "" : cursor;
+  if (last === false && !token.trim())
+    throw Error("O Jira não enviou a próxima página. Tente novamente.");
+  return {
+    rows: array(rows).map((row) => {
+      if (!connection || row.fields) return row;
+      // Os nós compactos podem trazer os campos diretamente no item.
+      return {
+        id: row.issueId ?? row.id,
+        key: row.key ?? row.issueKey,
+        fields: {
+          ...row,
+          updated: row.updated ?? row.updatedAt,
+          status:
+            typeof row.status === "string" ? { name: row.status } : row.status,
+        },
+      };
+    }),
+    token,
+  };
+}
+
 /** Lê uma página da busca. Itens malformados são ignorados e informados pela chave. */
 export function issuePage(
   payload: unknown,
@@ -290,10 +378,10 @@ export function issuePage(
   server: number,
   account: string,
 ) {
-  const page = obj(payload);
+  const { rows, token } = issueList(payload);
   const items: { body: Body; fields: Row }[] = [];
   const skipped: string[] = [];
-  for (const row of array(page.issues)) {
+  for (const row of rows) {
     try {
       items.push({
         body: fromIssue(row, site, server, account),
@@ -307,14 +395,6 @@ export function issuePage(
       );
     }
   }
-  const token =
-    page.isLast === true
-      ? ""
-      : typeof page.nextPageToken === "string"
-        ? page.nextPageToken
-        : "";
-  if (!token && page.isLast === false)
-    throw Error("O Jira não enviou a próxima página. Tente novamente.");
   return { items, skipped, token };
 }
 const agents: Agent[] = ["claude", "codex"];
@@ -388,7 +468,8 @@ export async function jiraRead(
   args: Row,
   background: boolean,
 ) {
-  return decode(
+  return decodeRead(
+    key,
     await invoke("jira_read", {
       background,
       op: {
@@ -588,17 +669,12 @@ export function syncJira(
     });
     const binding = config ?? previous;
     if (!binding) return { binding: null, count: 0, skipped: [] };
-    const { code, cloud, account, agent, server, url } = binding;
+    const { code, cloud, account, server, url } = binding;
     if (!validKey.test(code)) throw Error("Projeto Jira inválido.");
-    async function queryTool(key: string, args: Row = {}) {
+    const queryTool = async (key: string, args: Row = {}) => {
       if (!active()) throw Error("Consulta cancelada.");
-      return decode(
-        await invoke("jira_read", {
-          background,
-          op: { id: server, project, agent, kind: "tools", key, args },
-        }),
-      );
-    }
+      return jiraRead(binding, project, key, args, background);
+    };
     async function verify() {
       if (jiraAccount(await queryTool(identity)).id !== account)
         throw Error("A conta Jira mudou. Confira o vínculo do projeto.");

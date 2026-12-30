@@ -255,6 +255,22 @@ try {
                   createJiraIssue: { key: "ME-999" },
                   transitionJiraIssue: { success: true },
                 };
+                if (p.op.key === "searchJiraIssuesUsingJql" && source !== "borax") {
+                  const { issues, isLast, nextPageToken } = data[p.op.key];
+                  if (p.op.args.nextPageToken && p.op.args.nextPageToken !== "two")
+                    throw Error("Cursor incorreto");
+                  return {
+                    structuredContent: {
+                      issues: {
+                        nodes: source === "claude" ? issues.map(({key}) => ({key})) : issues,
+                        pageInfo: { hasNextPage: !isLast, endCursor: nextPageToken ?? null },
+                      },
+                    },
+                    content: source === "claude"
+                      ? [{ type: "text", text: JSON.stringify({ issues }) }]
+                      : [],
+                  };
+                }
                 return {
                   isError: false,
                   content: [

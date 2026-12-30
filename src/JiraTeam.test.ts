@@ -196,3 +196,64 @@ it("conta relatores na equipe e lê o épico pai", () => {
   expect(body.jira?.epicName).toBe("Edital");
   expect(body.jira?.parent).toBe("");
 });
+
+it("lê issues.nodes do MCP e respeita o cursor da última página", () => {
+  const first = issuePage(
+    {
+      issues: {
+        nodes: [row("APP-1", { name: "Aberta" })],
+        pageInfo: { hasNextPage: true, endCursor: "pagina-2" },
+      },
+    },
+    site,
+    1,
+    "user",
+  );
+  expect(first.items[0].body.jira?.key).toBe("APP-1");
+  expect(first.token).toBe("pagina-2");
+  const last = issuePage(
+    {
+      issues: {
+        nodes: [],
+        pageInfo: { hasNextPage: false, endCursor: "ignorar" },
+      },
+    },
+    site,
+    1,
+    "user",
+  );
+  expect(last).toEqual({ items: [], skipped: [], token: "" });
+  expect(() =>
+    issuePage(
+      { issues: { nodes: [], pageInfo: { hasNextPage: true } } },
+      site,
+      1,
+      "user",
+    ),
+  ).toThrow(/próxima página/);
+  expect(() =>
+    issuePage({ issues: { totalCount: 0 } }, site, 1, "user"),
+  ).toThrow();
+});
+
+it("lê um nó compacto sem inventar título, data ou chave", () => {
+  const compact = {
+    issueKey: "APP-2",
+    issueId: "2",
+    updatedAt: "2026-12-29",
+    summary: "Conferir o perfil",
+    status: "Aberta",
+  };
+  const page = issuePage(
+    { issues: { nodes: [compact, { issueKey: "APP-3" }] } },
+    site,
+    1,
+    "user",
+  );
+  expect(page.items[0].body.jira).toMatchObject({
+    key: "APP-2",
+    status: "Aberta",
+    issue: "2",
+  });
+  expect(page.skipped).toEqual(["APP-3"]);
+});

@@ -2,6 +2,8 @@
 
 ## Em desenvolvimento
 
+- Corrigida a falha “Lista ausente na resposta do Jira” nas buscas que usam `issues.nodes`. A importação e a lista da equipe agora leem também a paginação por `pageInfo`. [ADR 114](docs/adr/114-importacao-jira.md).
+
 - Em Tarefas, o botão com a logo do Jira aparece somente quando o BÓRAX detecta uma conexão MCP compatível no projeto.
 
 - [Importação do Jira](docs/adr/114-importacao-jira.md) com consulta automática de conta e site, progresso por etapa e nova tentativa no mesmo projeto. A Central exibe os resultados sem filtros anteriores de tipo e status.
