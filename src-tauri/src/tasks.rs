@@ -347,6 +347,7 @@ fn apply(
     }
     let raw = serde_json::to_string(&b).map_err(|_| STALE)?;
     // Um item inválido é ignorado e informado; os demais seguem na mesma transação.
+    let received = items.len();
     let mut skipped = Vec::new();
     for body in items {
         let j = body.jira.as_ref().ok_or(STALE)?;
@@ -379,6 +380,9 @@ fn apply(
  ON CONFLICT(root,origin) WHERE origin<>'' DO UPDATE SET
  body=json_set(excluded.body,'$.planned',json_extract(tasks.body,'$.planned'),'$.steps',json(tasks.body->'$.steps')),
  version=tasks.version+1 WHERE tasks.body->>'$.jira.server' IS NOT excluded.body->>'$.jira.server' OR tasks.body->>'$.jira.updated' IS NOT excluded.body->>'$.jira.updated' OR tasks.body->>'$.jira.key' IS NOT excluded.body->>'$.jira.key' OR tasks.body->>'$.jira.completed' IS NOT excluded.body->>'$.jira.completed' OR tasks.body->>'$.jira.status' IS NOT excluded.body->>'$.jira.status' OR tasks.body->>'$.jira.category' IS NOT excluded.body->>'$.jira.category' OR tasks.body->>'$.jira.children' IS NOT excluded.body->>'$.jira.children' OR tasks.body->>'$.jira.parent' IS NOT excluded.body->>'$.jira.parent' OR tasks.body->>'$.jira.epic' IS NOT excluded.body->>'$.jira.epic' OR tasks.body->>'$.jira.epicName' IS NOT excluded.body->>'$.jira.epicName' OR tasks.body->>'$.jira.reporter' IS NOT excluded.body->>'$.jira.reporter' OR tasks.body->>'$.jira.reporterAvatar' IS NOT excluded.body->>'$.jira.reporterAvatar' OR tasks.body->>'$.jira.avatar' IS NOT excluded.body->>'$.jira.avatar' OR tasks.body->>'$.jira.assignee' IS NOT excluded.body->>'$.jira.assignee'",params![root,origin,data]).map_err(err)?;
+    }
+    if received > 0 && skipped.len() == received {
+        return Err("Nenhuma tarefa passou na validação. Confira os campos e os limites de tamanho no Jira. O vínculo anterior foi mantido.".into());
     }
     tx.execute("INSERT INTO preferences(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",params![key,raw]).map_err(err)?;
     tx.commit().map_err(err)?;
@@ -468,6 +472,13 @@ fn jira_batch_merges_and_rolls_back() {
     let mut odd = item("ME-2", "6");
     odd.jira.as_mut().unwrap().category = "other".into();
     assert!(prepare(odd).is_err());
+    let mut invalid = item("ME-3", "6");
+    invalid.jira.as_mut().unwrap().status = String::new();
+    assert!(
+        apply(&store, id, binding("6"), Some(binding("5")), vec![invalid])
+            .unwrap_err()
+            .contains("Nenhuma tarefa")
+    );
     let mut broken = item("ME-3", "6");
     broken.jira.as_mut().unwrap().status = String::new();
     let mut fresh = item("ME-4", "6");

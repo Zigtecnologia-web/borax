@@ -191,6 +191,10 @@ try {
                     p.op.args.view !== "full")
                 )
                   throw Error("Faltam pessoas");
+                if (p.op.key === "searchJiraIssuesUsingJql" && !window.failedOnce && !window.jiraLink) {
+                  window.failedOnce = true;
+                  throw Error("Falha simulada");
+                }
                 if (p.op.key === "searchJiraIssuesUsingJql")
                   (window.jqls ??= []).push(p.op.args.jql);
                 if (p.op.key === "createJiraIssue") window.created = p.op.args;
@@ -467,15 +471,10 @@ try {
       await btn("Revisar publicação do comentário").click();
       await page.getByText(/Jira confirmou/).waitFor();
       await btn("Fechar").click();
+      // O tipo anterior não pode esconder os itens depois de vincular.
+      await tools.getByLabel("Tipo", { exact: true }).selectOption("task");
       await btn("Jira").click();
-      const selector = page.getByRole("combobox", { name: "Servidor" });
-      await selector.waitFor();
-      await page.waitForFunction(
-        (id) => document.querySelector("dialog.taskModal option:checked[value='" + id + "']"),
-        id,
-      );
-      assert.equal(await selector.inputValue(), String(id));
-      await btn("Consultar conta e sites").click();
+      assert.equal(await page.getByLabel("Servidor").count(), 0);
       const input = page.getByPlaceholder("Buscar por nome ou sigla");
       await input.fill("educacao");
       await page.getByRole("button", { name: /Educação/ }).waitFor();
@@ -483,9 +482,16 @@ try {
       await page.getByRole("button", { name: /Trilhas Demo ME/ }).click();
       if (shots && engine === chromium)
         await page.screenshot({ path: "docs/preview/jira-projetos.png" });
-      await btn("Vincular e carregar minhas tarefas").click();
+      const button = btn("Importar tarefas · ME");
+      await button.click();
+      await page.getByRole("alert").filter({ hasText: "Falha simulada" }).waitFor();
+      const retry = btn("Tentar importar novamente · ME");
+      assert.ok(await retry.isVisible());
+      await retry.click();
       await page.locator("dialog.taskModal").waitFor({ state: "detached" });
       await page.getByText("2 em aberto no Jira").waitFor();
+      assert.equal(await tools.getByLabel("Tipo", { exact: true }).inputValue(), "");
+      assert.ok(await page.locator(".taskRow:has(.jiraSign)").count() > 0);
       await page.locator("nav").getByText("Início", { exact: true }).click();
       await page.locator("nav").getByText("Tarefas", { exact: true }).click();
       await page.waitForFunction(() => window.syncs === 2);

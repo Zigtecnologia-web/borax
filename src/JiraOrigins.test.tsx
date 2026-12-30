@@ -8,7 +8,7 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { invoke } from "@tauri-apps/api/core";
-import { JiraPanel } from "./TaskJira";
+import { JiraPanel, syncJira } from "./TaskJira";
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 afterEach(() => {
@@ -49,10 +49,7 @@ it("mantém as origens separadas e usa o agente do servidor escolhido", async ()
   mount();
   await screen.findByText("Claude Code · Demo");
   await screen.findByText("BÓRAX · Local");
-  const selector = screen.getByLabelText<HTMLSelectElement>("Servidor");
-  expect(selector.value).toBe("0");
-  fireEvent.change(selector, { target: { value: String(claude) } });
-  fireEvent.click(screen.getByText("Consultar conta e sites"));
+  fireEvent.click(screen.getByText("Claude Code · Demo"));
   await waitFor(() =>
     expect(invoke).toHaveBeenCalledWith("jira_read", {
       background: false,
@@ -78,4 +75,128 @@ it("não junta ferramentas de perfis diferentes para simular acesso", async () =
   mount();
   await screen.findByText(/Nenhum Jira disponível/);
   expect(screen.queryByText("Consultar conta e sites")).toBeNull();
+});
+
+it("abre o projeto direto, reduz páginas grandes e mostra o progresso até salvar", async () => {
+  const calls: number[] = [];
+  const onLinked = vi.fn();
+  let release!: (v: string[]) => void;
+  const pending = new Promise<string[]>((resolve) => {
+    release = resolve;
+  });
+  vi.mocked(invoke).mockImplementation(async (cmd, params) => {
+    const { agent, op } = params as {
+      agent: string;
+      op: { key: string; args: { maxResults: number } };
+    };
+    switch (cmd) {
+      case "jira_agent_tools":
+        return agent === "claude"
+          ? [
+              ...tools(claude, "Claude Code · Demo"),
+              { kind: "tools", key: "listJiraProjects", id: claude },
+            ]
+          : [];
+      case "mcp_chat":
+      case "list_tasks":
+        return [];
+      case "jira_binding":
+        return null;
+      case "jira_apply":
+        return pending;
+      case "jira_read": {
+        const wrap = (data: unknown) => ({ structuredContent: { data } });
+        if (op.key === "atlassianUserInfo")
+          return wrap({ accountId: "me", displayName: "Ana" });
+        if (op.key === "getAccessibleAtlassianResources")
+          return wrap([{ id: "test", url: "https://demo.atlassian.net" }]);
+        if (op.key === "listJiraProjects")
+          return wrap({ values: [{ key: "APP", name: "Trilhas" }] });
+        if (op.key === "searchJiraIssuesUsingJql") {
+          calls.push(op.args.maxResults);
+          if (calls.length === 1) throw Error("Resposta Jira muito grande.");
+          return wrap({
+            issues: [
+              {
+                id: 123,
+                key: "APP-1",
+                fields: {
+                  status: { name: "Aberta" },
+                  summary: "Revisar",
+                  updated: "2026-12-29",
+                },
+              },
+            ],
+            isLast: true,
+          });
+        }
+      }
+    }
+    throw Error(cmd);
+  });
+  render(
+    <JiraPanel
+      project={19}
+      preferred="codex"
+      onLinked={onLinked}
+      onRemote={vi.fn()}
+      save={vi.fn()}
+    />,
+  );
+  fireEvent.click(await screen.findByText("Trilhas"));
+  fireEvent.click(
+    screen.getByRole("button", { name: "Importar tarefas · APP" }),
+  );
+  await screen.findByText("Salvando tarefas no BÓRAX…");
+  expect(calls).toEqual([25, 12]);
+  expect(onLinked).not.toHaveBeenCalled();
+  release([]);
+  await waitFor(() =>
+    expect(onLinked).toHaveBeenCalledWith(
+      expect.objectContaining({ agent: "claude", code: "APP" }),
+      1,
+      [],
+    ),
+  );
+});
+
+it("distingue uma busca vazia de uma página inteiramente inválida", async () => {
+  let issues: unknown[] = [{ key: "APP-10", fields: {} }];
+  const persisted = vi.fn();
+  const binding = {
+    server: 4,
+    agent: "claude" as const,
+    account: "me",
+    cloud: "test",
+    url: "https://demo.atlassian.net",
+    code: "APP",
+    name: "Trilhas",
+    synced: "",
+  };
+  vi.mocked(invoke).mockImplementation(async (cmd, params) => {
+    if (cmd === "jira_binding") return null;
+    if (cmd === "list_tasks") return [];
+    if (cmd === "mcp_chat") return tools(4, "Demo");
+    if (cmd === "jira_apply") {
+      persisted();
+      return [];
+    }
+    const key = (params as { op: { key: string } }).op.key;
+    return {
+      structuredContent:
+        key === "atlassianUserInfo"
+          ? { accountId: "me" }
+          : { issues, isLast: true },
+    };
+  });
+  await expect(syncJira(21, binding, false)).rejects.toThrow(
+    /campos necessários/,
+  );
+  expect(persisted).not.toHaveBeenCalled();
+  issues = [];
+  await expect(syncJira(21, binding, false)).resolves.toMatchObject({
+    count: 0,
+    skipped: [],
+  });
+  expect(persisted).toHaveBeenCalledTimes(1);
 });

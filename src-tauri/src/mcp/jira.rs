@@ -515,6 +515,22 @@ mod tests {
                 .run("demo", &op, |q| q["mcp_server"]["name"] == "demo")
                 .unwrap();
             assert_eq!(result["content"][0]["text"], "tool response");
+            let mut search = op.clone();
+            search.key = READ[2].into();
+            search.args = json!({
+              "cloudId":"demo","view":"full","fields":["summary","description","status","updated"],
+              "maxResults":25,"jql":"project = APP AND assignee = currentUser()"
+            })
+            .as_object()
+            .unwrap()
+            .clone();
+            let page = c
+                .run("demo", &search, |q| q["mcp_server"]["name"] == "demo")
+                .unwrap();
+            assert_eq!(page["isError"], false);
+            let data: Value =
+                serde_json::from_str(page["content"][0]["text"].as_str().unwrap()).unwrap();
+            assert_eq!(data["data"]["issues"][0]["key"], "APP-11");
             if kind == Agent::Claude {
                 assert!(c.run("demo", &op, |_| false).is_err());
             }

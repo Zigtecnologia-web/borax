@@ -911,3 +911,143 @@
     flex: 1;
   }
 }
+
+/* Importação do Jira */
+.taskModal:has(.jiraImport) {
+  padding: 0;
+  width: min(460px, 94vw);
+  box-shadow: 0 22px 70px #090a1b36;
+}
+.jiraImport > header,
+.jiraImport .jiraAccount,
+.jiraImport .jiraWorking,
+.jiraImport .jiraProblem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.jiraImport > header {
+  border-bottom: none;
+  height: auto;
+  padding: 20px 48px 16px 22px;
+}
+.jiraImport > header h2 {
+  color: var(--ink);
+  margin: 0;
+  letter-spacing: -0.4px;
+}
+.jiraImport > header .mcpLogo {
+  display: grid;
+  place-items: center;
+  background: #e9f1ff;
+  color: #1769df;
+  border-radius: 9px;
+}
+.jiraImport > header .mcpLogo svg {
+  width: 19px;
+  height: 19px;
+}
+.taskModal .jiraImport > fieldset {
+  padding: 0 22px 6px;
+}
+.jiraImport .jiraAccount {
+  justify-content: space-between;
+  margin-bottom: 15px;
+  padding-bottom: 15px;
+  border-bottom: 1px solid var(--line);
+}
+.jiraAccount small {
+  color: var(--muted);
+  display: block;
+  font-size: 12px;
+}
+.jiraAccount button {
+  color: var(--violet);
+  font-size: 12px;
+}
+.taskModal .jiraConnections button {
+  justify-content: space-between;
+  padding: 14px;
+}
+.jiraConnections label, .jiraConnections, .jiraMissing {
+  margin: 12px 0;
+}
+.jiraImport .jiraSearch {
+  display: block;
+  position: relative;
+}
+.jiraSearch svg {
+  position: absolute;
+  left: 12px;
+  top: calc(50% - 4px);
+  color: var(--muted);
+}
+.taskModal .jiraSearch input[type="search"] {
+  padding: 10px 12px 10px 36px;
+}
+.taskModal .jiraImport .jiraProjects label {
+  font-weight: 600;
+}
+.jiraImport .jiraProjects [role="group"] button {
+  min-height: 41px;
+  border-radius: 7px;
+}
+.jiraImport .jiraProjects button > span {
+  margin-right: auto;
+}
+.jiraImport .jiraProjects button > i {
+  width: 16px;
+  flex: none;
+}
+.jiraImport .jiraProjects button[aria-pressed="true"] {
+  background: var(--color-primary-soft);
+  color: var(--violet);
+  font-weight: 600;
+}
+.jiraImport > footer {
+  display: block;
+  font-size: 13px;
+  color: var(--ink);
+  user-select: text;
+  position: sticky;
+  bottom: 0;
+  background: var(--color-background);
+  padding: 12px 22px 20px;
+  border-top: 1px solid var(--line);
+}
+.jiraImport > footer:empty { display: none; }
+@media (max-height: 630px) {
+  .jiraImport:has(.jiraProblem) footer p { display: none; }
+  .jiraImport:has(.jiraProblem) .jiraProjects [role="group"] {
+    max-height: clamp(55px, 90vh - 335px, 150px);
+  }
+}
+.jiraImport > footer p {
+  margin: 0;
+  font-size: 12px;
+}
+.taskModal .jiraImport .taskPrimary {
+  min-height: 42px;
+  border-radius: 9px;
+}
+.jiraImport .jiraProblem {
+  margin-bottom: 10px;
+  color: var(--color-danger);
+  align-items: flex-start;
+  padding: 10px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--color-danger) 8%, transparent);
+  max-height: 22vh;
+  overflow: auto;
+}
+.jiraProblem strong { display: block; }
+.jiraImport .jiraWorking {
+  min-height: 42px;
+  justify-content: center;
+  color: var(--violet);
+  font-weight: 600;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .jiraWorking svg { animation: jiraSpin 1s linear infinite; }
+}
+@keyframes jiraSpin { to { transform: rotate(360deg); } }

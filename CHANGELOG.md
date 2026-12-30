@@ -2,6 +2,8 @@
 
 ## Em desenvolvimento
 
+- [Importação do Jira](docs/adr/114-importacao-jira.md) com consulta automática de conta e site, progresso por etapa e nova tentativa no mesmo projeto. A Central exibe os resultados sem filtros anteriores de tipo e status.
+
 - Tarefas encontra servidores Jira compatíveis no BÓRAX, Claude Code e Codex. A importação usa a sessão MCP escolhida e não requer serviço próprio. [ADR 113](docs/adr/113-jira-mcp-agentes.md).
 
 ## Site · 29/12/2026

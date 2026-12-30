@@ -1,3 +1,12 @@
+import {
+  Check,
+  Download,
+  LoaderCircle,
+  Search,
+  CircleAlert,
+  ChevronRight,
+} from "lucide-react";
+import { Logo } from "./mcp/Logo";
 import { people, peoplePhotos, JiraPhotos } from "./JiraPeople";
 import { SubtaskForm } from "./JiraWorkflow";
 import { useEffect, useState, useRef } from "react";
@@ -206,7 +215,10 @@ export function fromIssue(
       account,
       cloud: site.id,
       key,
-      issue: str(r.id, "o identificador da demanda"),
+      issue:
+        typeof r.id === "number" && Number.isSafeInteger(r.id) && r.id > 0
+          ? String(r.id)
+          : str(r.id, "o identificador da demanda"),
       url: site.url + "/browse/" + key,
       completed,
       subtask,
@@ -504,11 +516,16 @@ export function syncJira(
   config?: JiraBinding,
   background = true,
   active = () => true,
+  progress: (message: string) => void = () => {},
 ) {
   const pending = ongoing.get(project);
   if (pending && !config) return pending;
   const job = async () => {
-    if (pending) await pending.catch(() => {});
+    if (pending) {
+      progress("Aguardando a sincronização anterior…");
+      await pending.catch(() => {});
+    }
+    progress("Conferindo sua conta…");
     const previous = await invoke<JiraBinding | null>("jira_binding", {
       project,
     });
@@ -539,7 +556,8 @@ export function syncJira(
     const photos = new JiraPhotos();
     const items = new Map<string, Body>();
     const skipped = new Set<string>();
-    async function collect(jql: string) {
+    let pageSize = 25;
+    async function collect(jql: string, related = false) {
       const seen = new Set<string>();
       let token = "";
       do {
@@ -548,19 +566,38 @@ export function syncJira(
             "O Jira não concluiu a paginação. A lista anterior foi preservada.",
           );
         seen.add(token);
-        const page = issuePage(
-          await queryTool(search, {
-            cloudId: cloud,
-            jql,
-            ...(full ? { view: "full" } : {}),
-            fields,
-            maxResults: 25,
-            ...(token ? { nextPageToken: token } : {}),
-          }),
-          { id: cloud, url },
-          server,
-          account,
+        const stage = related
+          ? "Buscando tarefas relacionadas"
+          : "Buscando suas tarefas";
+        progress(
+          stage + (items.size ? " · " + items.size + " encontradas" : "…"),
         );
+        let payload: unknown;
+        for (;;) {
+          try {
+            payload = await queryTool(search, {
+              cloudId: cloud,
+              jql,
+              ...(full ? { view: "full" } : {}),
+              fields,
+              maxResults: pageSize,
+              ...(token ? { nextPageToken: token } : {}),
+            });
+            break;
+          } catch (error) {
+            // Repetir apenas leituras rejeitadas pelo tamanho da resposta.
+            if (
+              pageSize === 1 ||
+              !/Resposta Jira muito grande|Resposta excede o limite/.test(
+                String(error),
+              )
+            )
+              throw error;
+            pageSize = Math.max(1, Math.floor(pageSize / 2));
+            progress("Buscando em lotes menores…");
+          }
+        }
+        const page = issuePage(payload, { id: cloud, url }, server, account);
         for (const { body, fields: raw } of page.items) {
           photos.collect(body.jira!, raw);
           items.set(body.jira!.issue, body);
@@ -574,7 +611,11 @@ export function syncJira(
       prefix +
         "(assignee = currentUser() OR reporter = currentUser()) AND statusCategory != Done ORDER BY updated DESC",
     );
-    const assigned = items.size;
+    if (!items.size && skipped.size)
+      throw Error(
+        "O Jira devolveu tarefas sem os campos necessários. Confira as permissões de leitura da conexão.",
+      );
+    const assigned = new Set([...items.values()].map((b) => b.jira!.key));
     // Reconcile previously imported issues, including those just closed or reassigned.
     const known = await invoke<Task[]>("list_tasks", { project });
     const fetched = new Set<string>();
@@ -622,6 +663,7 @@ export function syncJira(
             "key in (" +
             batch.map((k) => '"' + k + '"').join(",") +
             ") ORDER BY key ASC",
+          true,
         );
       }
     }
@@ -642,21 +684,28 @@ export function syncJira(
         }
       }
     }
-    if (catalog.some((t) => t.key === "getPeopleInfo"))
+    if (catalog.some((t) => t.key === "getPeopleInfo")) {
+      progress("Carregando fotos da equipe…");
       await photos.fill((identifier) =>
         queryTool("getPeopleInfo", { cloudId: cloud, identifier }),
       );
+    }
+    progress("Confirmando a conta do Jira…");
     await verify();
     if (!active()) throw Error("Consulta cancelada.");
     const updated = { ...binding, synced: new Date().toISOString() };
+    progress("Salvando tarefas no BÓRAX…");
     const refused = await invoke<string[] | null>("jira_apply", {
       project,
       previous: previous ?? null,
       binding: updated,
       items: [...items.values()],
     });
-    (refused ?? []).forEach((k) => skipped.add(k));
-    return { binding: updated, count: assigned, skipped: [...skipped] };
+    for (const key of refused ?? []) {
+      skipped.add(key);
+      assigned.delete(key);
+    }
+    return { binding: updated, count: assigned.size, skipped: [...skipped] };
   };
   const promise = job().finally(() => {
     if (ongoing.get(project) === promise) ongoing.delete(project);
@@ -676,7 +725,7 @@ export function JiraPanel({
   project: number;
   linked?: JiraBinding | null;
   onRemote: () => Promise<void>;
-  onLinked: (binding: JiraBinding, count: number) => void;
+  onLinked: (binding: JiraBinding, count: number, skipped: string[]) => void;
   task?: Task;
   save: (b: Body, t?: Task) => Promise<number>;
   preferred: ChatPosition["agent"];
@@ -702,6 +751,10 @@ export function JiraPanel({
     [busy, lock] = useState(false),
     [notice, tell] = useState(""),
     [ready, allow] = useState(false);
+  const [stage, setStage] = useState("");
+  const [attempt, retry] = useState(0);
+  const [choosing, setChoosing] = useState(false);
+  const started = useRef(false);
   const manual = useRef(false);
   const alive = useRef(true);
   useEffect(() => {
@@ -741,7 +794,7 @@ export function JiraPanel({
       live = false;
       alive.current = false;
     };
-  }, [project, j?.server]);
+  }, [project, j?.server, attempt]);
   const candidates = tools.filter(
     (t) =>
       t.key === (j ? read : search) &&
@@ -771,14 +824,18 @@ export function JiraPanel({
   const site = sites.find((s) => s.id === cloud);
   const has = (key: string) =>
     tools.some((t) => t.agent === agent && t.id === server && t.key === key);
-  async function run(fn: () => Promise<void>) {
+  async function run(fn: () => Promise<void>, message = "Consultando o Jira…") {
     if (busy) return;
     lock(true);
+    setStage(message);
     tell("");
     try {
       await fn();
     } catch (e) {
-      tell(e instanceof Error ? e.message : String(e));
+      tell(
+        (e instanceof Error ? e.message : String(e)) ||
+          "A consulta falhou. Tente novamente.",
+      );
     } finally {
       lock(false);
     }
@@ -835,6 +892,7 @@ export function JiraPanel({
   ) {
     if (j || !projectTool) return;
     if (checkAccount) await who();
+    setStage("Carregando projetos…");
     const inputs = { startAt, maxResults: 50 };
     const result = await call(
       projectTool,
@@ -856,7 +914,9 @@ export function JiraPanel({
     setLoaded(true);
   }
   async function connect() {
+    setStage("Conferindo sua conta…");
     const u = await who();
+    setStage("Procurando sites Jira…");
     const all = jiraSites(await call(sitesTool)).filter(
       (s) =>
         s.url.startsWith("https://") &&
@@ -866,14 +926,18 @@ export function JiraPanel({
     identify(u.id);
     label(u.name);
     list(all);
-    choose(all[0].id);
-    await loadProjects(all[0].id, 0, false);
+    const initial =
+      all.find((s) => s.id === linked?.cloud) ??
+      (all.length === 1 ? all[0] : undefined);
+    choose(initial?.id ?? "");
+    if (initial) await loadProjects(initial.id, 0, false);
   }
   async function linkProject() {
-    if (!site || !validKey.test(code)) return;
+    if (!site || !validKey.test(code))
+      throw Error("Escolha um projeto do Jira.");
     const item = projects.find((p) => p.key === code);
     if (projectTool && !item) throw Error("Selecione um projeto disponível.");
-    const { binding, count } = await syncJira(
+    const { binding, count, skipped } = await syncJira(
       project,
       {
         server,
@@ -887,8 +951,11 @@ export function JiraPanel({
       },
       false,
       () => alive.current,
+      (message) => {
+        if (alive.current) setStage(message);
+      },
     );
-    if (alive.current && binding) onLinked(binding, count);
+    if (alive.current && binding) onLinked(binding, count, skipped);
   }
   async function refresh() {
     if (!j || !site) throw Error("Selecione a instância vinculada.");
@@ -1028,12 +1095,285 @@ export function JiraPanel({
     list([]);
 
     identify("");
+    label("");
     allow(false);
     tell("");
   }
+  // Só a janela de importação inicia a leitura da conexão escolhida.
+  useEffect(() => {
+    if (
+      j ||
+      (checking && !manual.current && !linked) ||
+      !selected ||
+      started.current ||
+      choosing ||
+      busy
+    )
+      return;
+    started.current = true;
+    void run(connect);
+  }, [checking, selected, choosing, busy, j, linked]);
+
+  if (!j) {
+    const options = [...new Map(candidates.map((t) => [t.id, t])).values()];
+    const current = projects.find((p) => p.key === code);
+    const canImport =
+      !!site && validKey.test(code) && (!projectTool || !!current);
+    const origin = (t: Tool) => (t.id > 0 ? "BÓRAX · " + t.server : t.server);
+    function chooseConnection(t: Tool, permission?: Agent) {
+      manual.current = true;
+      started.current = false;
+      reset();
+      select(t.id);
+      profile(
+        permission ??
+          candidates.find((x) => x.id === t.id && x.agent === localProfile)
+            ?.agent ??
+          t.agent!,
+      );
+      setChoosing(false);
+    }
+    const profiles = candidates.filter((t) => t.id === server && server > 0);
+    const canChange = options.length > 1 || profiles.length > 1;
+    return (
+      <div className="jiraImport">
+        <header>
+          <Logo names={["Jira"]} size={24} />
+          <h2>Importar do Jira</h2>
+        </header>
+        <fieldset disabled={busy}>
+          {!selected || choosing ? (
+            <>
+              {options.length > 0 && (
+                <div className="jiraConnections">
+                  <strong>Escolha a conexão</strong>
+                  {options.map((t) => (
+                    <button
+                      key={t.id}
+                      className="taskWide"
+                      onClick={() => chooseConnection(t)}
+                    >
+                      {origin(t)}
+                      <ChevronRight aria-hidden="true" />
+                    </button>
+                  ))}
+                  {profiles.length > 1 && (
+                    <label>
+                      Permissões do BÓRAX
+                      <select
+                        value={localProfile}
+                        onChange={(e) =>
+                          selected &&
+                          chooseConnection(selected, e.target.value as Agent)
+                        }
+                      >
+                        <option value="claude">Claude Code</option>
+                        <option value="codex">Codex</option>
+                      </select>
+                    </label>
+                  )}
+                </div>
+              )}
+              {checking ? (
+                <p className="jiraWorking" role="status">
+                  <LoaderCircle />
+                  Procurando conexões com o Jira…
+                </p>
+              ) : (
+                !options.length && (
+                  <div className="jiraMissing">
+                    <strong>Nenhum Jira disponível</strong>
+                    <p>
+                      Confira a conexão no BÓRAX, Claude Code ou Codex e permita
+                      consultar sua conta, sites e tarefas.
+                    </p>
+                    {!!failures.length && (
+                      <details>
+                        <summary>Ver detalhes</summary>
+                        {failures.map((f) => (
+                          <p key={f}>{f}</p>
+                        ))}
+                      </details>
+                    )}
+                    <button
+                      className="taskWide"
+                      onClick={() => {
+                        setChecking(true);
+                        retry((n) => n + 1);
+                      }}
+                    >
+                      Buscar novamente
+                    </button>
+                  </div>
+                )
+              )}
+            </>
+          ) : (
+            <>
+              <div className="jiraAccount">
+                <div>
+                  <strong>
+                    {name && name !== account ? name : origin(selected)}
+                  </strong>
+                  <small>
+                    {name && name !== account ? origin(selected) : ""}
+                    {site && sites.length === 1
+                      ? (name && name !== account ? " · " : "") +
+                        new URL(site.url).host
+                      : ""}
+                  </small>
+                </div>
+                {canChange && (
+                  <button onClick={() => setChoosing(true)}>Trocar</button>
+                )}
+              </div>
+              {sites.length > 1 && (
+                <label>
+                  Site Jira
+                  <select
+                    value={cloud}
+                    onChange={(e) => {
+                      const id = e.target.value;
+                      clearProjects();
+                      choose(id);
+                      if (id) void run(() => loadProjects(id));
+                    }}
+                  >
+                    <option value="" disabled>
+                      Escolha um site
+                    </option>
+                    {sites.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {new URL(s.url).host}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              {site &&
+                (projectTool ? (
+                  loaded && (
+                    <div className="jiraProjects">
+                      <label>
+                        Escolha o projeto
+                        <span className="jiraSearch">
+                          <Search aria-hidden="true" />
+                          <input
+                            type="search"
+                            placeholder="Buscar por nome ou sigla"
+                            value={query}
+                            onChange={(e) => {
+                              filter(e.target.value);
+                              selectProject("");
+                            }}
+                          />
+                        </span>
+                      </label>
+                      <div role="group" aria-label="Projetos disponíveis">
+                        {visible.map((p) => (
+                          <button
+                            type="button"
+                            key={p.key}
+                            aria-pressed={code === p.key}
+                            onClick={() => selectProject(p.key)}
+                          >
+                            <span>{p.name}</span>
+                            <b>{p.key}</b>
+                            {code === p.key ? (
+                              <Check aria-hidden="true" />
+                            ) : (
+                              <i />
+                            )}
+                          </button>
+                        ))}
+                        {!visible.length && (
+                          <p>
+                            {projects.length
+                              ? "Nenhum projeto encontrado."
+                              : "Nenhum projeto disponível neste site."}
+                          </p>
+                        )}
+                      </div>
+                      {offset !== null && (
+                        <button
+                          className="taskWide"
+                          onClick={() =>
+                            void run(() => loadProjects(cloud, offset))
+                          }
+                        >
+                          Carregar mais projetos
+                        </button>
+                      )}
+                    </div>
+                  )
+                ) : (
+                  <label>
+                    Sigla do projeto Jira
+                    <input
+                      value={code}
+                      placeholder="Ex. APP"
+                      onChange={(e) =>
+                        selectProject(e.target.value.trim().toUpperCase())
+                      }
+                    />
+                  </label>
+                ))}
+            </>
+          )}
+        </fieldset>
+        {selected && !choosing && (
+          <footer>
+            {notice && (
+              <div className="jiraProblem" role="alert">
+                <CircleAlert aria-hidden="true" />
+                <div>
+                  <strong>{stage.replace(/…$/, "")}</strong>
+                  {notice}
+                </div>
+              </div>
+            )}
+            {busy ? (
+              <div className="jiraWorking" role="status">
+                <LoaderCircle aria-hidden="true" />
+                {stage}
+              </div>
+            ) : site && (!projectTool || loaded) ? (
+              <>
+                <p>
+                  Tarefas abertas que você criou ou que foram atribuídas a você.
+                </p>
+                <button
+                  className="taskPrimary"
+                  disabled={!canImport}
+                  onClick={() => void run(linkProject, "Iniciando importação…")}
+                >
+                  <Download aria-hidden="true" />
+                  {notice && canImport
+                    ? "Tentar importar novamente"
+                    : "Importar tarefas"}
+                  {canImport && " · " + code}
+                </button>
+              </>
+            ) : (
+              notice && (
+                <button
+                  className="taskWide"
+                  onClick={() =>
+                    void run(site ? () => loadProjects(cloud) : connect)
+                  }
+                >
+                  Tentar novamente
+                </button>
+              )
+            )}
+          </footer>
+        )}
+      </div>
+    );
+  }
   return (
     <>
-      <h2>{j ? j.key + " · Jira" : "Importar do Jira"}</h2>
+      <h2>{j.key} · Jira</h2>
       <fieldset disabled={busy}>
         <label>
           Permissões MCP
@@ -1111,158 +1451,65 @@ export function JiraPanel({
                     </option>
                   ))}
                 </select>
-                {j ? (
+                <p>
+                  {task?.body.title} · {j.status}
+                </p>
+                <button className="taskWide" onClick={() => void run(inspect)}>
+                  Atualizar demanda
+                </button>
+                {!j.subtask && !j.parent && has(create) && (
+                  <div hidden={!ready}>
+                    <SubtaskForm
+                      key={j.key}
+                      project={project}
+                      jira={j}
+                      session={task?.session ?? null}
+                      props={properties(create)}
+                      create={submitChild}
+                    />
+                  </div>
+                )}
+                {ready && has(comment) && (
                   <>
-                    <p>
-                      {task?.body.title} · {j.status}
-                    </p>
+                    <label>
+                      Comentário para {j.key}
+                      <textarea
+                        value={draft}
+                        maxLength={2000}
+                        onChange={(e) => write(e.target.value)}
+                      />
+                    </label>
                     <button
                       className="taskWide"
-                      onClick={() => void run(inspect)}
+                      disabled={!draft.trim()}
+                      onClick={() => void run(() => publish(comment))}
                     >
-                      Atualizar demanda
+                      Revisar publicação do comentário
                     </button>
-                    {!j.subtask && !j.parent && has(create) && (
-                      <div hidden={!ready}>
-                        <SubtaskForm
-                          key={j.key}
-                          project={project}
-                          jira={j}
-                          session={task?.session ?? null}
-                          props={properties(create)}
-                          create={submitChild}
-                        />
-                      </div>
-                    )}
-                    {ready && has(comment) && (
-                      <>
-                        <label>
-                          Comentário para {j.key}
-                          <textarea
-                            value={draft}
-                            maxLength={2000}
-                            onChange={(e) => write(e.target.value)}
-                          />
-                        </label>
-                        <button
-                          className="taskWide"
-                          disabled={!draft.trim()}
-                          onClick={() => void run(() => publish(comment))}
-                        >
-                          Revisar publicação do comentário
-                        </button>
-                      </>
-                    )}
-                    {ready && options.length > 0 && (
-                      <>
-                        <label>
-                          Transição
-                          <select
-                            value={target}
-                            onChange={(e) => to(e.target.value)}
-                          >
-                            <option value="">Selecione</option>
-                            {options.map((o) => (
-                              <option key={String(o.id)} value={String(o.id)}>
-                                {fieldName(o.to) || String(o.name)}
-                              </option>
-                            ))}
-                          </select>
-                        </label>
-                        <button
-                          disabled={!target}
-                          className="taskWide"
-                          onClick={() => void run(() => publish(move))}
-                        >
-                          Revisar mudança de status
-                        </button>
-                      </>
-                    )}
                   </>
-                ) : (
+                )}
+                {ready && options.length > 0 && (
                   <>
-                    {projectTool ? (
-                      <div className="jiraProjects">
-                        {loaded ? (
-                          <>
-                            <label>
-                              Projeto Jira
-                              <input
-                                type="search"
-                                placeholder="Buscar por nome ou sigla"
-                                value={query}
-                                onChange={(e) => {
-                                  filter(e.target.value);
-                                  selectProject("");
-                                }}
-                              />
-                            </label>
-                            <div role="group" aria-label="Projetos disponíveis">
-                              {visible.map((p) => (
-                                <button
-                                  type="button"
-                                  key={p.key}
-                                  aria-pressed={code === p.key}
-                                  onClick={() => selectProject(p.key)}
-                                >
-                                  <span>{p.name}</span>
-                                  <b>{p.key}</b>
-                                </button>
-                              ))}
-                              {!visible.length && (
-                                <p>
-                                  {projects.length
-                                    ? "Nenhum projeto encontrado."
-                                    : "Nenhum projeto disponível neste site."}
-                                </p>
-                              )}
-                            </div>
-                            {offset !== null && (
-                              <button
-                                className="taskWide"
-                                onClick={() =>
-                                  void run(() => loadProjects(cloud, offset))
-                                }
-                              >
-                                Carregar mais projetos
-                              </button>
-                            )}
-                          </>
-                        ) : (
-                          !busy && (
-                            <button
-                              className="taskWide"
-                              onClick={() =>
-                                void run(() => loadProjects(cloud))
-                              }
-                            >
-                              Consultar projetos novamente
-                            </button>
-                          )
-                        )}
-                      </div>
-                    ) : (
-                      <label>
-                        Sigla do projeto Jira
-                        <input
-                          value={code}
-                          placeholder="Ex. ME"
-                          onChange={(e) =>
-                            selectProject(e.target.value.toUpperCase())
-                          }
-                        />
-                        <small>
-                          A listagem de projetos não está disponível para este
-                          perfil MCP.
-                        </small>
-                      </label>
-                    )}
+                    <label>
+                      Transição
+                      <select
+                        value={target}
+                        onChange={(e) => to(e.target.value)}
+                      >
+                        <option value="">Selecione</option>
+                        {options.map((o) => (
+                          <option key={String(o.id)} value={String(o.id)}>
+                            {fieldName(o.to) || String(o.name)}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
                     <button
-                      className="taskPrimary"
-                      disabled={!validKey.test(code)}
-                      onClick={() => void run(linkProject)}
+                      disabled={!target}
+                      className="taskWide"
+                      onClick={() => void run(() => publish(move))}
                     >
-                      Vincular e carregar minhas tarefas
+                      Revisar mudança de status
                     </button>
                   </>
                 )}

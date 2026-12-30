@@ -3,7 +3,7 @@ const mode = process.argv[2];
 let revision = 0;
 console.error("private-marker");
 for await (const line of createInterface({ input: process.stdin })) {
-  const { id, method } = JSON.parse(line);
+  const { id, method, params } = JSON.parse(line);
   if (id == null || mode === "timeout") continue;
   const message = { id, jsonrpc: "2.0" };
   switch (method) {
@@ -55,6 +55,19 @@ for await (const line of createInterface({ input: process.stdin })) {
       };
       break;
     case "tools/call":
+      if (mode === "jira-fixture" && params.name === "searchJiraIssuesUsingJql") {
+        const args = params.arguments;
+        const ok = args.jql.includes("currentUser()") && args.fields.includes("summary") && args.view === "full";
+        const data = {
+          issues: [{ id: "11", key: "APP-11", fields: {
+            summary: "Revisar perfil", description: "a".repeat(100000),
+            status: { name: "Aberta" }, updated: "2026-12-29"
+          }}],
+          isLast: true,
+        };
+        message.result = { isError: !ok, content: [{ type: "text", text: JSON.stringify({ data }) }] };
+        break;
+      }
       message.result = {
         isError: mode === "error",
         content: [{ type: "text", text: "tool response" }],

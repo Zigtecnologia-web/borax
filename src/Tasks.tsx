@@ -1120,12 +1120,21 @@ export function Tasks({
             <JiraPanel
               project={id}
               linked={binding}
-              onLinked={(b, count) => {
+              onLinked={(b, count, skipped) => {
                 syncRev.current++;
                 spinning(false);
                 bind(b);
                 disconnected.current = false;
-                status(count + " em aberto no Jira");
+                lastSync.current = Date.now();
+                status(
+                  skipped.length
+                    ? syncText(count, skipped)
+                    : count
+                      ? count + " em aberto no Jira"
+                      : "Projeto vinculado · Nenhuma tarefa aberta atribuída a você ou relatada por você.",
+                );
+                pickKind("");
+                changeStatuses([]);
                 choose("me");
                 pickEpic("");
                 find("");

@@ -74,6 +74,10 @@ it("persiste o tema e os interruptores sem exibir opções de densidade", async 
     checked: true,
   });
   fireEvent.click(keys);
+  // O temporizador deste interruptor não deve consultar o mock do próximo teste.
+  await waitFor(() =>
+    expect(invoke).toHaveBeenCalledWith("agent_status", { refresh: true }),
+  );
   expect(keys.getAttribute("aria-checked")).toBe("false");
   expect(mascot.getAttribute("aria-checked")).toBe("true");
   fireEvent.click(mascot);
