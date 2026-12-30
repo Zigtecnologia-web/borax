@@ -16,3 +16,9 @@ Os IDs positivos continuam identificando os cadastros do BÓRAX. Para os agentes
 - Consultar conta e sites, importar com paginação e atualizar pelo vínculo salvo. Interromper em caso de conta diferente ou recusa.
 - Não combinar ferramentas de perfis diferentes. Recusar servidores ambíguos e ferramentas ausentes.
 - Verificar os CLIs reais com servidor e perfis temporários. Testar as três origens com IPC simulado em Chromium e WebKit. Conferir a troca de origem em SQLite isolado.
+
+## Visibilidade em Tarefas
+
+Ao entrar em Tarefas, voltar à janela, atualizar a lista ou receber uma mudança MCP, o botão Jira aparece ao lado de Nova tarefa somente se um catálogo do projeto oferecer as três ferramentas da importação no mesmo servidor e perfil. O botão usa a logo do Jira. Cadastros desconectados, vínculos e tarefas salvas não bastam. A troca de projeto descarta respostas atrasadas.
+
+A consulta começa no BÓRAX e só verifica os CLIs se necessário. Ela consulta os catálogos sem executar ferramentas do Jira ou renovar autorizações temporárias. A verificação de conta continua na importação. Os testes cobrem ausência de conexão, reconexão e visibilidade com cada origem isolada.

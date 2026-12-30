@@ -23,13 +23,13 @@ import {
   CalendarDays,
   ListChecks,
   Pencil,
-  Download,
   MessageSquareText,
   ArrowRight,
 } from "lucide-react";
 import type { Project } from "./workspace";
 import type { ChatPosition } from "./Chat";
-import { JiraPanel, type Jira, type JiraBinding, syncJira } from "./TaskJira";
+import { Logo } from "./mcp/Logo";
+import { jiraAvailable, JiraPanel, type Jira, type JiraBinding, syncJira } from "./TaskJira";
 import { TaskTime, related, opinionPrompt, workPrompt } from "./TaskWork";
 import {
   EpicFilter,
@@ -328,6 +328,8 @@ export function Tasks({
     [today, day] = useState(localDay);
   const [remoteId, remote] = useState<number>();
   const id = project.id;
+  const [jiraProject, setJiraProject] = useState<number>();
+  const [probe, recheck] = useState(0);
   const [binding, bind] = useState<JiraBinding | null>(null);
   const [syncStatus, status] = useState("");
   const [syncing, spinning] = useState(false);
@@ -401,9 +403,22 @@ export function Tasks({
     }
   }
   useEffect(() => {
+    let live = true;
+    const timer = setTimeout(() => {
+      void jiraAvailable(id, () => live).then((found) => {
+        if (live) setJiraProject(found ? id : undefined);
+      });
+    }, 150);
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, [id, probe]);
+  useEffect(() => {
     void reload();
     void refreshJira(true);
     const mcp = listen<number>("mcp-change", () => {
+      recheck((n) => n + 1);
       if (disconnected.current) {
         disconnected.current = false;
         void refreshJira(true);
@@ -415,6 +430,7 @@ export function Tasks({
       if (document.visibilityState === "visible") void refreshJira(true);
     }, AUTO_SYNC);
     function back() {
+      if (document.visibilityState === "visible") recheck((n) => n + 1);
       if (
         document.visibilityState === "visible" &&
         Date.now() - lastSync.current > 60000
@@ -783,14 +799,16 @@ export function Tasks({
           <h1>Tarefas</h1>
           <span>{project.name}</span>
         </div>
-        <button
-          className="taskWide"
-          disabled={syncing}
-          onClick={() => view("import")}
-        >
-          <Download />
-          Jira
-        </button>
+        {jiraProject === id && (
+          <button
+            className="taskWide jiraImportButton"
+            disabled={syncing}
+            onClick={() => view("import")}
+          >
+            <Logo names={["Jira"]} size={16} />
+            Jira
+          </button>
+        )}
         <button className="taskPrimary" onClick={() => view("new")}>
           <Plus />
           Nova tarefa
@@ -938,6 +956,7 @@ export function Tasks({
           onClick={() => {
             fail("");
             void reload();
+            recheck((n) => n + 1);
             void refreshJira(false);
             if (remoteMode) bumpRemote((n) => n + 1);
             if (binding && team !== "loading") void findTeam(false, true);

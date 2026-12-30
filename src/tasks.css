@@ -1051,3 +1051,8 @@
   .jiraWorking svg { animation: jiraSpin 1s linear infinite; }
 }
 @keyframes jiraSpin { to { transform: rotate(360deg); } }
+.taskTop .jiraImportButton .mcpLogo {
+  background: #e9f1ff;
+  border: none;
+  color: #1769df;
+}

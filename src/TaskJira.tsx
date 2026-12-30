@@ -317,6 +317,63 @@ export function issuePage(
     throw Error("O Jira não enviou a próxima página. Tente novamente.");
   return { items, skipped, token };
 }
+const agents: Agent[] = ["claude", "codex"];
+async function discoverJira(
+  project: number,
+  agent: Agent,
+  native: boolean,
+  probe = false,
+) {
+  const rows = native
+    ? await invoke<Tool[]>("jira_agent_tools", {
+        project,
+        agent,
+        background: false,
+        probe,
+      })
+    : await invoke<Tool[]>("mcp_chat", { project, agent });
+  return rows
+    .filter((t) => t.kind === "tools" && (native ? t.id < 0 : t.id > 0))
+    .map((t) => ({ ...t, agent }));
+}
+
+function jiraCandidates(tools: Tool[], issue?: Jira | null) {
+  return tools.filter(
+    (t) =>
+      t.key === (issue ? read : search) &&
+      (!issue || issue.server === t.id) &&
+      [identity, sitesTool].every((key) =>
+        tools.some(
+          (x) => x.agent === t.agent && x.id === t.id && x.key === key,
+        ),
+      ),
+  );
+}
+
+// Consultar primeiro o catálogo local evita iniciar os CLIs sem necessidade.
+export async function jiraAvailable(project: number, live: () => boolean) {
+  const check = async (agent: Agent, native: boolean) => {
+    const tools = await discoverJira(project, agent, native, true).catch(
+      () => [],
+    );
+    return jiraCandidates(tools).length > 0;
+  };
+  if (
+    (await Promise.all(agents.map((agent) => check(agent, false)))).some(
+      Boolean,
+    )
+  )
+    return true;
+  if (!live()) return false;
+  // Um agente indisponível não atrasa a confirmação do outro.
+  return Promise.any(
+    agents.map(async (agent) => {
+      if (await check(agent, true)) return true;
+      throw Error("Jira indisponível");
+    }),
+  ).catch(() => false);
+}
+
 function jiraTools(project: number, binding: JiraBinding, background: boolean) {
   const { agent, server } = binding;
   return server < 0
@@ -760,23 +817,13 @@ export function JiraPanel({
   useEffect(() => {
     alive.current = true;
     let live = true;
-    const agents: Agent[] = ["claude", "codex"];
     setChecking(true);
     report([]);
     catalog([]);
     async function discover(agent: Agent, native: boolean) {
       try {
-        const rows = native
-          ? await invoke<Tool[]>("jira_agent_tools", {
-              project,
-              agent,
-              background: false,
-            })
-          : await invoke<Tool[]>("mcp_chat", { project, agent });
+        const found = await discoverJira(project, agent, native);
         if (!live) return;
-        const found = rows
-          .filter((t) => t.kind === "tools" && (native ? t.id < 0 : t.id > 0))
-          .map((t) => ({ ...t, agent }));
         catalog((old) => [...old, ...found]);
       } catch (e) {
         if (live) report((old) => [...new Set([...old, String(e)])]);
@@ -795,16 +842,7 @@ export function JiraPanel({
       alive.current = false;
     };
   }, [project, j?.server, attempt]);
-  const candidates = tools.filter(
-    (t) =>
-      t.key === (j ? read : search) &&
-      (!j || j.server === t.id) &&
-      [identity, sitesTool].every((key) =>
-        tools.some(
-          (x) => x.agent === t.agent && x.id === t.id && x.key === key,
-        ),
-      ),
-  );
+  const candidates = jiraCandidates(tools, j);
   const servers = candidates.filter(
     (t) => t.id < 0 || t.agent === localProfile,
   );

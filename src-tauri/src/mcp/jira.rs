@@ -321,22 +321,38 @@ fn slot(app: &WebviewWindow, agent: &str) -> Result<(Agent, Slot), String> {
         _ => Err(BLOCK.into()),
     }
 }
+#[derive(PartialEq)]
+enum Access {
+    Foreground,
+    Background,
+    Probe,
+}
+impl Access {
+    fn operation(background: bool) -> Self {
+        if background {
+            Self::Background
+        } else {
+            Self::Foreground
+        }
+    }
+}
+
 fn with_session<T>(
     app: &WebviewWindow,
     agent: &str,
     project: i64,
-    background: bool,
+    access: Access,
     action: impl FnOnce(&mut Session, &HashSet<String>) -> Result<T, String>,
 ) -> Result<T, String> {
     let (kind, slot) = slot(app, agent)?;
     let store = app.state::<Store>();
     let cwd = store.project_path(project)?;
     let mut guard = slot.lock().map_err(|_| OFF)?;
-    if !guard
+    let reuse = guard
         .as_ref()
-        .is_some_and(|s| s.project == project && s.cwd == cwd && s.last.elapsed() < IDLE)
-    {
-        if background {
+        .is_some_and(|s| s.project == project && s.cwd == cwd && s.last.elapsed() < IDLE);
+    if !reuse {
+        if access == Access::Background {
             return Err(ASK.into());
         }
         *guard = None;
@@ -374,8 +390,17 @@ fn with_session<T>(
         .map(|(name, _)| name)
         .collect();
     let s = guard.as_mut().ok_or(OFF)?;
+    // A sondagem não renova a permissão temporária nem executa ferramentas.
+    if access == Access::Probe && reuse {
+        let sources = s.client.list()?;
+        s.allowed
+            .retain(|id| sources.iter().any(|v| server_id(agent, &v.name) == *id));
+        s.sources = sources;
+    }
     let result = action(s, &blocked);
-    s.last = Instant::now();
+    if access != Access::Probe {
+        s.last = Instant::now();
+    }
     if result.is_err() {
         *guard = None
     }
@@ -387,9 +412,15 @@ pub async fn jira_agent_tools(
     project: i64,
     agent: String,
     background: bool,
+    probe: Option<bool>,
 ) -> Result<Vec<Value>, String> {
+    let access = if probe == Some(true) {
+        Access::Probe
+    } else {
+        Access::operation(background)
+    };
     tauri::async_runtime::spawn_blocking(move || {
-        with_session(&app, &agent, project, background, |s, blocked| {
+        with_session(&app, &agent, project, access, |s, blocked| {
             Ok(s.sources
                 .iter()
                 .filter(|v| !blocked.contains(&v.name))
@@ -419,7 +450,7 @@ pub async fn call(
         return Err("Argumentos não podem ser revisados com segurança.".into());
     }
     tauri::async_runtime::spawn_blocking(move || {
-        with_session(&app, &op.agent, op.project, background, |s, blocked| {
+        with_session(&app, &op.agent, op.project, Access::operation(background), |s, blocked| {
             let source = s.sources.iter().find(|v| {
                 server_id(&op.agent, &v.name) == op.id && !blocked.contains(&v.name)
                     && v.tools.iter().any(|t| t["key"] == op.key)

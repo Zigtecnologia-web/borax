@@ -8,7 +8,7 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { invoke } from "@tauri-apps/api/core";
-import { JiraPanel, syncJira } from "./TaskJira";
+import { jiraAvailable, JiraPanel, syncJira } from "./TaskJira";
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 afterEach(() => {
@@ -199,4 +199,28 @@ it("distingue uma busca vazia de uma página inteiramente inválida", async () =
     skipped: [],
   });
   expect(persisted).toHaveBeenCalledTimes(1);
+});
+
+it("usa o catálogo local sem iniciar os agentes nem consultar a conta", async () => {
+  vi.mocked(invoke).mockImplementation(async (cmd, params) => {
+    const { agent } = params as { agent: string };
+    if (cmd === "mcp_chat" && agent === "claude") return tools(5, "Demo");
+    return [];
+  });
+  expect(await jiraAvailable(13, () => true)).toBe(true);
+  expect(
+    vi.mocked(invoke).mock.calls.every(([cmd]) => cmd === "mcp_chat"),
+  ).toBe(true);
+});
+
+it("não combina servidores e não usa uma descoberta de projeto encerrado", async () => {
+  vi.mocked(invoke).mockImplementation(async (cmd) => {
+    if (cmd === "mcp_chat")
+      return [...tools(4, "Demo").slice(0, 2), ...tools(5, "Outro").slice(2)];
+    return tools(claude, "Demo");
+  });
+  expect(await jiraAvailable(12, () => false)).toBe(false);
+  expect(vi.mocked(invoke).mock.calls).toHaveLength(2);
+  vi.mocked(invoke).mockRejectedValue(new Error("Desconectado"));
+  expect(await jiraAvailable(14, () => true)).toBe(false);
 });

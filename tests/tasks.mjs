@@ -126,6 +126,7 @@ try {
                 return [];
               case "mcp_chat":
               case "jira_agent_tools":
+                if (window.jiraOffline) return [];
                 if (cmd === "mcp_chat" ? source !== "borax" : source !== p.agent) return [];
                 return [
                   "atlassianUserInfo",
@@ -299,6 +300,20 @@ try {
         await page.locator("nav").getByText("Tarefas", { exact: true }).click();
       }
       await page.locator(".taskDetail h3").waitFor();
+      // A presença de tarefas salvas não constitui uma conexão MCP.
+      const jiraButton = btn("Jira");
+      await jiraButton.locator(".mcpLogo svg path").waitFor();
+      await page.evaluate(() => {
+        window.jiraOffline = true;
+        window.dispatchEvent(new Event("focus"));
+      });
+      await jiraButton.waitFor({ state: "detached" });
+      assert.ok(await btn("Nova tarefa").isVisible());
+      await page.evaluate(() => {
+        window.jiraOffline = false;
+        window.dispatchEvent(new Event("focus"));
+      });
+      await jiraButton.waitFor();
       await page
         .locator(".taskSelect .jiraPerson")
         .getByText("Ana Lima")

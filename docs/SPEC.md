@@ -31,7 +31,7 @@ A [Central](adr/077-tarefas.md) agrupa as tarefas por atenção, atraso, hoje, p
 
 **Preparar conversa** preenche um rascunho. O vínculo só é efetivado ao enviar. Uma resposta finalizada aparece para revisão até a conclusão da tarefa. Uma nova conversa substitui o atalho anterior e conserva a sessão antiga em Conversas. A remoção do cadastro mantém as tarefas para a mesma pasta.
 
-Em **Tarefas → Jira**, a importação reúne os MCP compatíveis do BÓRAX, Claude Code e Codex. Com uma única origem disponível, a seleção é automática. Os agentes precisam oferecer as ferramentas de consulta de conta, sites e demandas. O vínculo guarda a origem escolhida. Para autorizar outra conexão, use **Trocar**. Veja a [ADR 113](adr/113-jira-mcp-agentes.md).
+Em **Tarefas**, o botão com a logo do Jira aparece ao lado de **Nova tarefa** quando há uma conexão MCP compatível no projeto. A importação reúne os MCP compatíveis do BÓRAX, Claude Code e Codex. Com uma única origem disponível, a seleção é automática. Os agentes precisam oferecer as ferramentas de consulta de conta, sites e demandas. O vínculo guarda a origem escolhida. Para autorizar outra conexão, use **Trocar**. Veja a [ADR 113](adr/113-jira-mcp-agentes.md).
 
 Em **Importar do Jira**, a consulta da conta e dos sites começa automaticamente após a escolha da conexão. Se necessário, autorize a leitura e escolha o site. Com acesso à listagem, selecione o projeto pelo nome ou sigla. A busca local filtra os projetos carregados e **Carregar mais projetos** consulta a próxima página. Trocar o site, servidor ou perfil limpa a seleção. Sem ferramenta de listagem, informe a sigla manualmente.
 
