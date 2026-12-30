@@ -23,10 +23,7 @@ const events = vi.hoisted(
   () => new Map<string, (event: { payload: unknown }) => void>(),
 );
 vi.mock("@tauri-apps/api/event", () => ({
-  listen: async (
-    name: string,
-    handler: (event: { payload: unknown }) => void,
-  ) => {
+  listen: async (name: string, handler: (event: { payload: unknown }) => void) => {
     events.set(name, handler);
     return () => events.delete(name);
   },
@@ -77,10 +74,6 @@ it("persiste o tema e os interruptores sem exibir opções de densidade", async 
     checked: true,
   });
   fireEvent.click(keys);
-  // A atualização agendada precisa ocorrer antes de reiniciar o mock de IPC.
-  await waitFor(() =>
-    expect(invoke).toHaveBeenCalledWith("agent_status", { refresh: true }),
-  );
   expect(keys.getAttribute("aria-checked")).toBe("false");
   expect(mascot.getAttribute("aria-checked")).toBe("true");
   fireEvent.click(mascot);
@@ -356,11 +349,7 @@ it("abre projeto, expande pastas, lê código, alterna e remove somente após co
   });
   const { container } = render(<App />);
   fireEvent.click(await screen.findByRole("button", { name: "Projetos" }));
-  const open = await screen.findByText<HTMLButtonElement>(
-    "Abrir projeto existente",
-  );
-  await waitFor(() => expect(open.disabled).toBe(false));
-  fireEvent.click(open);
+  fireEvent.click(await screen.findByText("Abrir projeto existente"));
   fireEvent.click(await screen.findByText("src"));
   expect(invoke).toHaveBeenCalledWith("pick_project", { name: null });
   fireEvent.click(await screen.findByText("index.ts"));

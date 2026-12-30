@@ -6,7 +6,6 @@ mod docker;
 mod files;
 mod git;
 mod jira_avatar;
-mod jira_cloud;
 mod lab;
 mod mcp;
 mod notifications;
@@ -135,7 +134,6 @@ fn main() {
             app.manage(servers::Servers::default());
             app.manage(terminal::Terminals::default());
             app.manage(mcp::Manager::default());
-            app.manage(jira_cloud::Connections::default());
             app.manage(chat::Jobs::default());
             app.manage(attachments::video::Staged::default());
             app.manage(lab::Lab::default());
@@ -176,10 +174,6 @@ fn main() {
             mcp::access::mcp_execute,
             mcp::access::jira_read,
             tasks::jira_binding,
-            jira_cloud::jira_cloud_available,
-            jira_cloud::jira_cloud_connect,
-            jira_cloud::jira_cloud_read,
-            jira_cloud::jira_cloud_disconnect,
             jira_avatar::jira_avatar,
             tasks::task_time,
             tasks::jira_apply,

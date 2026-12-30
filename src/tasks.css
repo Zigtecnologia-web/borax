@@ -911,17 +911,3 @@
     flex: 1;
   }
 }
-.taskModal .cloudIssues {
-  max-height: 26vh;
-  overflow: auto;
-  padding: 0;
-  list-style: none;
-}
-.taskModal .cloudIssues li {
-  padding: 9px 0;
-  border-bottom: 1px solid var(--line);
-}
-.taskModal .cloudIssues small {
-  display: block;
-  color: var(--muted);
-}

@@ -1,9 +1,5 @@
 # Histórico
 
-## Em desenvolvimento
-
-- [Jira Cloud em Tarefas](docs/adr/113-jira-cloud.md). Prévia de leitura por OAuth ao lado do MCP, sem migração dos dados existentes. Disponível para teste em builds com o serviço de autorização configurado.
-
 ## Site · 29/12/2026
 
 - Link para o site no topo do README e na seção Sobre do repositório.
